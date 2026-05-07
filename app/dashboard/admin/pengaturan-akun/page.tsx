@@ -81,15 +81,67 @@ function getApiErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
+function SearchIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="rgba(38,43,67,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M21 21L16.65 16.65" stroke="rgba(38,43,67,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function PencilIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M15.7279 9.57629L14.3137 8.16207L5 17.4758V18.89H6.41421L15.7279 9.57629ZM17.1421 8.16207L18.5563 6.74786L17.1421 5.33365L15.7279 6.74786L17.1421 8.16207ZM7.24264 20.89H3V16.6474L16.435 3.21233C16.8256 2.8218 17.4587 2.8218 17.8492 3.21233L20.6777 6.04075C21.0682 6.43128 21.0682 7.06444 20.6777 7.45497L7.24264 20.89Z" fill="currentColor"/>
+    </svg>
+  );
+}
+
+function DeleteIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M17 6H22V8H20V21C20 21.5523 19.5523 22 19 22H5C4.44772 22 4 21.5523 4 21V8H2V6H7V3C7 2.44772 7.44772 2 8 2H16C16.5523 2 17 2.44772 17 3V6ZM18 8H6V20H18V8ZM9 11H11V17H9V11ZM13 11H15V17H13V11ZM9 4V6H15V4H9Z" fill="currentColor"/>
+    </svg>
+  );
+}
+
+function CameraIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M23 19C23 19.5304 22.7893 20.0391 22.4142 20.4142C22.0391 20.7893 21.5304 21 21 21H3C2.46957 21 1.96086 20.7893 1.58579 20.4142C1.21071 20.0391 1 19.5304 1 19V8C1 7.46957 1.21071 6.96086 1.58579 6.58579C1.96086 6.21071 2.46957 6 3 6H7L9 3H15L17 6H21C21.5304 6 22.0391 6.21071 22.4142 6.58579C22.7893 6.96086 23 7.46957 23 8V19Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M12 17C14.2091 17 16 15.2091 16 13C16 10.7909 14.2091 9 12 9C9.79086 9 8 10.7909 8 13C8 15.2091 9.79086 17 12 17Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function UserProfileIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M20 21V19C20 17.9391 19.5786 16.9217 18.8284 16.1716C18.0783 15.4214 17.0609 15 16 15H8C6.93913 15 5.92172 15.4214 5.17157 16.1716C4.42143 16.9217 4 17.9391 4 19V21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M7 11V7C7 5.67392 7.52678 4.40215 8.46447 3.46447C9.40215 2.52678 10.6739 2 12 2C13.3261 2 14.5979 2.52678 15.5355 3.46447C16.4732 4.40215 17 5.67392 17 7V11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
 export default function PengaturanAkunPage() {
   const { showToast } = useToast();
+  const [searchQuery, setSearchQuery] = useState("");
   const [accounts, setAccounts] = useState<UiAdminAccount[]>([]);
+  const [activeTab, setActiveTab] = useState<"informasi" | "keamanan">("informasi");
   const [selectedId, setSelectedId] = useState("");
   const [showDetailView, setShowDetailView] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [showResetModal, setShowResetModal] = useState(false);
 
   const [createForm, setCreateForm] = useState<NewAccountForm>(EMPTY_FORM);
   const [editForm, setEditForm] = useState<NewAccountForm>(EMPTY_FORM);
@@ -188,20 +240,21 @@ export default function PengaturanAkunPage() {
     }
   };
 
-  const openEditModal = () => {
-    if (!selectedAccount) return;
-
+  const openDetailView = (account: UiAdminAccount) => {
+    setSelectedId(account.id);
     setEditForm({
-      firstName: selectedAccount.firstName === "-" ? "" : selectedAccount.firstName,
-      lastName: selectedAccount.lastName,
-      email: selectedAccount.email,
-      phone: selectedAccount.phone === "-" ? "" : selectedAccount.phone,
-      address: selectedAccount.address,
+      firstName: account.firstName === "-" ? "" : account.firstName,
+      lastName: account.lastName,
+      email: account.email,
+      phone: account.phone === "-" ? "" : account.phone,
+      address: account.address,
       password: "",
       confirmPassword: "",
     });
     setEditError(null);
-    setShowEditModal(true);
+    resetPasswordForm();
+    setActiveTab("informasi");
+    setShowDetailView(true);
   };
 
   const handleEdit = async (event: FormEvent<HTMLFormElement>) => {
@@ -215,24 +268,12 @@ export default function PengaturanAkunPage() {
       return;
     }
 
-    const withPassword = editForm.password.trim().length > 0 || editForm.confirmPassword.trim().length > 0;
-    if (withPassword && editForm.password !== editForm.confirmPassword) {
-      setEditError("Password dan konfirmasi password harus sama.");
-      return;
-    }
-
     const payload: UpdateAdminAccountDto = {
       first_name: editForm.firstName.trim(),
       last_name: editForm.lastName.trim(),
       email: editForm.email.trim().toLowerCase(),
       no_telp: editForm.phone.trim(),
       address: editForm.address.trim() || undefined,
-      ...(withPassword
-        ? {
-            password: editForm.password,
-            confirm_password: editForm.confirmPassword,
-          }
-        : {}),
     };
 
     setSubmittingEdit(true);
@@ -240,9 +281,7 @@ export default function PengaturanAkunPage() {
       const updated = await adminAkunApi.updateAdmin(selectedAccount.id, payload);
       const nextAccount = toUiAdminAccount(updated);
       setAccounts((prev) => prev.map((item) => (item.id === selectedAccount.id ? nextAccount : item)));
-      setShowEditModal(false);
-      resetEditForm();
-      showToast("Akun admin berhasil diperbarui.", "success");
+      showToast("Informasi akun berhasil diperbarui.", "success");
     } catch (err) {
       setEditError(getApiErrorMessage(err, "Gagal memperbarui akun admin."));
     } finally {
@@ -310,116 +349,139 @@ export default function PengaturanAkunPage() {
     }
   };
 
+  const filteredAccounts = accounts.filter(account => {
+    const fullName = `${account.firstName} ${account.lastName}`.toLowerCase();
+    return fullName.includes(searchQuery.toLowerCase());
+  });
+
   return (
-    <div className="h-full overflow-y-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-8">
-      <div className="mx-auto flex w-full max-w-225 flex-col gap-4">
+    <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
+      <div className="mx-auto w-full max-w-237.5 pb-10 pt-6 lg:pt-7">
         {!showDetailView && (
-          <section className="rounded-xl border border-[rgba(38,43,67,0.12)] bg-white p-4 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h1 className="text-[30px] font-semibold leading-9.5 text-[#c23513]">Pengaturan Akun</h1>
-              <button
-                type="button"
-                onClick={() => {
-                  resetCreateForm();
-                  setShowCreateModal(true);
-                }}
-                className="rounded-md bg-[#c23513] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#a72d10]"
-              >
-                Add New User
-              </button>
+          <>
+            <div className="flex flex-col gap-4 mb-8">
+              <h1 className="text-[28px] font-bold leading-10.5 text-[rgba(38,43,67,0.9)]">
+                Manajemen Pengguna
+              </h1>
+              <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.9)]">
+                Pantau perkembangan pengajuan fasilitasi pentas dan sarana prasarana yang telah diajukan.
+              </p>
             </div>
 
-            <div className="mt-5 overflow-hidden rounded-lg border border-[rgba(38,43,67,0.08)]">
-              <div className="grid grid-cols-[1fr_auto] bg-[#f3f3f5] px-4 py-3 text-[12px] font-semibold uppercase tracking-wide text-[#6d788d]">
-                <p>Username</p>
-                <p>Action</p>
+            <div className="rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)] overflow-hidden">
+              <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex h-12 w-full items-center gap-2.5 rounded-lg border-2 border-[#c23513] px-4 sm:max-w-[400px]">
+                  <SearchIcon />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari bedasarkan nama"
+                    className="flex-1 bg-transparent text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none placeholder:text-[rgba(38,43,67,0.4)]"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetCreateForm();
+                    setShowCreateModal(true);
+                  }}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-[#c23513] px-6 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-[#a62c10]"
+                >
+                  + Tambahkan Admin
+                </button>
               </div>
 
-              {loading && (
-                <div className="border-t border-[rgba(38,43,67,0.08)] px-4 py-6 text-center text-[13px] text-[#7a8398]">
-                  Memuat daftar akun...
-                </div>
-              )}
-
-              {!loading && accounts.length === 0 && (
-                <div className="border-t border-[rgba(38,43,67,0.08)] px-4 py-6 text-center text-[13px] text-[#7a8398]">
-                  Belum ada akun admin.
-                </div>
-              )}
-
-              {!loading && accounts.map((account) => {
-                const isActive = account.id === selectedId;
-                return (
-                  <div
-                    key={account.id}
-                    className="grid grid-cols-[1fr_auto] items-center gap-3 border-t border-[rgba(38,43,67,0.08)] px-4 py-3"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(account.id)}
-                      className="min-w-0"
-                    >
-                      <div className="flex items-center gap-3 text-left">
-                        {account.profileImage ? (
-                          <Image
-                            src={account.profileImage}
-                            alt={`Foto profil ${account.firstName} ${account.lastName}`}
-                            width={34}
-                            height={34}
-                            className="size-8.5 shrink-0 rounded-full object-cover"
-                          />
-                        ) : (
-                          <span className="flex size-8.5 shrink-0 items-center justify-center rounded-full bg-[#f7d8d0] text-[12px] font-semibold text-[#c23513]">
-                            {getInitials(account.firstName, account.lastName)}
-                          </span>
-                        )}
-                        <span className="min-w-0">
-                          <span className={`block truncate text-[15px] font-semibold ${isActive ? "text-[#262b43]" : "text-[#545d76]"}`}>
-                            {account.firstName} {account.lastName}
-                          </span>
-                          <span className="block truncate text-[13px] text-[#8a90a5]">{account.email}</span>
-                        </span>
-                      </div>
-                    </button>
-
-                    <div className="flex items-center gap-3 text-[#6d788d]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedId(account.id);
-                          setShowDetailView(true);
-                        }}
-                        className="rounded p-1 transition hover:bg-[#f2f4f8] hover:text-[#48506a]"
-                        aria-label="Lihat detail akun"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M7 17L17 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                          <path d="M8 7H17V16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedId(account.id);
-                          setShowDeleteModal(true);
-                        }}
-                        className="rounded p-1 transition hover:bg-[#f8dad1] hover:text-[#c23513]"
-                        aria-label="Hapus akun"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M4 7H20M9 7V5H15V7M8 10V18M12 10V18M16 10V18M6 7L7 20H17L18 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                        </svg>
-                      </button>
+              <div className="overflow-x-auto">
+                <div className="min-w-150">
+                  <div className="flex h-16 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
+                    <div className="flex items-center p-5 flex-1 min-w-0">
+                      <p className="flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">USERNAME</p>
+                      <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+                    </div>
+                    <div className="flex items-center p-5 w-[180px]">
+                      <p className="flex-1 text-center text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">ACTION</p>
                     </div>
                   </div>
-                );
-              })}
+
+                  {loading && (
+                    <div className="px-5 py-6 text-center text-[15px] text-[rgba(38,43,67,0.7)]">
+                      Memuat daftar akun...
+                    </div>
+                  )}
+
+                  {!loading && filteredAccounts.length === 0 && (
+                    <div className="px-5 py-6 text-center text-[15px] text-[rgba(38,43,67,0.7)]">
+                      Belum ada akun admin.
+                    </div>
+                  )}
+
+                  {!loading && filteredAccounts.map((account, index) => {
+                    return (
+                      <div
+                        key={account.id}
+                        className={`flex items-center h-[72px] ${index < filteredAccounts.length - 1 ? 'border-b border-[rgba(38,43,67,0.12)]' : ''}`}
+                      >
+                        <div className="flex items-center px-5 flex-1 min-w-0 gap-4">
+                          <button
+                            type="button"
+                            onClick={() => openDetailView(account)}
+                            className="flex items-center gap-4 text-left w-full"
+                          >
+                            {account.profileImage ? (
+                              <Image
+                                src={account.profileImage}
+                                alt={`Foto profil ${account.firstName} ${account.lastName}`}
+                                width={44}
+                                height={44}
+                                className="size-11 shrink-0 rounded-full object-cover"
+                              />
+                            ) : (
+                              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)] text-[16px] font-semibold text-[#c23513]">
+                                {getInitials(account.firstName, account.lastName)}
+                              </span>
+                            )}
+                            <div className="flex flex-col min-w-0">
+                              <p className="truncate text-[16px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">
+                                {account.firstName} {account.lastName}
+                              </p>
+                              <p className="truncate text-[14px] leading-5 text-[rgba(38,43,67,0.5)]">
+                                {account.email}
+                              </p>
+                            </div>
+                          </button>
+                        </div>
+                        <div className="w-[180px] px-5 flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openDetailView(account)}
+                            className="flex items-center justify-center gap-1.5 rounded-md bg-[#fdb528] px-3 py-1.5 text-white transition-colors hover:bg-[#e09b1a]"
+                          >
+                            <PencilIcon />
+                            <span className="text-[13px] font-medium">Detail</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedId(account.id);
+                              setShowDeleteModal(true);
+                            }}
+                            className="flex items-center justify-center rounded-md bg-[#ff4d49] p-1.5 text-white transition-colors hover:bg-[#d93c39]"
+                          >
+                            <DeleteIcon />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
-          </section>
+          </>
         )}
 
         {showDetailView && selectedAccount && (
-          <>
+          <div className="flex flex-col gap-6">
             <div className="flex justify-start">
               <button
                 type="button"
@@ -430,107 +492,241 @@ export default function PengaturanAkunPage() {
               </button>
             </div>
 
-            <section className="rounded-xl border border-[rgba(38,43,67,0.12)] bg-white p-4 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <span className="flex size-24 shrink-0 items-center justify-center rounded-xl bg-[#f7d8d0] text-[48px] font-bold text-[#c23513]">
-                    {getInitials(selectedAccount.firstName, selectedAccount.lastName)}
-                  </span>
-
-                  <div>
-                    <h2 className="text-[24px] font-semibold leading-8 text-[#383f55] sm:text-[30px] sm:leading-10">
+            {/* Header Profile Card */}
+            <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-6">
+                  {selectedAccount.profileImage ? (
+                    <Image
+                      src={selectedAccount.profileImage}
+                      alt={`Foto profil ${selectedAccount.firstName} ${selectedAccount.lastName}`}
+                      width={100}
+                      height={100}
+                      className="size-24 shrink-0 rounded-2xl object-cover bg-[rgba(194,53,19,0.08)]"
+                    />
+                  ) : (
+                    <span className="flex size-24 shrink-0 items-center justify-center rounded-2xl bg-[rgba(194,53,19,0.12)] text-[32px] font-bold text-[#c23513]">
+                      {getInitials(selectedAccount.firstName, selectedAccount.lastName)}
+                    </span>
+                  )}
+                  
+                  <div className="flex flex-col gap-2">
+                    <h2 className="text-[26px] font-semibold leading-8 text-[rgba(38,43,67,0.9)]">
                       {selectedAccount.firstName} {selectedAccount.lastName}
                     </h2>
-                    <p className="mt-1 flex items-center gap-2 text-[14px] font-medium text-[#6b7389] sm:text-[16px]">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M4 21C4 17.6863 7.58172 15 12 15C16.4183 15 20 17.6863 20 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      Admin
-                    </p>
+                    <div className="flex items-center gap-6 text-[15px] text-[rgba(38,43,67,0.7)]">
+                      <p>
+                        <span className="font-medium text-[rgba(38,43,67,0.9)]">Email:</span> {selectedAccount.email}
+                      </p>
+                      <p>
+                        <span className="font-medium text-[rgba(38,43,67,0.9)]">Nomor Hp:</span> {selectedAccount.phone}
+                      </p>
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={openEditModal}
-                    className="rounded-md bg-[#f5b126] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#dd9e22]"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowDeleteModal(true)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[#f04f47] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#dc3d35]"
-                  >
-                    Hapus Akun
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M4 7H20M9 7V5H15V7M8 10V18M12 10V18M16 10V18M6 7L7 20H17L18 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            <section className="rounded-xl border border-[rgba(38,43,67,0.12)] bg-white p-4 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-5">
-              <p className="text-[13px] uppercase tracking-wide text-[#a3a9b8]">About</p>
-
-              <div className="mt-4 grid gap-3 text-[14px] text-[#626b81] sm:text-[16px]">
-                <p className="flex items-center gap-3">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M4 21C4 17.6863 7.58172 15 12 15C16.4183 15 20 17.6863 20 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Nama Depan: {selectedAccount.firstName}
-                </p>
-                <p className="flex items-center gap-3">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M4 21C4 17.6863 7.58172 15 12 15C16.4183 15 20 17.6863 20 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Nama Belakang: {selectedAccount.lastName || "-"}
-                </p>
-                <p className="flex items-center gap-3">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M3 6.75C3 5.7835 3.7835 5 4.75 5H19.25C20.2165 5 21 5.7835 21 6.75V17.25C21 18.2165 20.2165 19 19.25 19H4.75C3.7835 19 3 18.2165 3 17.25V6.75Z" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M4 7L12 13L20 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Email: {selectedAccount.email}
-                </p>
-                <p className="flex items-center gap-3">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M22 16.92V19.92C22 20.4723 21.5523 20.92 21 20.92C11.6112 20.92 4 13.3088 4 3.92C4 3.36772 4.44772 2.92 5 2.92H8C8.55228 2.92 9 3.36772 9 3.92V6.92C9 7.47228 8.55228 7.92 8 7.92H6.92C7.49483 10.2712 9.32877 12.1052 11.68 12.68V11.6C11.68 11.0477 12.1277 10.6 12.68 10.6H15.68C16.2323 10.6 16.68 11.0477 16.68 11.6V14.6C16.68 15.1523 16.2323 15.6 15.68 15.6H14.6C15.1748 17.9512 17.0088 19.7852 19.36 20.36V19.28C19.36 18.7277 19.8077 18.28 20.36 18.28H21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Nomor Hp: {selectedAccount.phone}
-                </p>
-                <p className="flex items-center gap-3">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M4 4H20V6H4V4ZM4 7H13V20L9 16L5 20V7H4Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  Alamat: {selectedAccount.address || "-"}
-                </p>
-              </div>
-
-              <div className="mt-6">
-                <p className="text-[15px] text-[#a3a9b8]">Password</p>
                 <button
                   type="button"
-                  onClick={() => {
-                    resetPasswordForm();
-                    setShowResetModal(true);
-                  }}
-                  className="mt-2 inline-flex items-center gap-1 rounded-md bg-[#fde2df] px-4 py-2 text-[14px] font-semibold text-[#f04f47] transition hover:bg-[#fbd3cf]"
+                  className="flex items-center gap-2 rounded-lg bg-[#f1e4de] px-4 py-2.5 text-[14px] font-medium text-[#c23513] transition hover:bg-[#e9d2c8]"
                 >
-                  Reset Password
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M7 17L17 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M8 7H17V16" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <CameraIcon /> Upload New Photo
                 </button>
               </div>
             </section>
-          </>
+
+            {/* Tabs */}
+            <div className="flex gap-4">
+              <button
+                onClick={() => setActiveTab("informasi")}
+                className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[15px] font-medium transition-colors ${
+                  activeTab === "informasi"
+                    ? "border-[#c23513] bg-[#c23513] text-white"
+                    : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
+                }`}
+              >
+                <UserProfileIcon /> Informasi Akun
+              </button>
+              <button
+                onClick={() => setActiveTab("keamanan")}
+                className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[15px] font-medium transition-colors ${
+                  activeTab === "keamanan"
+                    ? "border-[#c23513] bg-[#c23513] text-white"
+                    : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
+                }`}
+              >
+                <LockIcon /> Keamanan Akun
+              </button>
+            </div>
+
+            {/* Tab Content */}
+            {activeTab === "informasi" && (
+              <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+                <form onSubmit={handleEdit} className="flex flex-col gap-6">
+                  <p className="text-[14px] font-medium text-[rgba(38,43,67,0.4)]">Data Admin</p>
+                  
+                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <div className="relative">
+                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                        Nama Depan
+                      </label>
+                      <input
+                        type="text"
+                        value={editForm.firstName}
+                        onChange={(e) => setEditForm(prev => ({ ...prev, firstName: e.target.value }))}
+                        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+                      />
+                    </div>
+                    <div className="relative">
+                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                        Nama Belakang
+                      </label>
+                      <input
+                        type="text"
+                        value={editForm.lastName}
+                        onChange={(e) => setEditForm(prev => ({ ...prev, lastName: e.target.value }))}
+                        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <div className="relative">
+                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                        Email
+                      </label>
+                      <input
+                        type="email"
+                        value={editForm.email}
+                        onChange={(e) => setEditForm(prev => ({ ...prev, email: e.target.value }))}
+                        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+                      />
+                    </div>
+                    <div className="relative">
+                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                        Nomor Hp.
+                      </label>
+                      <input
+                        type="text"
+                        value={editForm.phone}
+                        onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="relative">
+                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                      Alamat
+                    </label>
+                    <input
+                      type="text"
+                      value={editForm.address}
+                      onChange={(e) => setEditForm(prev => ({ ...prev, address: e.target.value }))}
+                      className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+                    />
+                  </div>
+
+                  {editError && <p className="text-[13px] text-[#c23513]">{editError}</p>}
+
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="submit"
+                      disabled={submittingEdit}
+                      className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {submittingEdit ? "Menyimpan..." : "Edit Informasi Akun"}
+                    </button>
+                  </div>
+                </form>
+              </section>
+            )}
+
+            {activeTab === "keamanan" && (
+              <div className="flex flex-col gap-4">
+                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+                  <form onSubmit={handleResetPassword} className="flex flex-col gap-6">
+                    <h3 className="text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Change Password</h3>
+                    
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                      <div className="relative">
+                        <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                          New Password
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="••••••••••••"
+                          value={resetForm.newPassword}
+                          onChange={(e) => setResetForm(prev => ({ ...prev, newPassword: e.target.value }))}
+                          className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+                        />
+                      </div>
+                      
+                      <div className="relative">
+                        <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                          Confirm New Password
+                        </label>
+                        <input
+                          type="password"
+                          placeholder="••••••••••••"
+                          value={resetForm.confirmNewPassword}
+                          onChange={(e) => setResetForm(prev => ({ ...prev, confirmNewPassword: e.target.value }))}
+                          className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="text-[14px] text-[#6d788d]">
+                      <p className="mb-3 font-medium">Password Requirements:</p>
+                      <ul className="flex flex-col gap-2 pl-1">
+                        <li className="flex items-center gap-2.5">
+                          <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
+                          Minimum 8 characters long - the more, the better
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
+                          At least one lowercase character
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
+                          At least one number, symbol, or whitespace character
+                        </li>
+                      </ul>
+                    </div>
+
+                    {resetError && <p className="text-[13px] text-[#c23513]">{resetError}</p>}
+
+                    <div className="flex justify-start gap-3 pt-2">
+                      <button
+                        type="submit"
+                        disabled={submittingReset}
+                        className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {submittingReset ? "Saving..." : "Save Changes"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={resetPasswordForm}
+                        className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
+                      >
+                        Reset
+                      </button>
+                    </div>
+                  </form>
+                </section>
+
+                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+                  <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Delete Account</h3>
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteModal(true)}
+                    className="rounded-lg bg-[#ff4d49] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#d93c39]"
+                  >
+                    Hapus Akun
+                  </button>
+                </section>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -625,97 +821,6 @@ export default function PengaturanAkunPage() {
         </div>
       )}
 
-      {showEditModal && selectedAccount && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(17,24,39,0.45)] px-4">
-          <div className="w-full max-w-107.5 rounded-xl bg-white p-5 shadow-2xl">
-            <h2 className="text-[24px] font-semibold text-[#262b43]">Edit Akun Admin</h2>
-            <p className="mt-1 text-[13px] text-[#6d788d]">Perbarui data admin yang dipilih</p>
-
-            <form className="mt-4 space-y-3" onSubmit={handleEdit}>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={editForm.firstName}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, firstName: event.target.value }))}
-                  placeholder="Nama depan"
-                  className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-                />
-                <input
-                  type="text"
-                  value={editForm.lastName}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, lastName: event.target.value }))}
-                  placeholder="Nama belakang"
-                  className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="email"
-                  value={editForm.email}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, email: event.target.value }))}
-                  placeholder="Email"
-                  className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-                />
-                <input
-                  type="text"
-                  value={editForm.phone}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, phone: event.target.value }))}
-                  placeholder="Nomor Hp"
-                  className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-                />
-              </div>
-
-              <input
-                type="text"
-                value={editForm.address}
-                onChange={(event) => setEditForm((prev) => ({ ...prev, address: event.target.value }))}
-                placeholder="Alamat"
-                className="w-full rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-              />
-
-              <input
-                type="password"
-                value={editForm.password}
-                onChange={(event) => setEditForm((prev) => ({ ...prev, password: event.target.value }))}
-                placeholder="Password baru (opsional)"
-                className="w-full rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-              />
-
-              <input
-                type="password"
-                value={editForm.confirmPassword}
-                onChange={(event) => setEditForm((prev) => ({ ...prev, confirmPassword: event.target.value }))}
-                placeholder="Konfirmasi password baru"
-                className="w-full rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-              />
-
-              {editError && <p className="text-[12px] text-[#c23513]">{editError}</p>}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEditModal(false);
-                    resetEditForm();
-                  }}
-                  className="rounded-md border border-[#f39d8d] px-4 py-2 text-[12px] font-semibold text-[#c23513]"
-                >
-                  Kembali
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingEdit}
-                  className="rounded-md bg-[#f5b126] px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {submittingEdit ? "Menyimpan..." : "Simpan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
       {showDeleteModal && selectedAccount && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(17,24,39,0.45)] px-4">
           <div className="w-full max-w-105 rounded-xl bg-white p-5 shadow-2xl">
@@ -743,57 +848,6 @@ export default function PengaturanAkunPage() {
           </div>
         </div>
       )}
-
-      {showResetModal && selectedAccount && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(17,24,39,0.45)] px-4">
-          <div className="w-full max-w-105 rounded-xl bg-white p-5 shadow-2xl">
-            <h2 className="text-[24px] font-semibold text-[#262b43]">Reset Password Admin</h2>
-            <p className="mt-1 text-[13px] text-[#6d788d]">
-              Masukkan password baru untuk {selectedAccount.firstName} {selectedAccount.lastName}.
-            </p>
-
-            <form className="mt-4 space-y-3" onSubmit={handleResetPassword}>
-              <input
-                type="password"
-                value={resetForm.newPassword}
-                onChange={(event) => setResetForm((prev) => ({ ...prev, newPassword: event.target.value }))}
-                placeholder="Password baru"
-                className="w-full rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-              />
-
-              <input
-                type="password"
-                value={resetForm.confirmNewPassword}
-                onChange={(event) => setResetForm((prev) => ({ ...prev, confirmNewPassword: event.target.value }))}
-                placeholder="Konfirmasi password baru"
-                className="w-full rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
-              />
-
-              {resetError && <p className="text-[12px] text-[#c23513]">{resetError}</p>}
-
-              <div className="mt-5 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowResetModal(false);
-                    resetPasswordForm();
-                  }}
-                  className="rounded-md border border-[#f39d8d] px-4 py-2 text-[12px] font-semibold text-[#c23513]"
-                >
-                  Kembali
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingReset}
-                  className="rounded-md bg-[#ef4444] px-4 py-2 text-[12px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {submittingReset ? "Memproses..." : "Reset Password"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

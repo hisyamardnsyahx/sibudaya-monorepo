@@ -246,6 +246,30 @@ function ArrowUpRightIcon() {
   );
 }
 
+/* ───────── Top Stat Card Icons ───────── */
+
+function UsersIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M17 21V19C17 16.7909 15.2091 15 13 15H5C2.79086 15 1 16.7909 1 19V21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx="9" cy="7" r="4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M23 21V19C22.9993 18.1137 22.7044 17.2528 22.1614 16.5523C21.6184 15.8519 20.8581 15.3516 20 15.13" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M16 3.13C16.8604 3.35031 17.623 3.85071 18.1676 4.55232C18.7122 5.25392 19.0078 6.11683 19.0078 7.005C19.0078 7.89318 18.7122 8.75608 18.1676 9.45769C17.623 10.1593 16.8604 10.6597 16 10.88" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function UserSearchIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="10" cy="7" r="4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M10 15H6C3.79086 15 2 16.7909 2 19V21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <circle cx="17" cy="17" r="3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+      <path d="M22 22L19.1 19.1" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
 /* ───────── Stat Card Icons ───────── */
 
 function TotalPengajuanIcon() {
@@ -325,6 +349,30 @@ function SelesaiIcon() {
 
 /* ───────── Stat Cards ───────── */
 
+type TopStatCardProps = {
+  title: string;
+  value: string | number;
+  subtitle: string;
+  icon: React.ReactNode;
+  iconBgClass: string;
+  iconColorClass: string;
+};
+
+function TopStatCard({ title, value, subtitle, icon, iconBgClass, iconColorClass }: TopStatCardProps) {
+  return (
+    <div className="flex justify-between rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
+      <div className="flex flex-col">
+        <p className="text-[14px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)]">{title}</p>
+        <p className="mt-1.5 text-[28px] font-medium leading-9 text-[rgba(38,43,67,0.9)]">{value}</p>
+        <p className="mt-1 text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">{subtitle}</p>
+      </div>
+      <div className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${iconBgClass} ${iconColorClass}`}>
+        {icon}
+      </div>
+    </div>
+  );
+}
+
 type StatCardProps = {
   icon: React.ReactNode;
   iconBgClass: string;
@@ -334,14 +382,14 @@ type StatCardProps = {
 
 function StatCard({ icon, iconBgClass, value, label }: StatCardProps) {
   return (
-    <div className="flex items-center gap-4 rounded-[10px] bg-white p-4 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)] sm:p-5">
-      <div className={`flex shrink-0 items-center justify-center rounded-lg p-2 ${iconBgClass}`}>
-        {icon}
+    <div className="flex flex-col rounded-[10px] bg-white p-4 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)] sm:p-5">
+      <div className="flex items-center gap-3">
+        <div className={`flex shrink-0 items-center justify-center rounded-lg p-2 ${iconBgClass}`}>
+          {icon}
+        </div>
+        <p className="text-[24px] font-medium leading-8 text-[rgba(38,43,67,0.9)]">{value}</p>
       </div>
-      <div className="flex flex-col">
-        <p className="text-[18px] font-medium leading-7 text-[rgba(38,43,67,0.9)]">{value}</p>
-        <p className="text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)]">{label}</p>
-      </div>
+      <p className="mt-2 text-[14px] leading-5 text-[rgba(38,43,67,0.7)]">{label}</p>
     </div>
   );
 }
@@ -810,6 +858,57 @@ export default function AdminDashboardPage() {
   return (
     <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
       <div className="mx-auto w-full max-w-237.5 pb-10 pt-6 lg:pt-7">
+        {/* Stats Cards */}
+        <div className="mb-8 flex flex-col gap-6">
+          {/* Top row cards */}
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
+            <TopStatCard
+              title="NIK Terdaftar"
+              value="107"
+              subtitle="Total Users"
+              icon={<UsersIcon />}
+              iconBgClass="bg-[rgba(194,53,19,0.16)]"
+              iconColorClass="text-[#c23513]"
+            />
+            <TopStatCard
+              title="Kunjungan Web"
+              value="37"
+              subtitle="23 Februari - 29 Februari 2026"
+              icon={<UserSearchIcon />}
+              iconBgClass="bg-[rgba(253,181,40,0.16)]"
+              iconColorClass="text-[#fdb528]"
+            />
+          </div>
+
+          {/* Bottom row cards */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
+            <StatCard
+              icon={<TotalPengajuanIcon />}
+              iconBgClass="bg-[rgba(194,53,19,0.16)]"
+              value={totalPengajuan}
+              label="Total Pengajuan"
+            />
+            <StatCard
+              icon={<DalamProsesIcon />}
+              iconBgClass="bg-[rgba(253,181,40,0.16)]"
+              value={dalamProses}
+              label="Dalam Proses"
+            />
+            <StatCard
+              icon={<PerluTindakanIcon />}
+              iconBgClass="bg-[rgba(38,198,249,0.16)]"
+              value={perluTindakan}
+              label="Perlu Tindakan"
+            />
+            <StatCard
+              icon={<SelesaiIcon />}
+              iconBgClass="bg-[rgba(114,225,40,0.16)]"
+              value={selesai}
+              label="Selesai"
+            />
+          </div>
+        </div>
+
         {/* Page Header */}
         <div className="flex flex-col gap-4">
           <h1 className="text-[28px] font-bold leading-10.5 text-[rgba(38,43,67,0.9)]">
@@ -838,34 +937,6 @@ export default function AdminDashboardPage() {
             onStartDateChange={setStartDate}
             endDate={endDate}
             onEndDateChange={setEndDate}
-          />
-        </div>
-
-        {/* Stats Cards */}
-        <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-6">
-          <StatCard
-            icon={<TotalPengajuanIcon />}
-            iconBgClass="bg-[rgba(194,53,19,0.16)]"
-            value={totalPengajuan}
-            label="Total Pengajuan"
-          />
-          <StatCard
-            icon={<DalamProsesIcon />}
-            iconBgClass="bg-[rgba(253,181,40,0.16)]"
-            value={dalamProses}
-            label="Dalam Proses"
-          />
-          <StatCard
-            icon={<PerluTindakanIcon />}
-            iconBgClass="bg-[rgba(38,198,249,0.16)]"
-            value={perluTindakan}
-            label="Perlu Tindakan"
-          />
-          <StatCard
-            icon={<SelesaiIcon />}
-            iconBgClass="bg-[rgba(114,225,40,0.16)]"
-            value={selesai}
-            label="Selesai"
           />
         </div>
 

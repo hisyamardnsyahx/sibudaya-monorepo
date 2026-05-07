@@ -966,7 +966,7 @@ function normalizeDuplicatePaketMessage(message: string): string {
 
 // ─── Sub-components ─────────────────────────────────────
 
-function SettingsStepper({
+function SettingsTabs({
   activeTab,
   onTabChange,
 }: {
@@ -974,7 +974,7 @@ function SettingsStepper({
   onTabChange: (tab: TabId) => void;
 }) {
   return (
-    <div className="flex w-full shrink-0 flex-col gap-3 p-5 md:w-[300px]">
+    <div className="flex w-full items-center gap-3">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -982,10 +982,10 @@ function SettingsStepper({
             key={tab.id}
             type="button"
             onClick={() => onTabChange(tab.id)}
-            className={`flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[15px] font-medium leading-[22px] transition-colors ${
+            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-[15px] font-medium leading-[22px] transition-colors ${
               isActive
-                ? "bg-[rgba(194,53,19,0.08)] text-[#c23513]"
-                : "text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
+                ? "border-[#c23513] bg-[#c23513] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]"
+                : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
             }`}
           >
             <span className="flex size-5 items-center justify-center">{tab.icon}</span>
@@ -1187,11 +1187,18 @@ function GeneralTabContent({
 
   return (
     <>
+      <JenisLembagaTable
+        items={jenisLembaga}
+        onEdit={(index) => setEditingJenisIndex(index)}
+        onDelete={handleDelete}
+        onAdd={() => setShowAddJenisDialog(true)}
+      />
+
       <DocumentCard
-        title="File Lihat Panduan"
+        title="File Panduan"
         filename={panduanFilename}
         filePath={data?.panduan_file ?? undefined}
-        actionLabel={saving ? "Menyimpan..." : "Upload Panduan"}
+        actionLabel={saving ? "Menyimpan..." : "Ubah"}
         onPreview={openPdfPreview}
         onUbah={() => setShowUploadDialog(true)}
       />
@@ -1200,13 +1207,6 @@ function GeneralTabContent({
           File panduan belum diunggah. Upload PDF agar tombol Lihat Panduan di dashboard bisa dibuka pengguna.
         </p>
       ) : null}
-
-      <JenisLembagaTable
-        items={jenisLembaga}
-        onEdit={(index) => setEditingJenisIndex(index)}
-        onDelete={handleDelete}
-        onAdd={() => setShowAddJenisDialog(true)}
-      />
 
       <PdfPreviewModal preview={pdfPreview} onClose={closePdfPreview} />
       <UploadFileDialog
@@ -1381,69 +1381,69 @@ function KuotaPengajuanTable({
       </div>
 
       {/* Table header */}
-      <div className="overflow-x-auto">
-        <div className="min-w-[700px]">
-      <div className="flex items-center">
-        <div className="flex min-w-[200px] flex-1 items-center bg-[#f5f5f7] p-5">
-          <p className="flex-1 text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)]">Jenis</p>
-          <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+      <div className="w-full">
+        <div className="flex items-center">
+          <div className="flex min-w-0 flex-1 items-center bg-[#f5f5f7] px-3 py-3 sm:p-5">
+            <p className="flex-1 break-words text-[13px] leading-5 text-[rgba(38,43,67,0.9)] sm:text-[15px] sm:leading-[22px]">Jenis</p>
+            <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+          </div>
+          <div className="flex min-w-0 flex-1 items-center bg-[#f5f5f7] px-3 py-3 sm:p-5">
+            <p className="flex-1 whitespace-nowrap text-center text-[12px] leading-5 text-[rgba(38,43,67,0.9)] sm:text-[15px] sm:leading-5.5">Total Pengajuan</p>
+            <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+          </div>
+          <div className="flex min-w-0 flex-1 items-center justify-center bg-[#f5f5f7] px-3 py-3 sm:p-5">
+            <p className="whitespace-nowrap text-center text-[12px] leading-5 text-[rgba(38,43,67,0.9)] sm:text-[15px] sm:leading-5.5">Kuota Pengajuan</p>
+          </div>
+          <div className="flex min-w-35 flex-[1.2] items-center justify-center bg-[#f5f5f7] px-3 py-3 sm:p-5">
+            <p className="text-center text-[11px] font-medium uppercase leading-5 tracking-[0.2px] text-[rgba(38,43,67,0.9)] sm:text-[13px] sm:leading-6">
+              Action
+            </p>
+          </div>
         </div>
-        <div className="flex w-[200px] items-center bg-[#f5f5f7] p-5">
-          <p className="flex-1 text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)]">Total Pengajuan</p>
-          <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-        </div>
-        <div className="flex w-[200px] items-center justify-center bg-[#f5f5f7] p-5">
-          <p className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)]">Kuota Pengajuan</p>
-        </div>
-        <div className="flex w-[200px] items-center justify-center bg-[#f5f5f7] p-5">
-          <p className="text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">
-            Action
-          </p>
-        </div>
-      </div>
 
-      {/* Table rows */}
-      {items.map((item, index) => (
-        <div
-          key={`${item.jenis}-${index}`}
-          className="flex min-h-[50px] items-center border-b border-[rgba(38,43,67,0.12)]"
-        >
-          <div className="flex min-w-[200px] flex-1 items-center px-5 py-3">
-            <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">
-              {item.jenis}
-            </p>
+        {/* Table rows */}
+        {items.map((item, index) => (
+          <div
+            key={`${item.jenis}-${index}`}
+            className="flex min-h-[50px] items-stretch border-b border-[rgba(38,43,67,0.12)]"
+          >
+            <div className="flex min-w-0 flex-1 items-center px-3 py-3 sm:px-5">
+              <p className="break-words text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.9)] sm:text-[15px] sm:leading-[22px]">
+                {item.jenis}
+              </p>
+            </div>
+            <div className="flex min-w-0 flex-1 items-center justify-center px-3 py-3 sm:px-5">
+              <p className="break-words text-center text-[13px] leading-5 text-[rgba(38,43,67,0.7)] sm:text-[15px] sm:leading-5.5">
+                {item.totalPengajuan}
+              </p>
+            </div>
+            <div className="flex min-w-0 flex-1 items-center justify-center px-3 py-3 sm:px-5">
+              <p className="break-words text-center text-[13px] leading-5 text-[rgba(38,43,67,0.7)] sm:text-[15px] sm:leading-[22px]">
+                {item.kuotaPengajuan}
+              </p>
+            </div>
+            <div className="flex min-w-35 flex-[1.2] items-center justify-center px-2 py-3 sm:px-5 sm:py-3.5">
+              <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+                <button
+                  type="button"
+                  onClick={() => onEdit(index)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#fdb528] px-2 py-1.5 text-[11px] font-medium leading-4 text-[#fdb528] transition-colors hover:bg-[rgba(253,181,40,0.08)] sm:px-3 sm:py-2 sm:text-[12px]"
+                >
+                  <span className="hidden xl:inline-flex"><PencilIcon /></span>
+                  <span className="whitespace-nowrap">Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(index)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-md border border-[#ff4d49] px-2 py-1.5 text-[11px] font-medium leading-4 text-[#ff4d49] transition-colors hover:bg-[rgba(255,77,73,0.08)] sm:px-3 sm:py-2 sm:text-[12px]"
+                >
+                  <span className="hidden xl:inline-flex"><DeleteIcon /></span>
+                  <span className="whitespace-nowrap">Hapus</span>
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="flex w-[200px] items-center px-5">
-            <p className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.7)]">
-              {item.totalPengajuan}
-            </p>
-          </div>
-          <div className="flex w-[200px] items-center justify-center px-5">
-            <p className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.7)]">
-              {item.kuotaPengajuan}
-            </p>
-          </div>
-          <div className="flex w-[200px] items-center justify-center gap-2 px-5">
-            <button
-              type="button"
-              onClick={() => onEdit(index)}
-              className="inline-flex items-center gap-[6px] rounded-[6px] border border-[#fdb528] px-3 py-2 text-[13px] font-medium leading-[18px] text-[#fdb528] transition-colors hover:bg-[rgba(253,181,40,0.08)]"
-            >
-              <PencilIcon />
-              <span>Edit</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onDelete(index)}
-              className="inline-flex items-center gap-[6px] rounded-[6px] border border-[#ff4d49] px-3 py-2 text-[13px] font-medium leading-[18px] text-[#ff4d49] transition-colors hover:bg-[rgba(255,77,73,0.08)]"
-            >
-              <DeleteIcon />
-              <span>Hapus</span>
-            </button>
-          </div>
-        </div>
-      ))}
-        </div>
+        ))}
       </div>
     </div>
   );
@@ -2126,16 +2126,14 @@ export default function PengaturanFasilitasiPage() {
           </p>
         </div>
 
-        {/* Card with tabs + content */}
-        <div className="flex flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)] md:flex-row">
-          {/* Left: stepper/tabs */}
-          <SettingsStepper activeTab={activeTab} onTabChange={setActiveTab} />
+        {/* Horizontal tabs */}
+        <div className="mb-6 overflow-x-auto pb-1">
+          <SettingsTabs activeTab={activeTab} onTabChange={setActiveTab} />
+        </div>
 
-          {/* Divider */}
-          <div className="h-px bg-[rgba(38,43,67,0.12)] md:h-auto md:w-px" />
-
-          {/* Right: content area */}
-          <div className="flex min-w-0 flex-1 flex-col gap-6 p-5">
+        {/* Content area */}
+        <div className="flex flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
+          <div className="flex flex-col gap-6 p-5">
             <h2 className="text-[24px] font-medium leading-9.5 text-[#c23513]">{tabTitle}</h2>
             {renderTabContent()}
           </div>
