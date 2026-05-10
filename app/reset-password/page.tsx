@@ -75,6 +75,7 @@ export default function ResetPasswordPage() {
   const [, setError] = useState<string | null>(null);
   const [, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
 
   // ─── Step 1: Request reset token ─────────────────────────────────────────
 
@@ -171,15 +172,15 @@ export default function ResetPasswordPage() {
         {step === "request" ? (
           <>
             <AuthHeading
-              title="Lupa Password?"
-              description="Masukkan email yang terdaftar untuk mendapatkan token reset password"
-              descriptionClassName="mx-auto max-w-[320px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
+              title="Lupa Password"
+              description="Masukkan email yang terdaftar, kami akan mengirimkan link untuk mengatur ulang password kamu."
+              descriptionClassName="mx-auto max-w-[340px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
             />
 
             <form onSubmit={onRequestReset} noValidate className="mt-5 space-y-4">
               <AuthInput
                 type="email"
-                placeholder="Email"
+                placeholder="email"
                 {...requestRegister("email")}
                 value={email}
                 isError={Boolean(requestErrors.email)}
@@ -190,7 +191,7 @@ export default function ResetPasswordPage() {
               <AuthFieldError message={requestErrors.email?.message} />
 
               <AuthPrimaryButton loading={loading}>
-                Kirim Reset Token
+                Konfirmasi
               </AuthPrimaryButton>
             </form>
           </>
@@ -232,14 +233,58 @@ export default function ResetPasswordPage() {
           </>
         )}
 
-        <Link
-          href="/login"
-          className="mt-4 flex items-center justify-center gap-1.5 text-[15px] font-normal leading-5.5 text-[#c23513] hover:underline"
-        >
-          <ArrowLeftIcon />
-          <span>Kembali ke login</span>
-        </Link>
+        <div className="mt-4 flex w-full items-center justify-between">
+          <Link
+            href="/login"
+            className="flex items-center gap-1.5 text-[15px] font-normal leading-5.5 text-[#c23513] hover:underline"
+          >
+            <ArrowLeftIcon />
+            <span>Back to login</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => setIsEmailModalOpen(true)}
+            className="text-[15px] font-normal leading-5.5 text-[rgba(38,43,67,0.7)] hover:underline"
+          >
+            Lupa Email?
+          </button>
+        </div>
       </AuthCard>
+
+      {isEmailModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+          <div className="w-full max-w-[560px] rounded-[10px] bg-white p-8 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
+            <h2 className="mb-4 text-[18px] font-semibold text-[rgba(38,43,67,0.9)]">
+              Lupa Email?
+            </h2>
+            
+            <div className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+              <p className="mb-3">
+                Silakan hubungi Call Center Dinas Kebudayaan DIY atau datang ke kantor Dinas Kebudayaan pada jam kerja dengan membawa:
+              </p>
+              
+              <ul className="mb-3 ml-5 list-disc space-y-1">
+                <li>Fotokopi NIK (Nomor Induk Kebudayaan)</li>
+                <li>Fotokopi KTP Kepala Lembaga Budaya</li>
+              </ul>
+              
+              <p className="mb-6">
+                Tim Dinas Kebudayaan DIY akan membantu proses pemulihan akun kamu.
+              </p>
+            </div>
+            
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsEmailModalOpen(false)}
+                className="h-9.5 rounded-lg bg-[#c23513] px-6 text-[15px] font-medium text-white transition-colors hover:bg-[#a62c10]"
+              >
+                Mengerti
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AuthPageShell>
   );
 }

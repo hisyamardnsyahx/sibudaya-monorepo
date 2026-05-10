@@ -1259,8 +1259,6 @@ type KuotaPengajuan = {
   kuotaPengajuan: string;
 };
 
-type JenisFasilitasi = LocalJenisFasilitasiRow;
-
 function JenisFasilitasiTable({
   items,
   onEdit,
@@ -1550,6 +1548,255 @@ function PdfPreviewModal({
   );
 }
 
+
+function CombinedFasilitasiTable({
+  items,
+  onEdit,
+  onDelete,
+  onAdd,
+  showDanaPembinaan = true,
+}: {
+  items: Array<{
+    paketId: string;
+    jenis: string;
+    totalDiajukan: string;
+    kuotaPengajuan: string;
+    danaPengajuan: string;
+  }>;
+  onEdit: (index: number) => void;
+  onDelete: (index: number) => void;
+  onAdd: () => void;
+  showDanaPembinaan?: boolean;
+}) {
+  return (
+    <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]">
+      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <h3 className="text-[18px] font-medium leading-7 text-[#c23513]">Jenis Fasilitasi</h3>
+        <button
+          type="button"
+          onClick={onAdd}
+          className="inline-flex items-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
+        >
+          <PlusIcon />
+          <span>Tambah Jenis</span>
+        </button>
+      </div>
+
+      <div className="overflow-x-auto">
+        <div className={showDanaPembinaan ? "min-w-[800px]" : "min-w-[600px]"}>
+          <div className="flex items-center">
+            <div className="flex flex-[1.5] items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
+              <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Jenis</p>
+              <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+            </div>
+            <div className="flex flex-1 items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
+              <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Total Diajukan</p>
+              <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+            </div>
+            <div className="flex flex-1 items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
+              <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Kuota Pengajuan</p>
+              <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+            </div>
+            {showDanaPembinaan && (
+              <div className="flex flex-[1.2] items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
+                <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Dana Pengajuan</p>
+                <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+              </div>
+            )}
+            <div className="flex w-[200px] items-center justify-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
+              <p className="text-[12px] font-semibold uppercase leading-5 tracking-[0.5px] text-[rgba(38,43,67,0.7)]">
+                ACTION
+              </p>
+            </div>
+          </div>
+
+          {items.map((item, index) => (
+            <div
+              key={`${item.paketId}-${index}`}
+              className="flex min-h-[60px] items-stretch border-b border-[rgba(38,43,67,0.12)]"
+            >
+              <div className="flex flex-[1.5] items-center px-5 py-3">
+                <p className="text-[14px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">
+                  {item.jenis}
+                </p>
+              </div>
+              <div className="flex flex-1 items-center px-5 py-3">
+                <p className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+                  {item.totalDiajukan} Pengajuan
+                </p>
+              </div>
+              <div className="flex flex-1 items-center px-5 py-3">
+                <p className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+                  {item.kuotaPengajuan} Pengajuan
+                </p>
+              </div>
+              {showDanaPembinaan && (
+                <div className="flex flex-[1.2] items-center px-5 py-3">
+                  <p className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+                    {item.danaPengajuan}
+                  </p>
+                </div>
+              )}
+              <div className="flex w-[200px] items-center justify-center gap-2 px-5 py-3">
+                <button
+                  type="button"
+                  onClick={() => onEdit(index)}
+                  className="inline-flex items-center gap-[6px] rounded-lg border border-[#fdb528] px-4 py-2 text-[12px] font-medium leading-[18px] text-[#fdb528] transition-colors hover:bg-[rgba(253,181,40,0.08)]"
+                >
+                  <PencilIcon />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(index)}
+                  className="inline-flex items-center gap-[6px] rounded-lg border border-[#ff4d49] px-4 py-2 text-[12px] font-medium leading-[18px] text-[#ff4d49] transition-colors hover:bg-[rgba(255,77,73,0.08)]"
+                >
+                  <DeleteIcon />
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CombinedFasilitasiDialog({
+  open,
+  onClose,
+  title,
+  submitLabel,
+  initialValue,
+  showDanaPembinaan = true,
+  onSubmit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  submitLabel: string;
+  initialValue?: { jenis: string; kuotaPengajuan: string; danaPembinaan: string };
+  showDanaPembinaan?: boolean;
+  onSubmit: (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [jenis, setJenis] = useState(initialValue?.jenis ?? "");
+  const [kuota, setKuota] = useState(initialValue?.kuotaPengajuan ?? "");
+  const [dana, setDana] = useState(initialValue?.danaPembinaan ?? "");
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (open) {
+      if (!dialog.open) dialog.showModal();
+    } else {
+      dialog.close();
+    }
+  }, [open]);
+
+  const handleClose = useCallback(() => {
+    setJenis(initialValue?.jenis ?? "");
+    setKuota(initialValue?.kuotaPengajuan ?? "");
+    setDana(initialValue?.danaPembinaan ?? "");
+    onClose();
+  }, [initialValue?.jenis, initialValue?.kuotaPengajuan, initialValue?.danaPembinaan, onClose]);
+
+  const handleBackdropClick = useCallback(
+    (e: React.MouseEvent<HTMLDialogElement>) => {
+      if (e.target === dialogRef.current) {
+        handleClose();
+      }
+    },
+    [handleClose]
+  );
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmedJenis = jenis.trim();
+    if (!trimmedJenis) return;
+
+    onSubmit({
+      jenis: trimmedJenis,
+      kuotaPengajuan: kuota.trim(),
+      danaPembinaan: dana.trim(),
+    });
+    handleClose();
+  };
+
+  if (!open) return null;
+
+  return (
+    <dialog
+      ref={dialogRef}
+      onCancel={handleClose}
+      onClick={handleBackdropClick}
+      className="m-auto w-full max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+    >
+      <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
+        <form onSubmit={handleSubmit}>
+          <div className="p-5">
+            <h3 className="text-[18px] font-medium leading-7 text-[rgba(38,43,67,0.9)]">{title}</h3>
+          </div>
+
+          <div className="flex flex-col gap-4 px-5 pb-5">
+            <label className="flex flex-col gap-2">
+              <span className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Jenis Fasilitasi</span>
+              <input
+                type="text"
+                value={jenis}
+                onChange={(e) => setJenis(e.target.value)}
+                className="h-11 rounded-lg border border-[rgba(38,43,67,0.18)] px-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513]"
+              />
+            </label>
+
+            <label className="flex flex-col gap-2">
+              <span className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Kuota Pengajuan</span>
+              <input
+                type="text"
+                value={kuota}
+                onChange={(e) => setKuota(e.target.value)}
+                className="h-11 rounded-lg border border-[rgba(38,43,67,0.18)] px-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513]"
+              />
+            </label>
+
+            {showDanaPembinaan && (
+              <label className="flex flex-col gap-2">
+                <span className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Dana Pembinaan</span>
+                <input
+                  type="text"
+                  value={dana}
+                  onChange={(e) => setDana(e.target.value)}
+                  className="h-11 rounded-lg border border-[rgba(38,43,67,0.18)] px-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513]"
+                />
+              </label>
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-4 px-5 pb-5">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="inline-flex items-center justify-center rounded-lg border border-[#6d788d] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-[#6d788d] transition-colors hover:bg-[rgba(109,120,141,0.08)]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={!jenis.trim()}
+              className="inline-flex items-center justify-center rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10] disabled:opacity-50"
+            >
+              {submitLabel}
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  );
+}
+
+
 function PentasTabContent({
   data,
   onRefetch,
@@ -1560,10 +1807,8 @@ function PentasTabContent({
   const { showToast } = useToast();
   const JENIS_ID = 1;
 
-  const [showAddJenisDialog, setShowAddJenisDialog] = useState(false);
-  const [showAddKuotaDialog, setShowAddKuotaDialog] = useState(false);
-  const [editingJenisIndex, setEditingJenisIndex] = useState<number | null>(null);
-  const [editingKuotaIndex, setEditingKuotaIndex] = useState<number | null>(null);
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [uploadTarget, setUploadTarget] = useState<"proposal" | "laporan">("proposal");
   const [saving, setSaving] = useState(false);
@@ -1591,280 +1836,14 @@ function PentasTabContent({
   }, []);
 
   const pakets = data?.paket_fasilitasi ?? [];
-  const paketOptions = pakets.map((paket) => ({ paketId: paket.paket_id, jenis: paket.nama_paket }));
 
-  const formatRupiah = (v: string | null) => {
-    if (!v) return "-";
+  const formatRupiah = (v: string | null | number) => {
+    if (!v && v !== 0) return "-";
     const n = Number(v);
-    return isNaN(n) ? v : `Rp. ${n.toLocaleString("id-ID")}`;
-  };
-
-  const jenisFasilitasiItems: JenisFasilitasi[] = pakets.map((p) => ({
-    jenis: p.nama_paket,
-    danaPembinaan: formatRupiah(p.nilai_bantuan),
-  }));
-
-  const kuotaItems: KuotaPengajuan[] = pakets.map((p) => ({
-    paketId: p.paket_id,
-    jenis: p.nama_paket,
-    totalPengajuan: `${p._count.pengajuan}`,
-    kuotaPengajuan: `${p.kuota}`,
-  }));
-
-  const isDuplicatePaket = (namaPaket: string, excludePaketId?: string) => {
-    const normalizedNewPaket = namaPaket.trim().toLocaleLowerCase("id-ID");
-    return pakets.some(
-      (paket) =>
-        paket.paket_id !== excludePaketId &&
-        paket.nama_paket.trim().toLocaleLowerCase("id-ID") === normalizedNewPaket,
-    );
+    return isNaN(n) ? String(v) : `Rp. ${n.toLocaleString("id-ID")}`;
   };
 
   const parseNilai = (display: string) => display.replace(/[^\d]/g, "") || "0";
-
-  const withSave = async (fn: () => Promise<unknown>, successMessage: string) => {
-      setSaving(true);
-      try {
-        await fn();
-        onRefetch();
-        showToast(successMessage, "success");
-      } catch (e: unknown) {
-        const msg = normalizeDuplicatePaketMessage(extractApiErrorMessage(e, "Terjadi kesalahan"));
-        showToast(msg, "error");
-      } finally {
-        setSaving(false);
-      }
-    };
-
-  const handleAddJenis = (payload: { jenis: string; danaPembinaan?: string }) => {
-    if (isDuplicatePaket(payload.jenis)) {
-      showToast("Paket Fasilitasi sudah ada", "error");
-      return;
-    }
-
-    withSave(() =>
-      adminFasilitasiApi.createKuota(JENIS_ID, {
-        nama_paket: payload.jenis,
-        kuota: 0,
-        nilai_bantuan: parseNilai(payload.danaPembinaan ?? "0"),
-      }),
-      "Jenis fasilitasi berhasil ditambahkan.",
-    );
-  };
-
-  const handleEditJenis = (payload: JenisFasilitasi) => {
-    if (editingJenisIndex === null) return;
-    const paket = pakets[editingJenisIndex];
-    if (!paket) return;
-
-    if (isDuplicatePaket(payload.jenis, paket.paket_id)) {
-      showToast("Paket Fasilitasi sudah ada", "error");
-      return;
-    }
-
-    withSave(() =>
-      adminFasilitasiApi.updateKuota(paket.paket_id, {
-        nama_paket: payload.jenis,
-        nilai_bantuan: parseNilai(payload.danaPembinaan),
-      }),
-      "Jenis fasilitasi berhasil diperbarui.",
-    );
-    setEditingJenisIndex(null);
-  };
-
-  const handleDeleteJenis = (index: number) => {
-    const paket = pakets[index];
-    if (!paket) return;
-    withSave(() => adminFasilitasiApi.deleteKuota(paket.paket_id), "Jenis fasilitasi berhasil dihapus.");
-  };
-
-  const handleAddKuota = (payload: Pick<KuotaPengajuan, "paketId" | "jenis" | "kuotaPengajuan">) => {
-    withSave(() =>
-      adminFasilitasiApi.updateKuota(payload.paketId, {
-        kuota: parseInt(payload.kuotaPengajuan) || 0,
-      }),
-      "Kuota pengajuan berhasil ditambahkan.",
-    );
-  };
-
-  const handleEditKuota = (payload: Pick<KuotaPengajuan, "paketId" | "jenis" | "kuotaPengajuan">) => {
-    if (editingKuotaIndex === null) return;
-    const paket = pakets.find((item) => item.paket_id === payload.paketId) ?? pakets[editingKuotaIndex];
-    if (!paket) return;
-    withSave(() =>
-      adminFasilitasiApi.updateKuota(paket.paket_id, {
-        kuota: parseInt(payload.kuotaPengajuan) || 0,
-      }),
-      "Kuota pengajuan berhasil diperbarui.",
-    );
-    setEditingKuotaIndex(null);
-  };
-
-  const handleDeleteKuota = (index: number) => handleDeleteJenis(index);
-
-  const handleUpload = (file: File) => {
-    withSave(() =>
-      uploadTarget === "proposal"
-        ? adminFasilitasiApi.uploadTemplateProposal(JENIS_ID, file)
-        : adminFasilitasiApi.uploadTemplateLaporan(JENIS_ID, file)
-      ,
-      uploadTarget === "proposal"
-        ? "Template proposal berhasil diunggah."
-        : "Template laporan berhasil diunggah."
-    );
-  };
-
-  const proposalFilename = data?.template_proposal_file
-    ? data.template_proposal_file.split("/").pop()!
-    : "Belum ada template proposal";
-  const laporanFilename = data?.template_laporan_file
-    ? data.template_laporan_file.split("/").pop()!
-    : "Belum ada template laporan";
-
-  return (
-    <>
-      {/* 1. Jenis Fasilitasi table */}
-      <JenisFasilitasiTable
-        items={jenisFasilitasiItems}
-        onEdit={(index) => setEditingJenisIndex(index)}
-        onDelete={handleDeleteJenis}
-        onAdd={() => setShowAddJenisDialog(true)}
-      />
-
-      {/* 2. Kuota Pengajuan table */}
-      <KuotaPengajuanTable
-        items={kuotaItems}
-        onAdd={() => setShowAddKuotaDialog(true)}
-        onEdit={(index) => setEditingKuotaIndex(index)}
-        onDelete={handleDeleteKuota}
-      />
-
-      {/* 3. Contoh Proposal */}
-      <DocumentCard
-        title="Contoh Proposal"
-        filename={proposalFilename}
-        filePath={data?.template_proposal_file ?? undefined}
-        onPreview={openPdfPreview}
-        onUbah={() => {
-          setUploadTarget("proposal");
-          setShowUploadDialog(true);
-        }}
-      />
-
-      {/* 4. Contoh Laporan */}
-      <DocumentCard
-        title="Contoh Laporan"
-        filename={laporanFilename}
-        filePath={data?.template_laporan_file ?? undefined}
-        onPreview={openPdfPreview}
-        onUbah={() => {
-          setUploadTarget("laporan");
-          setShowUploadDialog(true);
-        }}
-      />
-
-      <PdfPreviewModal preview={pdfPreview} onClose={closePdfPreview} />
-
-      <UploadFileDialog
-        open={showUploadDialog}
-        onClose={() => setShowUploadDialog(false)}
-        onFileSelected={handleUpload}
-      />
-      <AddJenisDialog
-        open={showAddJenisDialog}
-        onClose={() => setShowAddJenisDialog(false)}
-        title="Tambah Jenis Fasilitasi"
-        includeDanaPembinaan
-        onSubmit={handleAddJenis}
-      />
-      {editingJenisIndex !== null && jenisFasilitasiItems[editingJenisIndex] ? (
-        <EditJenisFasilitasiDialog
-          title="Edit Jenis Fasilitasi"
-          initialValue={jenisFasilitasiItems[editingJenisIndex]}
-          onClose={() => setEditingJenisIndex(null)}
-          onSubmit={handleEditJenis}
-        />
-      ) : null}
-      <KuotaPengajuanDialog
-        open={showAddKuotaDialog}
-        onClose={() => setShowAddKuotaDialog(false)}
-        title="Tambah Kuota Pengajuan 2026"
-        submitLabel="Tambah Kuota"
-        paketOptions={paketOptions}
-        onSubmit={handleAddKuota}
-      />
-      {editingKuotaIndex !== null && kuotaItems[editingKuotaIndex] ? (
-        <KuotaPengajuanDialog
-          open
-          onClose={() => setEditingKuotaIndex(null)}
-          title="Edit Kuota Pengajuan 2026"
-          submitLabel="Simpan Kuota"
-          initialValue={kuotaItems[editingKuotaIndex]}
-          paketOptions={paketOptions}
-          jenisDisabled
-          onSubmit={handleEditKuota}
-        />
-      ) : null}
-    </>
-  );
-}
-
-// ─── Sarana Prasarana (Fasilitasi Hibah) default data ───
-
-function SaranaPrasaranaTabContent({
-  data,
-  onRefetch,
-}: {
-  data: ApiFasilitasi | null;
-  onRefetch: () => void;
-}) {
-  const { showToast } = useToast();
-  const JENIS_ID = 2;
-
-  const [showAddJenisDialog, setShowAddJenisDialog] = useState(false);
-  const [editingJenisIndex, setEditingJenisIndex] = useState<number | null>(null);
-  const [showAddKuotaDialog, setShowAddKuotaDialog] = useState(false);
-  const [editingKuotaIndex, setEditingKuotaIndex] = useState<number | null>(null);
-  const [showUploadDialog, setShowUploadDialog] = useState(false);
-  const [uploadTarget, setUploadTarget] = useState<"proposal" | "laporan">("proposal");
-  const [saving, setSaving] = useState(false);
-  const [pdfPreview, setPdfPreview] = useState<PdfPreviewState | null>(null);
-
-  const closePdfPreview = useCallback(() => {
-    setPdfPreview((current) => {
-      releasePdfPreview(current);
-      return null;
-    });
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      releasePdfPreview(pdfPreview);
-    };
-  }, [pdfPreview]);
-
-  const openPdfPreview = useCallback(async (url: string, filename: string) => {
-    const previewState = await buildPdfPreviewState(url, filename);
-    setPdfPreview((current) => {
-      releasePdfPreview(current);
-      return previewState;
-    });
-  }, []);
-
-  const pakets = data?.paket_fasilitasi ?? [];
-  const paketOptions = pakets.map((paket) => ({ paketId: paket.paket_id, jenis: paket.nama_paket }));
-
-  const jenisFasilitasiItems: JenisFasilitasi[] = pakets.map((p) => ({
-    jenis: p.nama_paket,
-    danaPembinaan: "-",
-  }));
-
-  const kuotaItems: KuotaPengajuan[] = pakets.map((p) => ({
-    paketId: p.paket_id,
-    jenis: p.nama_paket,
-    totalPengajuan: `${p._count.pengajuan}`,
-    kuotaPengajuan: `${p.kuota}`,
-  }));
 
   const isDuplicatePaket = (namaPaket: string, excludePaketId?: string) => {
     const normalizedNewPaket = namaPaket.trim().toLocaleLowerCase("id-ID");
@@ -1889,16 +1868,16 @@ function SaranaPrasaranaTabContent({
     }
   };
 
-  const handleAddKuota = (payload: Pick<KuotaPengajuan, "paketId" | "jenis" | "kuotaPengajuan">) => {
-    withSave(() =>
-      adminFasilitasiApi.updateKuota(payload.paketId, {
-        kuota: parseInt(payload.kuotaPengajuan) || 0,
-      }),
-      "Paket sarana prasarana berhasil ditambahkan.",
-    );
-  };
+  const combinedItems = pakets.map((p) => ({
+    paketId: p.paket_id,
+    jenis: p.nama_paket,
+    totalDiajukan: `${p._count.pengajuan}`,
+    kuotaPengajuan: `${p.kuota}`,
+    danaPengajuan: formatRupiah(p.nilai_bantuan),
+    rawDanaPengajuan: p.nilai_bantuan,
+  }));
 
-  const handleAddJenis = (payload: { jenis: string; danaPembinaan?: string }) => {
+  const handleAdd = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => {
     if (isDuplicatePaket(payload.jenis)) {
       showToast("Paket Fasilitasi sudah ada", "error");
       return;
@@ -1907,55 +1886,38 @@ function SaranaPrasaranaTabContent({
     withSave(() =>
       adminFasilitasiApi.createKuota(JENIS_ID, {
         nama_paket: payload.jenis,
-        kuota: 0,
+        kuota: parseInt(payload.kuotaPengajuan) || 0,
+        nilai_bantuan: parseNilai(payload.danaPembinaan),
       }),
-      "Jenis fasilitasi hibah berhasil ditambahkan.",
+      "Jenis fasilitasi berhasil ditambahkan.",
     );
   };
 
-  const handleEditJenis = (jenis: string) => {
-    if (editingJenisIndex === null) return;
-    const paket = pakets[editingJenisIndex];
+  const handleEdit = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => {
+    if (editingIndex === null) return;
+    const paket = pakets[editingIndex];
     if (!paket) return;
 
-    if (isDuplicatePaket(jenis, paket.paket_id)) {
+    if (isDuplicatePaket(payload.jenis, paket.paket_id)) {
       showToast("Paket Fasilitasi sudah ada", "error");
       return;
     }
 
     withSave(() =>
       adminFasilitasiApi.updateKuota(paket.paket_id, {
-        nama_paket: jenis,
-      }),
-      "Jenis fasilitasi hibah berhasil diperbarui.",
-    );
-    setEditingJenisIndex(null);
-  };
-
-  const handleDeleteJenis = (index: number) => {
-    const paket = pakets[index];
-    if (!paket) return;
-    withSave(() => adminFasilitasiApi.deleteKuota(paket.paket_id), "Jenis fasilitasi hibah berhasil dihapus.");
-  };
-
-  const handleEditKuota = (payload: Pick<KuotaPengajuan, "paketId" | "jenis" | "kuotaPengajuan">) => {
-    if (editingKuotaIndex === null) return;
-    const paket = pakets.find((item) => item.paket_id === payload.paketId) ?? pakets[editingKuotaIndex];
-    if (!paket) return;
-
-    withSave(() =>
-      adminFasilitasiApi.updateKuota(paket.paket_id, {
+        nama_paket: payload.jenis,
         kuota: parseInt(payload.kuotaPengajuan) || 0,
+        nilai_bantuan: parseNilai(payload.danaPembinaan),
       }),
-      "Paket sarana prasarana berhasil diperbarui.",
+      "Jenis fasilitasi berhasil diperbarui.",
     );
-    setEditingKuotaIndex(null);
+    setEditingIndex(null);
   };
 
-  const handleDeleteKuota = (index: number) => {
+  const handleDelete = (index: number) => {
     const paket = pakets[index];
     if (!paket) return;
-    withSave(() => adminFasilitasiApi.deleteKuota(paket.paket_id), "Paket sarana prasarana berhasil dihapus.");
+    withSave(() => adminFasilitasiApi.deleteKuota(paket.paket_id), "Jenis fasilitasi berhasil dihapus.");
   };
 
   const handleUpload = (file: File) => {
@@ -1979,24 +1941,13 @@ function SaranaPrasaranaTabContent({
 
   return (
     <>
-      {/* 1. Jenis Fasilitasi table */}
-      <JenisFasilitasiTable
-        items={jenisFasilitasiItems}
-        onAdd={() => setShowAddJenisDialog(true)}
-        onEdit={(index) => setEditingJenisIndex(index)}
-        onDelete={handleDeleteJenis}
-        showDanaPembinaan={false}
+      <CombinedFasilitasiTable
+        items={combinedItems}
+        onEdit={(index) => setEditingIndex(index)}
+        onDelete={handleDelete}
+        onAdd={() => setShowAddDialog(true)}
       />
 
-      {/* 2. Kuota Pengajuan table */}
-      <KuotaPengajuanTable
-        items={kuotaItems}
-        onAdd={() => setShowAddKuotaDialog(true)}
-        onEdit={(index) => setEditingKuotaIndex(index)}
-        onDelete={handleDeleteKuota}
-      />
-
-      {/* 3. Contoh Proposal */}
       <DocumentCard
         title="Contoh Proposal"
         filename={proposalFilename}
@@ -2008,7 +1959,6 @@ function SaranaPrasaranaTabContent({
         }}
       />
 
-      {/* 4. Contoh Laporan */}
       <DocumentCard
         title="Contoh Laporan"
         filename={laporanFilename}
@@ -2027,40 +1977,229 @@ function SaranaPrasaranaTabContent({
         onClose={() => setShowUploadDialog(false)}
         onFileSelected={handleUpload}
       />
-      <AddJenisDialog
-        open={showAddJenisDialog}
-        onClose={() => setShowAddJenisDialog(false)}
-        title="Tambah Jenis Fasilitasi Hibah"
-        onSubmit={handleAddJenis}
+
+      <CombinedFasilitasiDialog
+        open={showAddDialog}
+        onClose={() => setShowAddDialog(false)}
+        title="Tambah Jenis Fasilitasi"
+        submitLabel="Tambah Jenis"
+        onSubmit={handleAdd}
       />
-      {editingJenisIndex !== null && pakets[editingJenisIndex] ? (
-        <JenisLembagaDialog
+
+      {editingIndex !== null && combinedItems[editingIndex] ? (
+        <CombinedFasilitasiDialog
           open
-          onClose={() => setEditingJenisIndex(null)}
-          title="Edit Jenis Fasilitasi Hibah"
-          submitLabel="Simpan Jenis"
-          initialValue={pakets[editingJenisIndex].nama_paket}
-          onSubmit={handleEditJenis}
+          onClose={() => setEditingIndex(null)}
+          title="Edit Jenis Fasilitasi"
+          submitLabel="Simpan Perubahan"
+          initialValue={{
+            jenis: combinedItems[editingIndex].jenis,
+            kuotaPengajuan: combinedItems[editingIndex].kuotaPengajuan,
+            danaPembinaan: combinedItems[editingIndex].rawDanaPengajuan ? String(combinedItems[editingIndex].rawDanaPengajuan) : "0",
+          }}
+          onSubmit={handleEdit}
         />
       ) : null}
-      <KuotaPengajuanDialog
-        open={showAddKuotaDialog}
-        onClose={() => setShowAddKuotaDialog(false)}
-        title="Tambah Paket Sarana Prasarana 2026"
-        submitLabel="Tambah Paket"
-        paketOptions={paketOptions}
-        onSubmit={handleAddKuota}
+    </>
+  );
+}
+
+// ─── Sarana Prasarana (Fasilitasi Hibah) default data ───
+
+
+function SaranaPrasaranaTabContent({
+  data,
+  onRefetch,
+}: {
+  data: ApiFasilitasi | null;
+  onRefetch: () => void;
+}) {
+  const { showToast } = useToast();
+  const JENIS_ID = 2;
+
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [uploadTarget, setUploadTarget] = useState<"proposal" | "laporan">("proposal");
+  const [saving, setSaving] = useState(false);
+  const [pdfPreview, setPdfPreview] = useState<PdfPreviewState | null>(null);
+
+  const closePdfPreview = useCallback(() => {
+    setPdfPreview((current) => {
+      releasePdfPreview(current);
+      return null;
+    });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      releasePdfPreview(pdfPreview);
+    };
+  }, [pdfPreview]);
+
+  const openPdfPreview = useCallback(async (url: string, filename: string) => {
+    const previewState = await buildPdfPreviewState(url, filename);
+    setPdfPreview((current) => {
+      releasePdfPreview(current);
+      return previewState;
+    });
+  }, []);
+
+  const pakets = data?.paket_fasilitasi ?? [];
+
+  const isDuplicatePaket = (namaPaket: string, excludePaketId?: string) => {
+    const normalizedNewPaket = namaPaket.trim().toLocaleLowerCase("id-ID");
+    return pakets.some(
+      (paket) =>
+        paket.paket_id !== excludePaketId &&
+        paket.nama_paket.trim().toLocaleLowerCase("id-ID") === normalizedNewPaket,
+    );
+  };
+
+  const withSave = async (fn: () => Promise<unknown>, successMessage: string) => {
+    setSaving(true);
+    try {
+      await fn();
+      onRefetch();
+      showToast(successMessage, "success");
+    } catch (e: unknown) {
+      const msg = normalizeDuplicatePaketMessage(extractApiErrorMessage(e, "Terjadi kesalahan"));
+      showToast(msg, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const combinedItems = pakets.map((p) => ({
+    paketId: p.paket_id,
+    jenis: p.nama_paket,
+    totalDiajukan: `${p._count.pengajuan}`,
+    kuotaPengajuan: `${p.kuota}`,
+    danaPengajuan: "-",
+  }));
+
+  const handleAdd = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => {
+    if (isDuplicatePaket(payload.jenis)) {
+      showToast("Paket Fasilitasi sudah ada", "error");
+      return;
+    }
+
+    withSave(() =>
+      adminFasilitasiApi.createKuota(JENIS_ID, {
+        nama_paket: payload.jenis,
+        kuota: parseInt(payload.kuotaPengajuan) || 0,
+      }),
+      "Jenis fasilitasi hibah berhasil ditambahkan.",
+    );
+  };
+
+  const handleEdit = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => {
+    if (editingIndex === null) return;
+    const paket = pakets[editingIndex];
+    if (!paket) return;
+
+    if (isDuplicatePaket(payload.jenis, paket.paket_id)) {
+      showToast("Paket Fasilitasi sudah ada", "error");
+      return;
+    }
+
+    withSave(() =>
+      adminFasilitasiApi.updateKuota(paket.paket_id, {
+        nama_paket: payload.jenis,
+        kuota: parseInt(payload.kuotaPengajuan) || 0,
+      }),
+      "Jenis fasilitasi hibah berhasil diperbarui.",
+    );
+    setEditingIndex(null);
+  };
+
+  const handleDelete = (index: number) => {
+    const paket = pakets[index];
+    if (!paket) return;
+    withSave(() => adminFasilitasiApi.deleteKuota(paket.paket_id), "Jenis fasilitasi hibah berhasil dihapus.");
+  };
+
+  const handleUpload = (file: File) => {
+    withSave(() =>
+      uploadTarget === "proposal"
+        ? adminFasilitasiApi.uploadTemplateProposal(JENIS_ID, file)
+        : adminFasilitasiApi.uploadTemplateLaporan(JENIS_ID, file)
+      ,
+      uploadTarget === "proposal"
+        ? "Template proposal berhasil diunggah."
+        : "Template laporan berhasil diunggah."
+    );
+  };
+
+  const proposalFilename = data?.template_proposal_file
+    ? data.template_proposal_file.split("/").pop()!
+    : "Belum ada template proposal";
+  const laporanFilename = data?.template_laporan_file
+    ? data.template_laporan_file.split("/").pop()!
+    : "Belum ada template laporan";
+
+  return (
+    <>
+      <CombinedFasilitasiTable
+        items={combinedItems}
+        onEdit={(index) => setEditingIndex(index)}
+        onDelete={handleDelete}
+        onAdd={() => setShowAddDialog(true)}
+        showDanaPembinaan={false}
       />
-      {editingKuotaIndex !== null && kuotaItems[editingKuotaIndex] ? (
-        <KuotaPengajuanDialog
+
+      <DocumentCard
+        title="Contoh Proposal"
+        filename={proposalFilename}
+        filePath={data?.template_proposal_file ?? undefined}
+        onPreview={openPdfPreview}
+        onUbah={() => {
+          setUploadTarget("proposal");
+          setShowUploadDialog(true);
+        }}
+      />
+
+      <DocumentCard
+        title="Contoh Laporan"
+        filename={laporanFilename}
+        filePath={data?.template_laporan_file ?? undefined}
+        onPreview={openPdfPreview}
+        onUbah={() => {
+          setUploadTarget("laporan");
+          setShowUploadDialog(true);
+        }}
+      />
+
+      <PdfPreviewModal preview={pdfPreview} onClose={closePdfPreview} />
+
+      <UploadFileDialog
+        open={showUploadDialog}
+        onClose={() => setShowUploadDialog(false)}
+        onFileSelected={handleUpload}
+      />
+
+      <CombinedFasilitasiDialog
+        open={showAddDialog}
+        onClose={() => setShowAddDialog(false)}
+        title="Tambah Jenis Fasilitasi Hibah"
+        submitLabel="Tambah Jenis"
+        showDanaPembinaan={false}
+        onSubmit={handleAdd}
+      />
+
+      {editingIndex !== null && combinedItems[editingIndex] ? (
+        <CombinedFasilitasiDialog
           open
-          onClose={() => setEditingKuotaIndex(null)}
-          title="Edit Paket Sarana Prasarana 2026"
-          submitLabel="Simpan Paket"
-          initialValue={kuotaItems[editingKuotaIndex]}
-          paketOptions={paketOptions}
-          jenisDisabled
-          onSubmit={handleEditKuota}
+          onClose={() => setEditingIndex(null)}
+          title="Edit Jenis Fasilitasi Hibah"
+          submitLabel="Simpan Perubahan"
+          showDanaPembinaan={false}
+          initialValue={{
+            jenis: combinedItems[editingIndex].jenis,
+            kuotaPengajuan: combinedItems[editingIndex].kuotaPengajuan,
+            danaPembinaan: "",
+          }}
+          onSubmit={handleEdit}
         />
       ) : null}
     </>

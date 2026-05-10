@@ -244,6 +244,11 @@ export interface CreatePengajuanPentasDto {
   nomor_rekening: string;
   nama_pemegang_rekening: string;
   alamat_lembaga: string;
+  provinsi?: string;
+  kabupaten_kota?: string;
+  kecamatan?: string;
+  kelurahan_desa?: string;
+  kode_pos?: string;
 }
 
 export interface CreatePengajuanHibahDto {

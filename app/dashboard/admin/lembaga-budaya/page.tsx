@@ -351,11 +351,7 @@ export default function LembagaBudayaPage() {
                   {/* Photo Container */}
                   <div className="relative">
                     <div className="flex size-24 shrink-0 items-center justify-center rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513] overflow-hidden">
-                       <span className="text-3xl">🏛️</span>
-                    </div>
-                    {/* Small avatar overlapping */}
-                    <div className="absolute -bottom-2 -right-2 flex size-10 items-center justify-center rounded-full border-[3px] border-white bg-[#e9d2c8] text-[14px] font-bold text-[#c23513] shadow-sm">
-                      👨
+                       {selectedLembaga.initials}
                     </div>
                   </div>
                   
@@ -454,16 +450,21 @@ export default function LembagaBudayaPage() {
                     />
                   </div>
                   
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      Sertifikat NIK
-                    </label>
-                    <div className="flex h-[52px] w-full items-center rounded-lg border border-[rgba(38,43,67,0.16)] px-4">
-                      <div className="flex items-center gap-2 rounded bg-[#f4f5f8] px-3 py-1.5 cursor-pointer hover:bg-[#e4e5e8] transition-colors">
-                        <PdfIcon />
-                        <span className="text-[13px] font-medium text-[rgba(38,43,67,0.9)]">Sertifikat NIK.pdf</span>
+                  <div className="flex items-center gap-3">
+                    <div className="relative flex-1">
+                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                        Sertifikat NIK
+                      </label>
+                      <div className="flex h-[52px] w-full items-center rounded-lg border border-[rgba(38,43,67,0.16)] px-4">
+                        <div className="flex items-center gap-2 rounded bg-[#f4f5f8] px-3 py-1.5 cursor-pointer hover:bg-[#e4e5e8] transition-colors">
+                          <PdfIcon />
+                          <span className="text-[13px] font-medium text-[rgba(38,43,67,0.9)]">Sertifikat NIK.pdf</span>
+                        </div>
                       </div>
                     </div>
+                    <button type="button" className="rounded-lg bg-[#c23513] px-4 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10] whitespace-nowrap">
+                      Upload Ulang
+                    </button>
                   </div>
 
                   <div className="relative">
@@ -497,16 +498,21 @@ export default function LembagaBudayaPage() {
                     </label>
                     <input type="text" defaultValue="011091091199910" className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]" />
                   </div>
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      Foto KTP
-                    </label>
-                    <div className="flex h-[52px] w-full items-center rounded-lg border border-[rgba(38,43,67,0.16)] px-4">
-                      <div className="flex items-center gap-2 rounded bg-[#f4f5f8] px-3 py-1.5 cursor-pointer hover:bg-[#e4e5e8] transition-colors">
-                        <PdfIcon />
-                        <span className="text-[13px] font-medium text-[rgba(38,43,67,0.9)]">Foto KTP.pdf</span>
+                  <div className="flex items-center gap-3">
+                    <div className="relative flex-1">
+                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+                        Foto KTP
+                      </label>
+                      <div className="flex h-[52px] w-full items-center rounded-lg border border-[rgba(38,43,67,0.16)] px-4">
+                        <div className="flex items-center gap-2 rounded bg-[#f4f5f8] px-3 py-1.5 cursor-pointer hover:bg-[#e4e5e8] transition-colors">
+                          <PdfIcon />
+                          <span className="text-[13px] font-medium text-[rgba(38,43,67,0.9)]">Foto KTP.pdf</span>
+                        </div>
                       </div>
                     </div>
+                    <button type="button" className="rounded-lg bg-[#c23513] px-4 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10] whitespace-nowrap">
+                      Upload Ulang
+                    </button>
                   </div>
                 </div>
 
@@ -526,9 +532,12 @@ export default function LembagaBudayaPage() {
                   </div>
                 </div>
 
-                <div className="flex justify-end pt-4">
-                  <button className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-[#a62c10]">
-                    Edit Informasi Akun
+                <div className="flex justify-end pt-4 gap-3">
+                  <button type="button" className="rounded-lg bg-[#ffebee] px-6 py-2.5 text-[14px] font-medium text-[#ff4d49] transition-colors hover:bg-[#ffcdd2]">
+                    Batal
+                  </button>
+                  <button type="button" className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10]">
+                    Simpan Perubahan
                   </button>
                 </div>
               </section>
