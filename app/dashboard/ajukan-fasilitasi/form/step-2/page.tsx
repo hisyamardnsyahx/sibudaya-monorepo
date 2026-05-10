@@ -21,6 +21,7 @@ import {
 } from "@/app/dashboard/components/forms/fields";
 import { FormPageHeader } from "@/app/dashboard/components/forms/page-header";
 import { FormStepper, type FormStep } from "@/app/dashboard/components/forms/stepper";
+import { LIST_KABUPATEN, getKecamatanByKabupaten } from "../../../../lib/data-wilayah";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
 
@@ -104,24 +105,6 @@ function createStepTwoSchema(jenisId: number) {
       if (data.tanggalMulai && data.tanggalSelesai && data.tanggalSelesai < data.tanggalMulai) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["tanggalSelesai"], message: "Tanggal selesai harus setelah tanggal mulai" });
       }
-      if (!data.alamatLokasi.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["alamatLokasi"], message: "Alamat lokasi wajib diisi" });
-      }
-      return;
-    }
-
-    if (!data.namaPenerima.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["namaPenerima"], message: "Nama penerima wajib diisi" });
-    }
-    if (!data.email.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["email"], message: "Email wajib diisi" });
-    } else if (!z.string().email().safeParse(data.email.trim()).success) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["email"], message: "Format email tidak valid" });
-    }
-    if (!data.nomorHp.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP wajib diisi" });
-    } else if (!/^[0-9+\-\s]{8,15}$/.test(data.nomorHp.trim())) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Format nomor HP tidak valid" });
     }
     if (!data.alamatLengkap.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["alamatLengkap"], message: "Alamat lengkap wajib diisi" });
@@ -149,18 +132,12 @@ function createStepTwoSchema(jenisId: number) {
 const stepTwoProgress: FormStep[] = [
   {
     number: "01",
-    title: "Identitas Lembaga",
-    subtitle: "Lengkapi informasi dasar lembaga",
-    state: "completed",
-  },
-  {
-    number: "02",
     title: "Detail Kegiatan",
     subtitle: "Informasi kegiatan",
     state: "current",
   },
   {
-    number: "03",
+    number: "02",
     title: "Administrasi & Dokumen",
     subtitle: "Lengkapi data administratif",
     state: "upcoming",
@@ -178,6 +155,8 @@ export default function AjukanFasilitasiFormStep2Page() {
   const {
     control,
     handleSubmit,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<StepTwoFormValues>({
     resolver: zodResolver(stepTwoSchema),
@@ -191,7 +170,7 @@ export default function AjukanFasilitasiFormStep2Page() {
       email: initialFormData.email ?? "",
       nomorHp: initialFormData.nomorHp ?? "",
       alamatLengkap: initialFormData.alamatLengkap ?? "",
-      provinsi: initialFormData.provinsi ?? "",
+      provinsi: initialFormData.provinsi ?? "Daerah Istimewa Yogyakarta",
       kabupatenKota: initialFormData.kabupatenKota ?? "",
       kecamatan: initialFormData.kecamatan ?? "",
       kelurahanDesa: initialFormData.kelurahanDesa ?? "",
@@ -217,13 +196,13 @@ export default function AjukanFasilitasiFormStep2Page() {
             namaPenerima: trim(values.namaPenerima),
             email: trim(values.email),
             nomorHp: trim(values.nomorHp),
-            alamatLengkap: trim(values.alamatLengkap),
-            provinsi: trim(values.provinsi),
-            kabupatenKota: trim(values.kabupatenKota),
-            kecamatan: trim(values.kecamatan),
-            kelurahanDesa: trim(values.kelurahanDesa),
-            kodePos: trim(values.kodePos),
           }),
+      alamatLengkap: trim(values.alamatLengkap),
+      provinsi: trim(values.provinsi),
+      kabupatenKota: trim(values.kabupatenKota),
+      kecamatan: trim(values.kecamatan),
+      kelurahanDesa: trim(values.kelurahanDesa),
+      kodePos: trim(values.kodePos),
     };
     localStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(formData));
     router.push(`/dashboard/ajukan-fasilitasi/form/step-3?jenis=${jenisId}`);
@@ -250,7 +229,7 @@ export default function AjukanFasilitasiFormStep2Page() {
             void saveStep();
           }}
         >
-          {jenisId === 1 ? (
+          {jenisId === 1 && (
             <>
               <div className="grid gap-x-5 gap-y-6 md:grid-cols-2">
                 <div>
@@ -330,85 +309,31 @@ export default function AjukanFasilitasiFormStep2Page() {
                   {errors.tanggalSelesai && <ErrorText>{String(errors.tanggalSelesai.message)}</ErrorText>}
                 </div>
               </div>
-
-              <div className="mt-6">
-                <FieldLabel htmlFor="alamatLokasiKegiatan">Alamat Lokasi Kegiatan</FieldLabel>
-                <Controller
-                  name="alamatLokasi"
-                  control={control}
-                  render={({ field }) => (
-                    <TextAreaField
-                      id="alamatLokasiKegiatan"
-                      name={field.name}
-                      placeholder="Masukan alamat kegiatan"
-                      className="h-17.5"
-                      value={field.value}
-                      isError={!!errors.alamatLokasi}
-                      onChange={(e) => field.onChange(e.target.value)}
-                    />
-                  )}
-                />
-                {errors.alamatLokasi && <ErrorText>{String(errors.alamatLokasi.message)}</ErrorText>}
-              </div>
             </>
-          ) : (
+          )}
+
+          <div className="mt-6 border-t border-[rgba(38,43,67,0.1)] pt-6">
+            <h3 className="mb-4 text-[16px] font-semibold text-[#262b43]">
+              {jenisId === 1 ? "Lokasi Kegiatan" : "Alamat Pengiriman"}
+            </h3>
             <div className="grid gap-x-5 gap-y-6 md:grid-cols-2">
               <div>
-                <FieldLabel htmlFor="namaPenerima">Nama Penerima</FieldLabel>
+                <FieldLabel htmlFor="alamatLengkap">Alamat Lengkap</FieldLabel>
                 <Controller
-                  name="namaPenerima"
+                  name="alamatLengkap"
                   control={control}
                   render={({ field }) => (
                     <TextInput
-                      id="namaPenerima"
+                      id="alamatLengkap"
                       name={field.name}
-                      type="text"
-                      placeholder="Masukan nama penerima"
+                      placeholder="Contoh: Jl. Malioboro No. 10, RT 02 RW 05"
                       value={field.value}
-                      isError={!!errors.namaPenerima}
+                      isError={!!errors.alamatLengkap}
                       onChange={(e) => field.onChange(e.target.value)}
                     />
                   )}
                 />
-                {errors.namaPenerima && <ErrorText>{String(errors.namaPenerima.message)}</ErrorText>}
-              </div>
-              <div>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
-                <Controller
-                  name="email"
-                  control={control}
-                  render={({ field }) => (
-                    <TextInput
-                      id="email"
-                      name={field.name}
-                      type="email"
-                      placeholder="Masukan email"
-                      value={field.value}
-                      isError={!!errors.email}
-                      onChange={(e) => field.onChange(e.target.value)}
-                    />
-                  )}
-                />
-                {errors.email && <ErrorText>{String(errors.email.message)}</ErrorText>}
-              </div>
-              <div>
-                <FieldLabel htmlFor="nomorHp">Nomor Hp.</FieldLabel>
-                <Controller
-                  name="nomorHp"
-                  control={control}
-                  render={({ field }) => (
-                    <TextInput
-                      id="nomorHp"
-                      name={field.name}
-                      type="tel"
-                      placeholder="Masukan nomor Hp."
-                      value={field.value}
-                      isError={!!errors.nomorHp}
-                      onChange={(e) => field.onChange(e.target.value)}
-                    />
-                  )}
-                />
-                {errors.nomorHp && <ErrorText>{String(errors.nomorHp.message)}</ErrorText>}
+                {errors.alamatLengkap && <ErrorText>{String(errors.alamatLengkap.message)}</ErrorText>}
               </div>
               <div>
                 <FieldLabel htmlFor="provinsi">Provinsi</FieldLabel>
@@ -420,7 +345,8 @@ export default function AjukanFasilitasiFormStep2Page() {
                       id="provinsi"
                       name={field.name}
                       type="text"
-                      placeholder="Masukan provinsi"
+                      disabled
+                      placeholder="Daerah Istimewa Yogyakarta"
                       value={field.value}
                       isError={!!errors.provinsi}
                       onChange={(e) => field.onChange(e.target.value)}
@@ -429,63 +355,75 @@ export default function AjukanFasilitasiFormStep2Page() {
                 />
                 {errors.provinsi && <ErrorText>{String(errors.provinsi.message)}</ErrorText>}
               </div>
-              <div className="md:col-span-2">
-                <FieldLabel htmlFor="alamatLengkap">Alamat Lengkap</FieldLabel>
-                <Controller
-                  name="alamatLengkap"
-                  control={control}
-                  render={({ field }) => (
-                    <TextAreaField
-                      id="alamatLengkap"
-                      name={field.name}
-                      placeholder="Contoh: Jl. Malioboro No. 10, RT 02 RW 05"
-                      className="h-17.5"
-                      value={field.value}
-                      isError={!!errors.alamatLengkap}
-                      onChange={(e) => field.onChange(e.target.value)}
-                    />
-                  )}
-                />
-                {errors.alamatLengkap && <ErrorText>{String(errors.alamatLengkap.message)}</ErrorText>}
-              </div>
+              
               <div>
                 <FieldLabel htmlFor="kabupatenKota">Kabupaten / Kota</FieldLabel>
                 <Controller
                   name="kabupatenKota"
                   control={control}
                   render={({ field }) => (
-                    <TextInput
-                      id="kabupatenKota"
-                      name={field.name}
-                      type="text"
-                      placeholder="Masukan kabupaten / kota"
-                      value={field.value}
-                      isError={!!errors.kabupatenKota}
-                      onChange={(e) => field.onChange(e.target.value)}
-                    />
+                    <div className="relative">
+                      <select
+                        id="kabupatenKota"
+                        name={field.name}
+                        value={field.value}
+                        onChange={(e) => {
+                          field.onChange(e.target.value);
+                          setValue("kecamatan", ""); // reset kecamatan
+                        }}
+                        className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kabupatenKota ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} bg-white px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]`}
+                      >
+                        <option value="" disabled>Pilih Kabupaten/Kota</option>
+                        {LIST_KABUPATEN.map((kab: string) => (
+                          <option key={kab} value={kab}>{kab}</option>
+                        ))}
+                      </select>
+                      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-[rgba(38,43,67,0.55)]">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M10 8L14 12L10 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="rotate-90"/>
+                        </svg>
+                      </div>
+                    </div>
                   )}
                 />
                 {errors.kabupatenKota && <ErrorText>{String(errors.kabupatenKota.message)}</ErrorText>}
               </div>
+
               <div>
                 <FieldLabel htmlFor="kecamatan">Kecamatan</FieldLabel>
                 <Controller
                   name="kecamatan"
                   control={control}
-                  render={({ field }) => (
-                    <TextInput
-                      id="kecamatan"
-                      name={field.name}
-                      type="text"
-                      placeholder="Masukan kecamatan"
-                      value={field.value}
-                      isError={!!errors.kecamatan}
-                      onChange={(e) => field.onChange(e.target.value)}
-                    />
-                  )}
+                  render={({ field }) => {
+                    const selectedKab = watch("kabupatenKota");
+                    const kecamatanList = selectedKab ? getKecamatanByKabupaten(selectedKab) : [];
+                    return (
+                      <div className="relative">
+                        <select
+                          id="kecamatan"
+                          name={field.name}
+                          value={field.value}
+                          onChange={(e) => field.onChange(e.target.value)}
+                          disabled={!selectedKab}
+                          className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kecamatan ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} ${!selectedKab ? "bg-gray-50 cursor-not-allowed" : "bg-white"} px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]`}
+                        >
+                          <option value="" disabled>Pilih Kecamatan</option>
+                          {kecamatanList.map((kec: string) => (
+                            <option key={kec} value={kec}>{kec}</option>
+                          ))}
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-[rgba(38,43,67,0.55)]">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10 8L14 12L10 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="rotate-90"/>
+                          </svg>
+                        </div>
+                      </div>
+                    );
+                  }}
                 />
                 {errors.kecamatan && <ErrorText>{String(errors.kecamatan.message)}</ErrorText>}
               </div>
+
               <div>
                 <FieldLabel htmlFor="kelurahanDesa">Kelurahan / Desa</FieldLabel>
                 <Controller
@@ -496,7 +434,7 @@ export default function AjukanFasilitasiFormStep2Page() {
                       id="kelurahanDesa"
                       name={field.name}
                       type="text"
-                      placeholder="Masukan nama kelurahan/desa"
+                      placeholder="Masukan nama Kelurahan/Desa"
                       value={field.value}
                       isError={!!errors.kelurahanDesa}
                       onChange={(e) => field.onChange(e.target.value)}
@@ -505,6 +443,7 @@ export default function AjukanFasilitasiFormStep2Page() {
                 />
                 {errors.kelurahanDesa && <ErrorText>{String(errors.kelurahanDesa.message)}</ErrorText>}
               </div>
+
               <div>
                 <FieldLabel htmlFor="kodePos">Kode Pos</FieldLabel>
                 <Controller
@@ -525,11 +464,11 @@ export default function AjukanFasilitasiFormStep2Page() {
                 {errors.kodePos && <ErrorText>{String(errors.kodePos.message)}</ErrorText>}
               </div>
             </div>
-          )}
+          </div>
         </form>
 
         <FormActionBar>
-          <SecondaryLinkButton href={`/dashboard/ajukan-fasilitasi/form?jenis=${jenisId}`}>
+          <SecondaryLinkButton href="/dashboard/ajukan-fasilitasi">
             Kembali
           </SecondaryLinkButton>
           <PrimaryButton onClick={() => void saveStep()}>

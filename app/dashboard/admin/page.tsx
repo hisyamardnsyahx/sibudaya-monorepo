@@ -11,6 +11,7 @@ type SubmissionStatus = "selesai" | "perlu_tindakan" | "dalam_proses" | "ditolak
 type Submission = {
   id: string;
   activityName: string;
+  institutionName: string;
   category: "Fasilitasi Hibah" | "Fasilitasi Pentas";
   submittedAt: string;
   status: SubmissionStatus;
@@ -71,7 +72,8 @@ function mapPengajuanToSubmission(p: Pengajuan): Submission {
 
   return {
     id: p.pengajuan_id,
-    activityName: p.lembaga_budaya?.nama_lembaga || p.judul_kegiatan || p.jenis_kegiatan || "Pengajuan",
+    activityName: p.judul_kegiatan || p.jenis_kegiatan || "Pengajuan",
+    institutionName: p.lembaga_budaya?.nama_lembaga || "-",
     category,
     submittedAt,
     status,
@@ -92,7 +94,7 @@ const statusStyles: Record<
   },
   perlu_tindakan: {
     label: "Perlu Tindakan",
-    className: "min-w-[101px] bg-[rgba(38,198,249,0.16)] text-[#26c6f9]",
+    className: "min-w-[101px] bg-[rgba(255,77,73,0.16)] text-[#FF4D49]",
   },
   dalam_proses: {
     label: "Dalam Proses",
@@ -319,9 +321,9 @@ function DalamProsesIcon() {
 function PerluTindakanIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <circle cx="12" cy="12" r="10" stroke="#26c6f9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M12 8V12" stroke="#26c6f9" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="12" cy="16" r="1" fill="#26c6f9" />
+      <circle cx="12" cy="12" r="10" stroke="#FF4D49" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 8V12" stroke="#FF4D49" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="12" cy="16" r="1" fill="#FF4D49" />
     </svg>
   );
 }
@@ -552,7 +554,7 @@ function SearchAndToolbar({
                       { value: "all", label: "Semua", className: "bg-[rgba(109,120,141,0.16)] text-[#6d788d]" },
                       { value: "selesai", label: "Selesai", className: "bg-[rgba(114,225,40,0.2)] text-[#58be15]" },
                       { value: "dalam_proses", label: "Dalam Proses", className: "bg-[rgba(253,181,40,0.2)] text-[#eea006]" },
-                      { value: "perlu_tindakan", label: "Perlu Tindakan", className: "bg-[rgba(38,198,249,0.2)] text-[#1ea8d5]" },
+                      { value: "perlu_tindakan", label: "Perlu Tindakan", className: "bg-[rgba(256,226,226,100)] text-[#FF4D49]" },
                       { value: "ditolak", label: "Ditolak", className: "bg-[#cc3e15] text-white" },
                     ].map((option) => (
                       <button
@@ -613,8 +615,8 @@ function SearchAndToolbar({
 /* ───────── Table ───────── */
 
 function SubmissionHeader() {
-  const headings = ["NAMA KEGIATAN", "KATEGORI", "TANGGAL PENGAJUAN", "STATUS", "ACTIONS"];
-  const widths = ["w-[250px]", "flex-1 min-w-0", "flex-1 min-w-0", "w-[165px]", "w-[120px]"];
+  const headings = ["NAMA KEGIATAN", "NAMA LEMBAGA", "KATEGORI", "TANGGAL PENGAJUAN", "STATUS", "ACTIONS"];
+  const widths = ["w-[250px]", "w-[200px]", "flex-1 min-w-0", "flex-1 min-w-0", "w-[165px]", "w-[120px]"];
 
   return (
     <div className="flex h-16 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
@@ -640,9 +642,16 @@ function SubmissionRow({ submission, isLast }: { submission: Submission; isLast:
   return (
     <div className={`flex h-12.5 ${!isLast ? "border-b border-[rgba(38,43,67,0.12)]" : ""}`}>
       {/* Nama Kegiatan */}
-      <div className="flex w-62.5 items-center p-5">
-        <p className="text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)]">
+      <div className="flex w-[250px] items-center p-5">
+        <p className="text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)] line-clamp-2">
           {submission.activityName}
+        </p>
+      </div>
+
+      {/* Nama Lembaga */}
+      <div className="flex w-[200px] items-center p-5">
+        <p className="text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)] line-clamp-2">
+          {submission.institutionName}
         </p>
       </div>
 
@@ -697,7 +706,7 @@ function SubmissionStatusTable({ submissions }: { submissions: Submission[] }) {
     <>
       <div className="hidden overflow-hidden rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)] lg:block">
         <div className="overflow-x-auto">
-          <div className="min-w-237.5">
+          <div className="min-w-[1150px]">
             <SubmissionHeader />
 
             {submissions.length > 0 ? (
@@ -748,6 +757,7 @@ function SubmissionStatusTable({ submissions }: { submissions: Submission[] }) {
                 </div>
 
                 <p className="mt-2.5 text-[14px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)]">{submission.activityName}</p>
+                <p className="mt-1 text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">{submission.institutionName}</p>
 
                 <div className="mt-2 flex items-center justify-between gap-2">
                   <p className="text-[12px] leading-5 text-[rgba(38,43,67,0.7)]">{submission.submittedAt}</p>
@@ -896,7 +906,7 @@ export default function AdminDashboardPage() {
             />
             <StatCard
               icon={<PerluTindakanIcon />}
-              iconBgClass="bg-[rgba(38,198,249,0.16)]"
+              iconBgClass="bg-[rgba(256,226,226,100)]"
               value={perluTindakan}
               label="Perlu Tindakan"
             />

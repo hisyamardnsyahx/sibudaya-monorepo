@@ -78,7 +78,7 @@ function mapJenisToCard(j: JenisFasilitasi): FacilityCardProps {
       ? "Bantuan untuk pelaksanaan kegiatan pentas seni dan pembinaan lembaga budaya."
       : "Bantuan pendukung kegiatan seni seperti gamelan, alat musik, atau pakaian pentas."),
     items: isPentas ? STATIC_PENTAS_ITEMS : map(j.paket_fasilitasi, (p) => p.nama_paket),
-    href: `/dashboard/ajukan-fasilitasi/form?jenis=${j.jenis_fasilitasi_id}`,
+    href: `/dashboard/ajukan-fasilitasi/form/step-2?jenis=${j.jenis_fasilitasi_id}`,
   };
 }
 

@@ -804,11 +804,7 @@ export default function AdminStatusDetailPage() {
   const tanggalPengajuan = formatDate(data.tanggal_pengajuan);
 
   function getSelectableStatuses(step: TimelineStep): TimelineStatus[] {
-    if (step.key === "PENDAFTARAN") {
-      return [];
-    }
-
-    return ["in_progress", "completed", "rejected"];
+    return [];
   }
 
   function mapStepKeyToApi(stepKey: TimelineStepKey): "PEMERIKSAAN" | "SURVEY" | "SURAT_PERSETUJUAN" | "PENGIRIMAN" | "PELAPORAN" | "PENCAIRAN" | null {
@@ -959,7 +955,7 @@ export default function AdminStatusDetailPage() {
     switch (type) {
       case "setujui_pemeriksaan":
         return (
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 space-y-4">
             <div>
               <button
                 type="button"
@@ -967,9 +963,12 @@ export default function AdminStatusDetailPage() {
                 className="inline-flex items-center gap-2 rounded-lg bg-[#c23513] px-[18px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
               >
                 Lihat Data Pengajuan
-                <UploadIcon />
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
             </div>
+
             {tolakMode === "pemeriksaan" ? (
               <div className="flex flex-wrap items-end gap-2">
                 <div>
@@ -1684,6 +1683,37 @@ export default function AdminStatusDetailPage() {
                           )}
 
                           {renderStepActions(step)}
+
+                          {step.key !== "PENDAFTARAN" && step.status !== "locked" && step.status !== "completed" && (
+                            <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[rgba(38,43,67,0.1)] pt-4">
+                              <p className="w-full text-[13px] font-medium text-[rgba(38,43,67,0.5)]">Ubah Status Tahap Ini:</p>
+                              <button
+                                type="button"
+                                disabled={actionLoading}
+                                onClick={() => handleBadgeStatusChange(step, "rejected")}
+                                className="inline-flex items-center justify-center rounded-lg bg-[#ffebe6] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-[#ff4d49] transition-colors hover:bg-[#ffd1c9] disabled:opacity-50"
+                              >
+                                Tolak
+                              </button>
+                              <button
+                                type="button"
+                                disabled={actionLoading}
+                                onClick={() => handleBadgeStatusChange(step, "in_progress")}
+                                className="inline-flex items-center justify-center rounded-lg bg-[#fff5e6] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-[#fdb528] transition-colors hover:bg-[#ffebd1] disabled:opacity-50"
+                              >
+                                Perlu Revisi
+                              </button>
+                              <button
+                                type="button"
+                                disabled={actionLoading}
+                                onClick={() => handleBadgeStatusChange(step, "completed")}
+                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#e6fbd9] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-[#58be15] transition-colors hover:bg-[#d4f9bf] disabled:opacity-50"
+                              >
+                                Setujui
+                                <span aria-hidden="true">→</span>
+                              </button>
+                            </div>
+                          )}
                         </article>
                       </div>
                     ))}

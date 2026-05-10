@@ -106,18 +106,12 @@ function createStepThreeSchema(jenisId: number) {
 const stepThreeProgress: FormStep[] = [
   {
     number: "01",
-    title: "Identitas Lembaga",
-    subtitle: "Lengkapi informasi dasar lembaga",
-    state: "completed",
-  },
-  {
-    number: "02",
     title: "Detail Kegiatan",
     subtitle: "Informasi kegiatan",
     state: "completed",
   },
   {
-    number: "03",
+    number: "02",
     title: "Administrasi & Dokumen",
     subtitle: "Lengkapi data administratif",
     state: "current",
@@ -304,37 +298,45 @@ export default function AjukanFasilitasiFormStep3Page() {
         paketList.find((paket) => paket.nama_paket === get(formData, "selectedPaket", ""))?.paket_id ||
         "";
 
-      if (!selectedPaketId) {
-        throw new Error("Jenis paket fasilitasi belum valid. Kembali ke langkah identitas lembaga dan pilih ulang paket.");
-      }
+
 
       const lembagaPayload = {
-        nama_lembaga: get(formData, "namaLembaga", ""),
-        jenis_kesenian: get(formData, "jenisKesenian", ""),
+        nama_lembaga: get(formData, "namaLembaga", "") || get(formData, "namaKegiatan", "Lembaga Pemohon"),
+        jenis_kesenian: get(formData, "jenisKesenian", "") || "Pentas",
         alamat: jenisId === 1 ? values.alamatLembaga : get(formData, "alamatLengkap", ""),
         no_hp: jenisId === 1 ? values.nomorHp : get(formData, "nomorHp", ""),
         email: jenisId === 1 ? values.email : get(formData, "email", ""),
       };
       const pendingSertifikatNikFile = getPendingSertifikatNikFile();
 
-      if (!formData.lembagaId) {
-        const newLembaga = await lembagaApi.create(lembagaPayload);
-        formData.lembagaId = newLembaga.lembaga_id;
+      let lembagaId = formData.lembagaId;
+      if (!lembagaId) {
+        try {
+          // Try fetching existing lembaga first
+          const existingLembaga = await lembagaApi.getMe();
+          if (existingLembaga) {
+            lembagaId = existingLembaga.lembaga_id;
+            await lembagaApi.updateMe(lembagaPayload);
+          }
+        } catch (err) {
+          // If not found or error, create new
+          const newLembaga = await lembagaApi.create(lembagaPayload);
+          lembagaId = newLembaga.lembaga_id;
+        }
       } else {
         try {
           await lembagaApi.updateMe(lembagaPayload);
         } catch (error) {
           const apiError = error as { statusCode?: number };
-
-          // Draft lokal bisa menyimpan lembagaId lama walau record lembaga sudah tidak ada.
           if (apiError.statusCode === 404) {
             const newLembaga = await lembagaApi.create(lembagaPayload);
-            formData.lembagaId = newLembaga.lembaga_id;
+            lembagaId = newLembaga.lembaga_id;
           } else {
             throw error;
           }
         }
       }
+      formData.lembagaId = lembagaId;
 
       if (pendingSertifikatNikFile) {
         if (!trim(get(formData, "nik", ""))) {
@@ -352,8 +354,6 @@ export default function AjukanFasilitasiFormStep3Page() {
           },
           pendingSertifikatNikFile,
         );
-      } else if (!formData.hasExistingSertifikat) {
-        throw new Error("File sertifikat NIK belum tersedia. Pilih ulang file sertifikat pada langkah identitas lembaga.");
       }
 
       localStorage.setItem(
@@ -371,14 +371,19 @@ export default function AjukanFasilitasiFormStep3Page() {
           paket_id: selectedPaketId,
           judul_kegiatan: formData.namaKegiatan || "",
           tujuan_kegiatan: formData.tujuanKegiatan || "",
-          lokasi_kegiatan: formData.alamatLokasi || "",
+          lokasi_kegiatan: formData.alamatLengkap || "",
           tanggal_mulai: formData.tanggalMulai || "",
           tanggal_selesai: formData.tanggalSelesai || "",
-          total_pengajuan_dana: Number(values.totalDana) || 0,
+          total_pengajuan_dana: Number(String(values.totalDana || "").replace(/\D/g, "")) || 0,
           nama_bank: values.namaBank,
           nomor_rekening: values.nomorRekening,
           nama_pemegang_rekening: values.namaPemegangRekening,
           alamat_lembaga: values.alamatLembaga,
+          provinsi: formData.provinsi || "",
+          kabupaten_kota: formData.kabupatenKota || "",
+          kecamatan: formData.kecamatan || "",
+          kelurahan_desa: formData.kelurahanDesa || "",
+          kode_pos: formData.kodePos || "",
         };
         await pengajuanApi.submitPentas(dto, proposalFile!);
       } else {
