@@ -72,7 +72,9 @@ sudo apt install -y curl git ufw fail2ban
 # Install Docker
 curl -fsSL https://get.docker.com | sudo sh
 
-# Add user to docker group (no need for sudo)
+# Add user to docker group (no need for sudo later)
+# Catatan: $USER adalah variabel sistem yang otomatis mengambil username kamu saat ini. 
+# Jika kamu login sebagai root tapi ingin menambahkan user lain, ganti $USER dengan username tujuan.
 sudo usermod -aG docker $USER
 
 # Enable Docker on boot
