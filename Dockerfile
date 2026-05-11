@@ -1,0 +1,60 @@
+# ── Stage 1: Install dependencies ──────────────────────────────────────────────
+FROM node:22-alpine AS deps
+
+RUN corepack enable && corepack prepare pnpm@10.5.2 --activate
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml ./
+
+RUN pnpm install --frozen-lockfile --ignore-scripts
+
+# ── Stage 2: Build ─────────────────────────────────────────────────────────────
+FROM node:22-alpine AS builder
+
+RUN corepack enable && corepack prepare pnpm@10.5.2 --activate
+
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+# Generate Prisma Client
+RUN pnpm prisma generate
+
+# Build NestJS
+RUN pnpm build
+
+# Remove dev dependencies for a leaner production image
+RUN pnpm prune --prod
+
+# ── Stage 3: Production ───────────────────────────────────────────────────────
+FROM node:22-alpine AS production
+
+RUN apk add --no-cache dumb-init
+
+# Non-root user for security
+RUN addgroup -g 1001 -S nestjs && \
+    adduser -S nestjs -u 1001 -G nestjs
+
+WORKDIR /app
+
+# Copy only what we need
+COPY --from=builder --chown=nestjs:nestjs /app/dist ./dist
+COPY --from=builder --chown=nestjs:nestjs /app/node_modules ./node_modules
+COPY --from=builder --chown=nestjs:nestjs /app/package.json ./package.json
+COPY --from=builder --chown=nestjs:nestjs /app/prisma ./prisma
+COPY --from=builder --chown=nestjs:nestjs /app/prisma.config.ts ./prisma.config.ts
+
+# Create uploads directory with correct permissions
+RUN mkdir -p /app/uploads && chown -R nestjs:nestjs /app/uploads
+
+USER nestjs
+
+ENV NODE_ENV=production
+ENV PORT=3000
+
+EXPOSE 3000
+
+# Use dumb-init to handle PID 1 signals properly
+CMD ["dumb-init", "node", "dist/main.js"]

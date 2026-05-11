@@ -1,0 +1,17 @@
+node_modules
+dist
+.git
+.github
+.vscode
+.env
+.env.*
+!.env.example
+coverage
+*.log
+.DS_Store
+docs
+test
+*.md
+!README.md
+uploads/**/*
+!uploads/.gitkeep
