@@ -66,7 +66,7 @@ jobs:
           script: |
             set -e
 
-            APP_DIR="/home/${{ secrets.VPS_USERNAME }}/sibudaya-be"
+            APP_DIR="~/sibudaya-be"
 
             echo "📦 Pulling latest changes..."
             cd "$APP_DIR"
