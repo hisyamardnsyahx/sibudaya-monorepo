@@ -620,6 +620,8 @@ Dokumen ini merangkum endpoint yang tersedia dan contoh response JSON sukses ber
 | Method | Endpoint                                                   | Auth | Role               |
 | ------ | ---------------------------------------------------------- | ---- | ------------------ |
 | GET    | `/api/v1/admin/pengajuan/dashboard`                        | Yes  | ADMIN, SUPER_ADMIN |
+| GET    | `/api/v1/admin/pengajuan/statistik/paket`                  | Yes  | ADMIN, SUPER_ADMIN |
+| GET    | `/api/v1/admin/pengajuan/export/csv`                       | Yes  | ADMIN, SUPER_ADMIN |
 | GET    | `/api/v1/admin/pengajuan`                                  | Yes  | ADMIN, SUPER_ADMIN |
 | GET    | `/api/v1/admin/pengajuan/:id`                              | Yes  | ADMIN, SUPER_ADMIN |
 | PATCH  | `/api/v1/admin/pengajuan/:id/setujui`                      | Yes  | ADMIN, SUPER_ADMIN |
@@ -642,25 +644,59 @@ Dokumen ini merangkum endpoint yang tersedia dan contoh response JSON sukses ber
 
 ```json
 {
-  "total_pengajuan": 120,
-  "dalam_proses": 80,
-  "selesai": 35,
-  "ditolak": 5
+  "statistik": {
+    "jumlah_nik_terdaftar": 87,
+    "jumlah_kunjungan_web": 1042,
+    "total_pengajuan": 210,
+    "dalam_proses": 45,
+    "perlu_tindakan": 12,
+    "selesai": 150,
+    "ditolak": 15
+  },
+  "daftar_terbaru": []
 }
+```
+
+#### GET /api/v1/admin/pengajuan/statistik/paket
+
+```json
+{
+  "total_disetujui": 150,
+  "total_ditolak": 15,
+  "breakdown_per_paket": [
+    {
+      "paket_id": "uuid",
+      "nama_paket": "Pentas Seni",
+      "jenis_fasilitasi": "Fasilitasi Pentas",
+      "jumlah_disetujui": 90
+    }
+  ]
+}
+```
+
+#### GET /api/v1/admin/pengajuan/export/csv
+
+```
+(Mengembalikan file download dengan format CSV)
 ```
 
 #### GET /api/v1/admin/pengajuan
 
 ```json
 {
-  "total": 2,
   "data": [
     {
       "pengajuan_id": "uuid",
       "jenis_fasilitasi_id": 1,
       "status": "DALAM_PROSES"
     }
-  ]
+  ],
+  "meta": {
+    "total": 210,
+    "page": 1,
+    "limit": 10,
+    "total_pages": 21
+  }
 }
 ```
 
@@ -881,4 +917,22 @@ Dokumen ini merangkum endpoint yang tersedia dan contoh response JSON sukses ber
 {
   "message": "Akun admin berhasil dihapus"
 }
+```
+
+---
+
+## 11) Analytics (Public)
+
+### API List
+
+| Method | Endpoint | Auth | Role |
+| --- | --- | --- | --- |
+| POST | `/api/v1/analytics/visit` | No | Public |
+
+### Contoh Response JSON
+
+#### POST /api/v1/analytics/visit
+
+```
+(Mengembalikan 204 No Content)
 ```
