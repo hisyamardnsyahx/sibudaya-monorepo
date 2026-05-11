@@ -9,8 +9,7 @@
  * Lalu jalankan: npx prisma db seed
  */
 
-import 'dotenv/config';
-import { PrismaClient } from '../src/generated/prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as bcrypt from 'bcryptjs';
 
@@ -61,7 +60,7 @@ async function main() {
         email: account.email,
         password_hash,
         role: account.role,
-        provider: 'LOCAL',
+        is_email_verified: true,
       },
     });
 
@@ -72,7 +71,9 @@ async function main() {
   }
 
   console.log('');
-  console.log('⚠️  PENTING: Segera ubah password default setelah login pertama!');
+  console.log(
+    '⚠️  PENTING: Segera ubah password default setelah login pertama!',
+  );
 
   // ── Seed jenis & paket fasilitasi ────────────────────────────────────────
   console.log('\nMembuat data jenis & paket fasilitasi...');
@@ -188,6 +189,11 @@ async function main() {
   }
 
   console.log('✅ Data jenis & paket fasilitasi berhasil dibuat.');
+
+  // ── Seed Wilayah ────────────────────────────────────────────────────────
+  console.log('\nMemulai data wilayah...');
+  const { seedRegions } = await import('./seed-regions');
+  await seedRegions(prisma);
 }
 
 main()

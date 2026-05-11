@@ -12,6 +12,8 @@ import { FasilitasiModule } from './fasilitasi/fasilitasi.module';
 import { LembagaModule } from './lembaga/lembaga.module';
 import { PengajuanModule } from './pengajuan/pengajuan.module';
 import { AdminModule } from './admin/admin.module';
+import { RegionModule } from './common/region/region.module';
+import { AnalyticsModule } from './analytics/analytics.module';
 
 @Module({
   imports: [
@@ -30,6 +32,8 @@ import { AdminModule } from './admin/admin.module';
     LembagaModule,
     PengajuanModule,
     AdminModule,
+    RegionModule,
+    AnalyticsModule,
   ],
   controllers: [AppController],
   providers: [

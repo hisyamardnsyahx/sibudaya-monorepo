@@ -1,19 +1,31 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma } from '../../../generated/prisma/client';
+import { Prisma } from '@prisma/client';
+import { Response } from 'express';
 import {
   PENGAJUAN_INCLUDE_ADMIN_DETAIL,
   PENGAJUAN_INCLUDE_ADMIN_LIST,
 } from '../../../common/constants/pengajuan-include.constants';
 import { STATUS } from '../../../common/constants/status.constants';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AnalyticsService } from '../../../analytics/analytics.service';
 import { FilterPengajuanDto } from '../dto/admin-pengajuan.dto';
 
 @Injectable()
 export class AdminPengajuanQueryService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly analyticsService: AnalyticsService,
+  ) {}
 
   async getDashboard(filter: FilterPengajuanDto) {
     const where = this.buildWhere(filter);
+
+    const startDate = filter.start_date
+      ? new Date(`${filter.start_date}T00:00:00.000Z`)
+      : undefined;
+    const endDate = filter.end_date
+      ? new Date(`${filter.end_date}T23:59:59.999Z`)
+      : undefined;
 
     const [
       total_pengajuan,
@@ -21,6 +33,8 @@ export class AdminPengajuanQueryService {
       perlu_tindakan,
       selesai,
       ditolak,
+      jumlah_nik_terdaftar,
+      jumlah_kunjungan_web,
       daftar_terbaru,
     ] = await Promise.all([
       this.prisma.pengajuan.count({ where }),
@@ -88,6 +102,12 @@ export class AdminPengajuanQueryService {
       this.prisma.pengajuan.count({
         where: { ...where, status: STATUS.DITOLAK },
       }),
+      // Jumlah Lembaga Budaya yang sudah terverifikasi email
+      this.prisma.lembaga_budaya.count({
+        where: { status_verifikasi: 'VERIFIED' },
+      }),
+      // Jumlah kunjungan web dari tabel web_visits
+      this.analyticsService.countVisits(startDate, endDate),
       this.prisma.pengajuan.findMany({
         where,
         select: {
@@ -106,6 +126,8 @@ export class AdminPengajuanQueryService {
 
     return {
       statistik: {
+        jumlah_nik_terdaftar,
+        jumlah_kunjungan_web,
         total_pengajuan,
         dalam_proses,
         perlu_tindakan,
@@ -116,19 +138,138 @@ export class AdminPengajuanQueryService {
     };
   }
 
-  findAll(filter: FilterPengajuanDto) {
+  async findAll(filter: FilterPengajuanDto) {
     const where = this.buildWhere(filter);
     const orderBy = this.buildOrderBy(filter);
-    const take = filter.limit;
-    const skip = take ? ((filter.page ?? 1) - 1) * take : undefined;
+    const limit = filter.limit ?? 10;
+    const page = filter.page ?? 1;
+    const skip = (page - 1) * limit;
 
-    return this.prisma.pengajuan.findMany({
-      where,
-      include: PENGAJUAN_INCLUDE_ADMIN_LIST,
-      orderBy,
-      skip,
-      take,
+    const [data, total] = await Promise.all([
+      this.prisma.pengajuan.findMany({
+        where,
+        include: PENGAJUAN_INCLUDE_ADMIN_LIST,
+        orderBy,
+        skip,
+        take: limit,
+      }),
+      this.prisma.pengajuan.count({ where }),
+    ]);
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  /**
+   * Statistik per paket fasilitasi:
+   * - Total disetujui (SELESAI) dan ditolak (DITOLAK) per jenis fasilitasi
+   * - Breakdown jumlah yang disetujui per paket
+   */
+  async getStatistikPaket(jenisFasilitasiId?: number) {
+    const whereBase: Prisma.pengajuanWhereInput = {
+      ...(jenisFasilitasiId && { jenis_fasilitasi_id: Number(jenisFasilitasiId) }),
+    };
+
+    const [disetujui, ditolak, perPaket] = await Promise.all([
+      this.prisma.pengajuan.count({
+        where: { ...whereBase, status: STATUS.SELESAI },
+      }),
+      this.prisma.pengajuan.count({
+        where: { ...whereBase, status: STATUS.DITOLAK },
+      }),
+      this.prisma.pengajuan.groupBy({
+        by: ['paket_id'],
+        where: {
+          ...whereBase,
+          status: STATUS.SELESAI,
+          paket_id: { not: null },
+        },
+        _count: { paket_id: true },
+      }),
+    ]);
+
+    // Ambil nama paket untuk masing-masing paket_id
+    const paketIds = perPaket.map((p) => p.paket_id).filter(Boolean) as string[];
+    const paketList = await this.prisma.paket_fasilitasi.findMany({
+      where: { paket_id: { in: paketIds } },
+      select: { paket_id: true, nama_paket: true, jenis_fasilitasi: { select: { nama: true } } },
     });
+
+    const paketMap = new Map(paketList.map((p) => [p.paket_id, p]));
+
+    const breakdown_per_paket = perPaket.map((item) => {
+      const paket = paketMap.get(item.paket_id!);
+      return {
+        paket_id: item.paket_id,
+        nama_paket: paket?.nama_paket ?? 'Unknown',
+        jenis_fasilitasi: paket?.jenis_fasilitasi?.nama ?? 'Unknown',
+        jumlah_disetujui: item._count.paket_id,
+      };
+    });
+
+    return {
+      total_disetujui: disetujui,
+      total_ditolak: ditolak,
+      breakdown_per_paket,
+    };
+  }
+
+  /**
+   * Export riwayat pengajuan ke format CSV.
+   * Gunakan dengan @Res() di controller dan set header Content-Disposition.
+   */
+  async exportCsv(filter: FilterPengajuanDto, res: Response) {
+    const where = this.buildWhere(filter);
+
+    const rows = await this.prisma.pengajuan.findMany({
+      where,
+      include: {
+        lembaga_budaya: { select: { nama_lembaga: true, nik_lembaga: true } },
+        jenis_fasilitasi: { select: { nama: true } },
+        paket_fasilitasi: { select: { nama_paket: true } },
+      },
+      orderBy: { tanggal_pengajuan: 'desc' },
+    });
+
+    const header = [
+      'No',
+      'Tanggal Pengajuan',
+      'Nama Lembaga',
+      'NIK Lembaga',
+      'Jenis Fasilitasi',
+      'Paket Fasilitasi',
+      'Judul Kegiatan',
+      'Status',
+      'Status Pemeriksaan',
+    ].join(',');
+
+    const csvRows = rows.map((r, i) =>
+      [
+        i + 1,
+        new Date(r.tanggal_pengajuan).toLocaleDateString('id-ID'),
+        `"${r.lembaga_budaya?.nama_lembaga ?? ''}"`,
+        r.lembaga_budaya?.nik_lembaga ?? '',
+        `"${r.jenis_fasilitasi?.nama ?? ''}"`,
+        `"${r.paket_fasilitasi?.nama_paket ?? '-'}"`,
+        `"${r.judul_kegiatan ?? '-'}"`,
+        r.status,
+        r.status_pemeriksaan,
+      ].join(','),
+    );
+
+    const csv = [header, ...csvRows].join('\n');
+
+    const fileName = `riwayat_fasilitasi_${new Date().toISOString().slice(0, 10)}.csv`;
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+    res.send('\uFEFF' + csv); // BOM untuk Excel agar UTF-8 terbaca dengan benar
   }
 
   async findDetail(pengajuanId: string) {

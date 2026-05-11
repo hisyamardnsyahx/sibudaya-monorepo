@@ -38,7 +38,10 @@ export class AdminPengajuanPencairanService {
       throw new BadRequestException('Bukti transfer sudah diunggah');
     }
 
-    const filePath = this.uploadService.replaceFileFromMulter(file, pengajuan.pencairan_dana.bukti_transfer);
+    const filePath = this.uploadService.replaceFileFromMulter(
+      file,
+      pengajuan.pencairan_dana.bukti_transfer,
+    );
 
     const userId = pengajuan.lembaga_budaya.user_id;
 
@@ -53,7 +56,8 @@ export class AdminPengajuanPencairanService {
     };
 
     if (dto.total_dana !== undefined) data.total_dana = dto.total_dana;
-    if (dto.tanggal_pencairan) data.tanggal_pencairan = new Date(dto.tanggal_pencairan);
+    if (dto.tanggal_pencairan)
+      data.tanggal_pencairan = new Date(dto.tanggal_pencairan);
 
     const pencairan = await this.prisma.pencairan_dana.update({
       where: { pengajuan_id: pengajuanId },

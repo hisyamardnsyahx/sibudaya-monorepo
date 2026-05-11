@@ -45,12 +45,43 @@ export class PengajuanSubmissionService {
       throw new BadRequestException('Paket fasilitasi tidak valid');
     }
 
+    if (paket && paket.frekuensi_pengajuan === 'SEKALI_SETAHUN') {
+      const currentYear = new Date().getFullYear();
+      const startOfYear = new Date(`${currentYear}-01-01T00:00:00.000Z`);
+      const endOfYear = new Date(`${currentYear + 1}-01-01T00:00:00.000Z`);
+
+      const existingPengajuan = await this.prisma.pengajuan.findFirst({
+        where: {
+          lembaga_id: lembaga.lembaga_id,
+          jenis_fasilitasi_id: 1,
+          tanggal_pengajuan: {
+            gte: startOfYear,
+            lt: endOfYear,
+          },
+          status: {
+            notIn: [STATUS.DITOLAK],
+          },
+          paket_fasilitasi: {
+            frekuensi_pengajuan: 'SEKALI_SETAHUN',
+          },
+        },
+      });
+
+      if (existingPengajuan) {
+        throw new BadRequestException(
+          'Anda sudah mengajukan paket dengan kategori 1 kali per tahun pada tahun ini. Anda tidak dapat mengajukan paket kategori ini lagi.',
+        );
+      }
+    }
+
     const result = await this.prisma.pengajuan.create({
       data: {
         lembaga_id: lembaga.lembaga_id,
         jenis_fasilitasi_id: 1,
         paket_id: paket?.paket_id ?? null,
         jenis_kegiatan: dto.jenis_kegiatan,
+        email_pic: dto.email,
+        no_hp_pic: dto.no_hp,
         judul_kegiatan: dto.judul_kegiatan,
         tujuan_kegiatan: dto.tujuan_kegiatan,
         lokasi_kegiatan: dto.lokasi_kegiatan,
@@ -105,12 +136,43 @@ export class PengajuanSubmissionService {
       throw new BadRequestException('Paket fasilitasi tidak valid');
     }
 
+    if (paket && paket.frekuensi_pengajuan === 'SEKALI_SETAHUN') {
+      const currentYear = new Date().getFullYear();
+      const startOfYear = new Date(`${currentYear}-01-01T00:00:00.000Z`);
+      const endOfYear = new Date(`${currentYear + 1}-01-01T00:00:00.000Z`);
+
+      const existingPengajuan = await this.prisma.pengajuan.findFirst({
+        where: {
+          lembaga_id: lembaga.lembaga_id,
+          jenis_fasilitasi_id: 2,
+          tanggal_pengajuan: {
+            gte: startOfYear,
+            lt: endOfYear,
+          },
+          status: {
+            notIn: [STATUS.DITOLAK],
+          },
+          paket_fasilitasi: {
+            frekuensi_pengajuan: 'SEKALI_SETAHUN',
+          },
+        },
+      });
+
+      if (existingPengajuan) {
+        throw new BadRequestException(
+          'Anda sudah mengajukan paket dengan kategori 1 kali per tahun pada tahun ini. Anda tidak dapat mengajukan paket kategori ini lagi.',
+        );
+      }
+    }
+
     const result = await this.prisma.pengajuan.create({
       data: {
         lembaga_id: lembaga.lembaga_id,
         jenis_fasilitasi_id: 2,
         paket_id: paket?.paket_id ?? null,
         jenis_kegiatan: dto.jenis_kegiatan,
+        email_pic: dto.email_penerima,
+        no_hp_pic: dto.no_hp_penerima,
         nama_penerima: dto.nama_penerima,
         alamat_pengiriman: dto.alamat_pengiriman,
         provinsi: dto.provinsi,

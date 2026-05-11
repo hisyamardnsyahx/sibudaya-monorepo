@@ -37,4 +37,19 @@ export const pdfOnlyFilter = (
   callback(null, true);
 };
 
+export const imageFilter = (
+  _req: Request,
+  file: Express.Multer.File,
+  callback: MulterFileFilterCallback,
+) => {
+  const allowed = ['image/jpeg', 'image/png'];
+  if (!allowed.includes(file.mimetype)) {
+    return callback(
+      new BadRequestException('Hanya file JPG atau PNG yang diperbolehkan'),
+      false,
+    );
+  }
+  callback(null, true);
+};
+
 export const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10 MB

@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UploadService } from '../../common/upload/upload.service';
-import { Prisma } from '../../generated/prisma/client';
+import { Prisma } from '@prisma/client';
 import {
   CreateJenisLembagaDto,
   CreateKuotaDto,
@@ -149,6 +149,7 @@ export class AdminFasilitasiService {
     const hasDeletedAt = paketColumns.has('deleted_at');
     const hasNilaiBantuan = paketColumns.has('nilai_bantuan');
     const hasCatatan = paketColumns.has('catatan');
+    const hasFrekuensi = paketColumns.has('frekuensi_pengajuan');
 
     type PaketRow = {
       paket_id: string;
@@ -157,6 +158,7 @@ export class AdminFasilitasiService {
       kuota: number;
       nilai_bantuan: string | number | null;
       catatan: string | null;
+      frekuensi_pengajuan: string;
       deleted_at: Date | string | null;
       pengajuan_count: number;
     };
@@ -169,6 +171,7 @@ export class AdminFasilitasiService {
         p.kuota,
         ${hasNilaiBantuan ? 'p.nilai_bantuan' : 'NULL'} AS nilai_bantuan,
         ${hasCatatan ? 'p.catatan' : 'NULL'} AS catatan,
+        ${hasFrekuensi ? 'p.frekuensi_pengajuan' : "'BERKALI_KALI'"} AS frekuensi_pengajuan,
         ${hasDeletedAt ? 'p.deleted_at' : 'NULL'} AS deleted_at,
         COALESCE(pc.total, 0)::int AS pengajuan_count
       FROM "paket_fasilitasi" p
@@ -199,6 +202,7 @@ export class AdminFasilitasiService {
           kuota: paket.kuota,
           nilai_bantuan: paket.nilai_bantuan,
           catatan: paket.catatan,
+          frekuensi_pengajuan: paket.frekuensi_pengajuan,
           deleted_at: paket.deleted_at,
           _count: { pengajuan: paket.pengajuan_count },
         }),
@@ -242,6 +246,8 @@ export class AdminFasilitasiService {
     });
     if (!jenis) throw new NotFoundException('Jenis fasilitasi tidak ditemukan');
 
+    const frekuensiVal = dto.frekuensi_pengajuan === 'SEKALI_SETAHUN' ? 'SEKALI_SETAHUN' : 'BERKALI_KALI';
+
     return this.prisma.paket_fasilitasi.create({
       data: {
         jenis_fasilitasi_id: jenisFasilitasiId,
@@ -249,6 +255,7 @@ export class AdminFasilitasiService {
         kuota: dto.kuota,
         nilai_bantuan: dto.nilai_bantuan ?? null,
         catatan: dto.catatan ?? null,
+        frekuensi_pengajuan: frekuensiVal as any,
       },
     });
   }
@@ -271,6 +278,9 @@ export class AdminFasilitasiService {
           nilai_bantuan: dto.nilai_bantuan,
         }),
         ...(dto.catatan !== undefined && { catatan: dto.catatan }),
+        ...(dto.frekuensi_pengajuan !== undefined && { 
+          frekuensi_pengajuan: dto.frekuensi_pengajuan === 'SEKALI_SETAHUN' ? 'SEKALI_SETAHUN' as any : 'BERKALI_KALI' as any
+        }),
       },
     });
   }
@@ -397,7 +407,9 @@ export class AdminFasilitasiService {
     const cached = this.tableColumnsCache.get(tableName);
     if (cached) return cached;
 
-    const rows = await this.prisma.$queryRaw<{ column_name: string }[]>(Prisma.sql`
+    const rows = await this.prisma.$queryRaw<
+      { column_name: string }[]
+    >(Prisma.sql`
       SELECT column_name
       FROM information_schema.columns
       WHERE table_schema = 'public'

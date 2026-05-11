@@ -1,15 +1,14 @@
 import {
   BadRequestException,
-  ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadService } from '../common/upload/upload.service';
 import {
-  CreateLembagaDto,
-  UpdateLembagaDto,
-  UploadSertifikatDto,
+  UpdateKepalaLembagaDto,
+  UpdateLembagaProfileDto,
 } from './dto/lembaga.dto';
 
 @Injectable()
@@ -19,102 +18,92 @@ export class LembagaService {
     private readonly uploadService: UploadService,
   ) {}
 
-  async create(userId: string, dto: CreateLembagaDto) {
-    const existing = await this.prisma.lembaga_budaya.findUnique({
-      where: { user_id: userId },
-    });
-    if (existing) {
-      throw new ConflictException(
-        'Anda sudah memiliki lembaga budaya yang terdaftar',
-      );
-    }
-
-    return this.prisma.lembaga_budaya.create({
-      data: {
-        user_id: userId,
-        nama_lembaga: dto.nama_lembaga,
-        jenis_kesenian: dto.jenis_kesenian,
-        alamat: dto.alamat,
-        no_hp: dto.no_hp,
-        email: dto.email,
-      },
-      include: { sertifikat_nik: true },
-    });
-  }
-
-  async findByUser(userId: string) {
+  private async findLembagaByUserOrThrow(userId: string) {
     const lembaga = await this.prisma.lembaga_budaya.findUnique({
       where: { user_id: userId },
-      include: { sertifikat_nik: true },
+      include: { kepala_lembaga: true },
     });
+
     if (!lembaga) {
       throw new NotFoundException('Lembaga budaya tidak ditemukan');
     }
+
     return lembaga;
   }
 
-  async update(userId: string, dto: UpdateLembagaDto) {
-    await this.findByUser(userId);
-    return this.prisma.lembaga_budaya.update({
-      where: { user_id: userId },
-      data: dto,
-      include: { sertifikat_nik: true },
-    });
+  async getProfile(userId: string) {
+    return this.findLembagaByUserOrThrow(userId);
   }
 
-  async uploadSertifikatNik(
-    userId: string,
-    file: Express.Multer.File,
-    dto: UploadSertifikatDto,
-  ) {
-    if (!file) {
-      throw new BadRequestException('File sertifikat NIK wajib diunggah');
-    }
+  async updateLembagaProfile(userId: string, dto: UpdateLembagaProfileDto) {
+    await this.findLembagaByUserOrThrow(userId);
 
-    const lembaga = await this.findByUser(userId);
-    const filePath = this.uploadService.buildFilePath(
-      file.destination.replace(process.cwd() + '/', ''),
-      file.filename,
+    const protectedFields = [
+      'nik_lembaga',
+      'nama_lembaga',
+      'masa_berlaku_sampai',
+      'sertifikat_file',
+      'email',
+    ].filter(
+      (field) => dto[field as keyof UpdateLembagaProfileDto] !== undefined,
     );
-    const tanggalTerbit = new Date(dto.tanggal_terbit);
-    const tanggalBerlakuSampai = new Date(dto.tanggal_berlaku_sampai);
 
-    if (
-      Number.isNaN(tanggalTerbit.getTime()) ||
-      Number.isNaN(tanggalBerlakuSampai.getTime())
-    ) {
-      throw new BadRequestException('Format tanggal sertifikat tidak valid');
-    }
-
-    if (tanggalBerlakuSampai < tanggalTerbit) {
-      throw new BadRequestException(
-        'Tanggal berlaku sertifikat harus setelah tanggal terbit',
+    if (protectedFields.length > 0) {
+      throw new ForbiddenException(
+        'Perubahan NIK/nama lembaga/email/sertifikat/masa berlaku harus melalui admin dinas kebudayaan',
       );
     }
 
-    // Delete old file if exists
-    if (lembaga.sertifikat_nik?.file_path) {
-      this.uploadService.deleteFile(lembaga.sertifikat_nik.file_path);
+    return this.prisma.lembaga_budaya.update({
+      where: { user_id: userId },
+      data: {
+        ...(dto.alamat !== undefined && { alamat: dto.alamat.trim() }),
+        ...(dto.no_hp !== undefined && { no_hp: dto.no_hp.trim() }),
+        ...(dto.nomor_rekening !== undefined && {
+          nomor_rekening: dto.nomor_rekening.trim(),
+        }),
+        ...(dto.nama_bank !== undefined && { nama_bank: dto.nama_bank.trim() }),
+        ...(dto.nama_pemegang_rekening !== undefined && {
+          nama_pemegang_rekening: dto.nama_pemegang_rekening.trim(),
+        }),
+      },
+      include: { kepala_lembaga: true },
+    });
+  }
+
+  async updateKepalaLembaga(
+    userId: string,
+    dto: UpdateKepalaLembagaDto,
+    file?: Express.Multer.File,
+  ) {
+    const lembaga = await this.findLembagaByUserOrThrow(userId);
+    if (!lembaga.kepala_lembaga) {
+      throw new NotFoundException('Data kepala lembaga tidak ditemukan');
     }
 
-    // Auto update if exists, create if not (no error thrown)
-    return await this.prisma.sertifikat_nik.upsert({
+    if (!file && Object.keys(dto).length === 0) {
+      throw new BadRequestException(
+        'Tidak ada data yang dikirim untuk diperbarui',
+      );
+    }
+
+    const filePath = file
+      ? this.uploadService.replaceFileFromMulter(
+          file,
+          lembaga.kepala_lembaga.file_ktp,
+        )
+      : undefined;
+
+    return this.prisma.kepala_lembaga.update({
       where: { lembaga_id: lembaga.lembaga_id },
-      create: {
-        lembaga_id: lembaga.lembaga_id,
-        nomor_nik: dto.nomor_nik,
-        file_path: filePath,
-        tanggal_terbit: tanggalTerbit,
-        tanggal_berlaku_sampai: tanggalBerlakuSampai,
-        status_verifikasi: 'PENDING',
-      },
-      update: {
-        nomor_nik: dto.nomor_nik,
-        file_path: filePath,
-        tanggal_terbit: tanggalTerbit,
-        tanggal_berlaku_sampai: tanggalBerlakuSampai,
-        status_verifikasi: 'PENDING',
-        catatan_admin: null,
+      data: {
+        ...(dto.nama_depan !== undefined && {
+          nama_depan: dto.nama_depan.trim(),
+        }),
+        ...(dto.nama_belakang !== undefined && {
+          nama_belakang: dto.nama_belakang.trim(),
+        }),
+        ...(filePath !== undefined && { file_ktp: filePath }),
       },
     });
   }

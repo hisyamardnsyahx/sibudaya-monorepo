@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "PAD2 - Fasilitasi Dinas Kebudayaan",
-    "description": "Koleksi endpoint API sistem fasilitasi pentas dan hibah Dinas Kebudayaan DIY.\n\n**Setup:**\n1. Set variable `base_url` → `http://localhost:3000/api/v1`\n2. Jalankan `POST /auth/login` → token USER tersimpan otomatis ke `user_token`\n3. Jalankan `POST /auth/login (Admin)` → token ADMIN tersimpan otomatis ke `admin_token`\n4. Jalankan `POST /auth/login (Super Admin)` → token SUPER_ADMIN tersimpan otomatis ke `super_admin_token`\n5. Endpoint user pakai `{{user_token}}`, endpoint admin pakai `{{admin_token}}`, endpoint super admin pakai `{{super_admin_token}}`",
+    "description": "Koleksi endpoint API sistem fasilitasi pentas dan hibah Dinas Kebudayaan DIY.\n\n**Setup:**\n1. Set variable `base_url` → `http://localhost:3000/api/v1`\n2. Jalankan `POST /auth/register` (multipart) untuk membuat akun lembaga\n3. Jalankan `POST /auth/login` dengan `nik_lembaga` untuk akun lembaga → token tersimpan ke `user_token`\n4. Jalankan `POST /auth/login` dengan `email` untuk akun admin/super admin → token tersimpan ke `admin_token` / `super_admin_token`\n5. Endpoint lembaga/user pakai `{{user_token}}`, endpoint admin pakai `{{admin_token}}`, endpoint super admin pakai `{{super_admin_token}}`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -56,6 +56,11 @@
       "type": "string"
     },
     {
+      "key": "nik_lembaga",
+      "value": "NIK-LBG-2026-0001",
+      "type": "string"
+    },
+    {
       "key": "paket_id",
       "value": "",
       "type": "string"
@@ -78,10 +83,159 @@
   ],
   "item": [
     {
+      "name": "Analytics",
+      "item": [
+        {
+          "name": "Catat Kunjungan Halaman (PUBLIC)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"path\": \"/dashboard\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/analytics/visit",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "analytics",
+                "visit"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "🔐 Auth",
       "item": [
         {
           "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nama_lembaga",
+                  "value": "Sanggar Tribhuwana",
+                  "type": "text"
+                },
+                {
+                  "key": "jenis_kesenian",
+                  "value": "Sanggar",
+                  "type": "text"
+                },
+                {
+                  "key": "alamat",
+                  "value": "Jl. Malioboro No. 1, Yogyakarta",
+                  "type": "text"
+                },
+                {
+                  "key": "no_hp",
+                  "value": "081234567890",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "budi@sanggar.com",
+                  "type": "text"
+                },
+                {
+                  "key": "nik_lembaga",
+                  "value": "{{nik_lembaga}}",
+                  "type": "text"
+                },
+                {
+                  "key": "masa_berlaku_sampai",
+                  "value": "2027-12-31",
+                  "type": "text"
+                },
+                {
+                  "key": "nomor_rekening",
+                  "value": "1234567890",
+                  "type": "text"
+                },
+                {
+                  "key": "nama_bank",
+                  "value": "Bank BPD DIY",
+                  "type": "text"
+                },
+                {
+                  "key": "nama_pemegang_rekening",
+                  "value": "Sanggar Tribhuwana",
+                  "type": "text"
+                },
+                {
+                  "key": "kepala_nik_ktp",
+                  "value": "3401010101010001",
+                  "type": "text"
+                },
+                {
+                  "key": "kepala_nama_depan",
+                  "value": "Budi",
+                  "type": "text"
+                },
+                {
+                  "key": "kepala_nama_belakang",
+                  "value": "Santoso",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "Password123!",
+                  "type": "text"
+                },
+                {
+                  "key": "confirm_password",
+                  "value": "Password123!",
+                  "type": "text"
+                },
+                {
+                  "key": "sertifikat_file",
+                  "type": "file"
+                },
+                {
+                  "key": "kepala_file_ktp",
+                  "type": "file"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('Register berhasil', () => pm.response.to.have.status(201));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify Email",
           "request": {
             "method": "POST",
             "header": [
@@ -91,9 +245,14 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/auth/register",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "register"]
+              "raw": "{{base_url}}/auth/verify-email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "verify-email"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -102,27 +261,43 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"first_name\": \"Budi\",\n  \"last_name\": \"Santoso\",\n  \"address\": \"Jl. Malioboro No. 1, Yogyakarta\",\n  \"email\": \"budi@sanggar.com\",\n  \"no_telp\": \"081234567890\",\n  \"password\": \"Password123!\",\n  \"confirm_password\": \"Password123!\"\n}"
+              "raw": "{\n  \"token\": \"PASTE_VERIFICATION_TOKEN_HERE\"\n}"
             }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  const res = pm.response.json();",
-                  "  pm.collectionVariables.set('user_token', res.access_token);",
-                  "  pm.collectionVariables.set('refresh_token', res.refresh_token);",
-                  "  pm.test('Register berhasil', () => pm.response.to.have.status(201));",
-                  "}"
-                ]
-              }
-            }
-          ]
+          }
         },
         {
-          "name": "Login",
+          "name": "Resend Verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/auth/resend-verification",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "resend-verification"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"email\": \"budi@sanggar.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login (NIK Lembaga)",
           "request": {
             "method": "POST",
             "header": [
@@ -133,8 +308,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -143,7 +323,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"email\": \"budi@sanggar.com\",\n  \"password\": \"Password123!\"\n}"
+              "raw": "{\n  \"nik_lembaga\": \"{{nik_lembaga}}\",\n  \"password\": \"Password123!\"\n}"
             }
           },
           "event": [
@@ -163,7 +343,7 @@
           ]
         },
         {
-          "name": "Login (Admin)",
+          "name": "Login (Admin - Email)",
           "request": {
             "method": "POST",
             "header": [
@@ -174,8 +354,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -184,7 +369,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"email\": \"superadmin@fasilitasi.go.id\",\n  \"password\": \"SuperAdmin@2026!\"\n}"
+              "raw": "{\n  \"email\": \"admin@fasilitasi.go.id\",\n  \"password\": \"Admin@2026!\"\n}"
             }
           },
           "event": [
@@ -204,7 +389,7 @@
           ]
         },
         {
-          "name": "Login (Super Admin)",
+          "name": "Login (Super Admin - Email)",
           "request": {
             "method": "POST",
             "header": [
@@ -215,8 +400,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -255,8 +445,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/refresh",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "refresh"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -294,8 +489,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/me",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "me"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
             }
           }
         },
@@ -326,8 +526,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/forgot-password",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "forgot-password"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "forgot-password"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -336,7 +541,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"email\": \"{{test_email}}\"\n}"
+              "raw": "{\n  \"email\": \"budi@sanggar.com\"\n}"
             }
           }
         },
@@ -352,8 +557,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/reset-password",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "reset-password"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -362,7 +572,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"token\": \"PASTE_RESET_TOKEN_HERE\",\n  \"new_password\": \"NewPassword123!\"\n}"
+              "raw": "{\n  \"token\": \"PASTE_RESET_TOKEN_HERE\",\n  \"newPassword\": \"NewPassword123!\",\n  \"confirmPassword\": \"NewPassword123!\"\n}"
             }
           }
         },
@@ -382,8 +592,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/me",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "me"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -408,8 +623,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/admin-only",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "admin-only"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "admin-only"
+              ]
             }
           }
         },
@@ -425,8 +645,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/super-admin-only",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "super-admin-only"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "super-admin-only"
+              ]
             }
           }
         }
@@ -441,8 +666,12 @@
             "method": "GET",
             "url": {
               "raw": "{{base_url}}/fasilitasi",
-              "host": ["{{base_url}}"],
-              "path": ["fasilitasi"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fasilitasi"
+              ]
             }
           }
         },
@@ -452,8 +681,14 @@
             "method": "GET",
             "url": {
               "raw": "{{base_url}}/fasilitasi/{{jenis_fasilitasi_id}}/paket",
-              "host": ["{{base_url}}"],
-              "path": ["fasilitasi", "{{jenis_fasilitasi_id}}", "paket"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fasilitasi",
+                "{{jenis_fasilitasi_id}}",
+                "paket"
+              ]
             }
           }
         },
@@ -463,8 +698,14 @@
             "method": "GET",
             "url": {
               "raw": "{{base_url}}/fasilitasi/1/paket",
-              "host": ["{{base_url}}"],
-              "path": ["fasilitasi", "1", "paket"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fasilitasi",
+                "1",
+                "paket"
+              ]
             }
           }
         },
@@ -474,8 +715,14 @@
             "method": "GET",
             "url": {
               "raw": "{{base_url}}/fasilitasi/2/paket",
-              "host": ["{{base_url}}"],
-              "path": ["fasilitasi", "2", "paket"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "fasilitasi",
+                "2",
+                "paket"
+              ]
             }
           }
         }
@@ -485,51 +732,7 @@
       "name": "🏛️ Lembaga Budaya",
       "item": [
         {
-          "name": "Daftarkan Lembaga",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{user_token}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{base_url}}/lembaga",
-              "host": ["{{base_url}}"],
-              "path": ["lembaga"]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"nama_lembaga\": \"Sanggar Tribhuwana\",\n  \"jenis_kesenian\": \"Sanggar\",\n  \"alamat\": \"Jl. Malioboro No. 1, Yogyakarta\",\n  \"no_hp\": \"081234567890\",\n  \"email\": \"sanggar.tribhuwana@email.com\"\n}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "exec": [
-                  "if (pm.response.code === 201) {",
-                  "  const res = pm.response.json();",
-                  "  pm.collectionVariables.set('lembaga_id', res.lembaga_id);",
-                  "  pm.test('Lembaga berhasil dibuat', () => pm.response.to.have.status(201));",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Lihat Lembaga Saya",
+          "name": "Lihat Profile Lembaga",
           "request": {
             "method": "GET",
             "header": [
@@ -539,14 +742,20 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/lembaga/me",
-              "host": ["{{base_url}}"],
-              "path": ["lembaga", "me"]
+              "raw": "{{base_url}}/lembaga/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lembaga",
+                "profile"
+              ]
             }
-          }
+          },
+          "event": []
         },
         {
-          "name": "Update Lembaga",
+          "name": "Update Profile Lembaga (Non-Kritis)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -560,9 +769,14 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/lembaga/me",
-              "host": ["{{base_url}}"],
-              "path": ["lembaga", "me"]
+              "raw": "{{base_url}}/lembaga/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lembaga",
+                "profile"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -571,14 +785,14 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"nama_lembaga\": \"Sanggar Tribhuwana Updated\",\n  \"no_hp\": \"089999999999\"\n}"
+              "raw": "{\n  \"alamat\": \"Jl. Baru No. 10\",\n  \"no_hp\": \"089999999999\",\n  \"nomor_rekening\": \"1234567890\",\n  \"nama_bank\": \"Bank BPD DIY\",\n  \"nama_pemegang_rekening\": \"Sanggar Tribhuwana\"\n}"
             }
           }
         },
         {
-          "name": "Upload Sertifikat NIK",
+          "name": "Update Kepala Lembaga",
           "request": {
-            "method": "POST",
+            "method": "PATCH",
             "header": [
               {
                 "key": "Authorization",
@@ -586,31 +800,31 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/lembaga/me/sertifikat-nik",
-              "host": ["{{base_url}}"],
-              "path": ["lembaga", "me", "sertifikat-nik"]
+              "raw": "{{base_url}}/lembaga/kepala-lembaga",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lembaga",
+                "kepala-lembaga"
+              ]
             },
             "body": {
               "mode": "formdata",
               "formdata": [
                 {
-                  "key": "file",
+                  "key": "file_ktp",
                   "type": "file",
-                  "description": "File sertifikat NIK (PDF/JPG/PNG, max 10MB)"
+                  "description": "File KTP kepala lembaga (PDF/JPG/PNG, max 10MB)"
                 },
                 {
-                  "key": "nomor_nik",
-                  "value": "NIK.2024.00001",
+                  "key": "nama_depan",
+                  "value": "Budi",
                   "type": "text"
                 },
                 {
-                  "key": "tanggal_terbit",
-                  "value": "2024-01-15",
-                  "type": "text"
-                },
-                {
-                  "key": "tanggal_berlaku_sampai",
-                  "value": "2027-01-15",
+                  "key": "nama_belakang",
+                  "value": "Santoso",
                   "type": "text"
                 }
               ]
@@ -634,8 +848,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/pentas",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "pentas"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "pentas"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -647,9 +866,9 @@
                 },
                 {
                   "key": "jenis_kegiatan",
-                  "value": "Pembinaan Sanggar",
+                  "value": "Pembinaan",
                   "type": "text",
-                  "description": "Pembinaan Sanggar | Pentas Seni"
+                  "description": "Pembinaan | Pentas Seni"
                 },
                 {
                   "key": "judul_kegiatan",
@@ -701,6 +920,18 @@
                   "key": "alamat_lembaga",
                   "value": "Jl. Malioboro No. 1, Yogyakarta",
                   "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "pic@pentas.com",
+                  "type": "text",
+                  "description": "Email kontak PIC (baru ditambahkan)"
+                },
+                {
+                  "key": "no_hp",
+                  "value": "081234567890",
+                  "type": "text",
+                  "description": "No HP kontak PIC (baru ditambahkan)"
                 }
               ]
             }
@@ -732,8 +963,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/hibah",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "hibah"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "hibah"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -824,8 +1060,12 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan"
+              ]
             }
           }
         },
@@ -841,8 +1081,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
             }
           }
         },
@@ -858,8 +1103,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/revisi/pentas",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "revisi", "pentas"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "revisi",
+                "pentas"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -901,8 +1153,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/revisi/hibah",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "revisi", "hibah"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "revisi",
+                "hibah"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -937,8 +1196,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/batal",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "batal"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "batal"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -963,8 +1228,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/laporan",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "laporan"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "laporan"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -990,8 +1261,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/laporan",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "laporan"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "laporan"
+              ]
             },
             "description": "Endpoint yang dipakai sama dengan upload laporan biasa. Jika status laporan sebelumnya DITOLAK, request ini akan mengganti file laporan dan mengirim ulang untuk ditinjau admin.",
             "body": {
@@ -1023,8 +1300,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/dashboard?search=sanggar&sort_by=tanggal_pengajuan&sort_order=desc",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "dashboard"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "dashboard"
+              ],
               "query": [
                 {
                   "key": "search",
@@ -1069,8 +1352,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan?status=DALAM_PROSES&page=1&limit=10",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan"
+              ],
               "query": [
                 {
                   "key": "status",
@@ -1127,8 +1415,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}"
+              ]
             }
           }
         },
@@ -1148,8 +1442,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/setujui",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "setujui"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "setujui"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1178,8 +1479,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/setujui",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "setujui"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "setujui"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1204,8 +1512,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/tolak",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "tolak"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "tolak"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -1240,8 +1555,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/survey",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "survey"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "survey"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1266,7 +1588,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/survey/selesai",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1293,7 +1617,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/survey/tolak",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1325,7 +1651,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/surat-persetujuan",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1367,7 +1695,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/surat-persetujuan/konfirmasi",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1390,7 +1720,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/laporan/setujui",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1417,7 +1749,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/laporan/tolak",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1449,8 +1783,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/pencairan",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "pencairan"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "pencairan"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -1486,7 +1827,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/pencairan/selesai",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1509,8 +1852,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/pengiriman",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "pengiriman"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "pengiriman"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -1550,7 +1900,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/timeline/status",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1600,8 +1952,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/revisi/pentas",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "revisi", "pentas"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "revisi",
+                "pentas"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -1643,8 +2002,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/batal",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "batal"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "batal"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -1681,8 +2046,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/laporan",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "laporan"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "laporan"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -1724,7 +2095,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/survey/tolak",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -1768,8 +2141,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/pencairan",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "pencairan"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "pencairan"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -1817,8 +2197,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/pengiriman",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "pengiriman"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "pengiriman"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -1859,8 +2246,12 @@
             ],
             "url": {
               "raw": "{{base_url}}/notifikasi",
-              "host": ["{{base_url}}"],
-              "path": ["notifikasi"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifikasi"
+              ]
             }
           },
           "event": [
@@ -1891,8 +2282,12 @@
             ],
             "url": {
               "raw": "{{base_url}}/notifikasi",
-              "host": ["{{base_url}}"],
-              "path": ["notifikasi"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifikasi"
+              ]
             }
           },
           "event": [
@@ -1926,8 +2321,12 @@
             ],
             "url": {
               "raw": "{{base_url}}/notifikasi",
-              "host": ["{{base_url}}"],
-              "path": ["notifikasi"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifikasi"
+              ]
             }
           },
           "event": [
@@ -1960,8 +2359,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/notifikasi/{{notifikasi_id}}/baca",
-              "host": ["{{base_url}}"],
-              "path": ["notifikasi", "{{notifikasi_id}}", "baca"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifikasi",
+                "{{notifikasi_id}}",
+                "baca"
+              ]
             }
           }
         },
@@ -1977,8 +2382,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/notifikasi/baca-semua",
-              "host": ["{{base_url}}"],
-              "path": ["notifikasi", "baca-semua"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "notifikasi",
+                "baca-semua"
+              ]
             }
           }
         }
@@ -1986,31 +2396,90 @@
     },
     {
       "name": "🧪 Flow Test — Fasilitasi Pentas (End-to-End)",
-      "description": "Jalankan secara berurutan untuk simulasi flow lengkap Fasilitasi Pentas.\n\n1. Register / Login User\n2. Daftarkan Lembaga\n3. Upload Sertifikat NIK\n4. Submit Pengajuan Pentas\n5. Login Admin → Setujui Pemeriksaan (isi paket_id)\n6. Upload Surat Persetujuan\n7. Konfirmasi Surat Persetujuan\n8. Login User → Upload/Unggah Ulang Laporan Kegiatan\n9. Login Admin → Setujui Laporan\n10. Upload Bukti Transfer\n11. Konfirmasi Pencairan Selesai",
+      "description": "Jalankan secara berurutan untuk simulasi flow lengkap Fasilitasi Pentas.\n\n1. Register Lembaga (termasuk data lembaga + kepala + file)\n2. Cek profile lembaga\n3. Submit Pengajuan Pentas\n4. Login Admin → Setujui Pemeriksaan (isi paket_id)\n5. Upload Surat Persetujuan\n6. Konfirmasi Surat Persetujuan\n7. Login Lembaga → Upload/Unggah Ulang Laporan Kegiatan\n8. Login Admin → Setujui Laporan\n9. Upload Bukti Transfer\n10. Konfirmasi Pencairan Selesai",
       "item": [
         {
-          "name": "1. Register User Pentas",
+          "name": "1. Register Lembaga Pentas",
           "request": {
             "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
+            "header": [],
             "url": {
               "raw": "{{base_url}}/auth/register",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "register"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ]
             },
             "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "nama_lembaga",
+                  "value": "Sanggar Dewi Nusantara",
+                  "type": "text"
+                },
+                {
+                  "key": "jenis_kesenian",
+                  "value": "Sanggar",
+                  "type": "text"
+                },
+                {
+                  "key": "alamat",
+                  "value": "Jl. Pahlawan No. 10, Yogyakarta",
+                  "type": "text"
+                },
+                {
+                  "key": "no_hp",
+                  "value": "082345678901",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "sari.dewi@sanggar.com",
+                  "type": "text"
+                },
+                {
+                  "key": "nik_lembaga",
+                  "value": "{{nik_lembaga}}",
+                  "type": "text"
+                },
+                {
+                  "key": "kepala_nik_ktp",
+                  "value": "3401010101010002",
+                  "type": "text"
+                },
+                {
+                  "key": "kepala_nama_depan",
+                  "value": "Sari",
+                  "type": "text"
+                },
+                {
+                  "key": "kepala_nama_belakang",
+                  "value": "Dewi",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "TestUser123!",
+                  "type": "text"
+                },
+                {
+                  "key": "confirm_password",
+                  "value": "TestUser123!",
+                  "type": "text"
+                },
+                {
+                  "key": "sertifikat_file",
+                  "type": "file"
+                },
+                {
+                  "key": "kepala_file_ktp",
+                  "type": "file"
                 }
-              },
-              "raw": "{\n  \"first_name\": \"Sari\",\n  \"last_name\": \"Dewi\",\n  \"address\": \"Jl. Pahlawan No. 10, Yogyakarta\",\n  \"email\": \"sari.dewi@sanggar.com\",\n  \"no_telp\": \"082345678901\",\n  \"password\": \"TestUser123!\",\n  \"confirm_password\": \"TestUser123!\"\n}"
+              ]
             }
           },
           "event": [
@@ -2029,32 +2498,24 @@
           ]
         },
         {
-          "name": "2. Daftarkan Lembaga",
+          "name": "2. Cek Profile Lembaga",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
                 "key": "Authorization",
                 "value": "Bearer {{user_token}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
               }
             ],
             "url": {
-              "raw": "{{base_url}}/lembaga",
-              "host": ["{{base_url}}"],
-              "path": ["lembaga"]
-            },
-            "body": {
-              "mode": "raw",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              },
-              "raw": "{\n  \"nama_lembaga\": \"Sanggar Dewi Nusantara\",\n  \"jenis_kesenian\": \"Sanggar\",\n  \"alamat\": \"Jl. Pahlawan No. 10, Yogyakarta\",\n  \"no_hp\": \"082345678901\",\n  \"email\": \"dewi.nusantara@email.com\"\n}"
+              "raw": "{{base_url}}/lembaga/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lembaga",
+                "profile"
+              ]
             }
           },
           "event": [
@@ -2083,8 +2544,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/pentas",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "pentas"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "pentas"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -2096,7 +2562,8 @@
                 {
                   "key": "jenis_kegiatan",
                   "value": "Pentas Seni",
-                  "type": "text"
+                  "type": "text",
+                  "description": "Pembinaan | Pentas Seni"
                 },
                 {
                   "key": "judul_kegiatan",
@@ -2148,6 +2615,18 @@
                   "key": "alamat_lembaga",
                   "value": "Jl. Pahlawan No. 10, Yogyakarta",
                   "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "pic@pentas.com",
+                  "type": "text",
+                  "description": "Email kontak PIC (baru ditambahkan)"
+                },
+                {
+                  "key": "no_hp",
+                  "value": "081234567890",
+                  "type": "text",
+                  "description": "No HP kontak PIC (baru ditambahkan)"
                 }
               ]
             }
@@ -2179,8 +2658,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -2222,8 +2706,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/setujui",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "setujui"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "setujui"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -2248,7 +2739,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/surat-persetujuan",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -2289,7 +2782,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/surat-persetujuan/konfirmasi",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -2301,7 +2796,7 @@
           }
         },
         {
-          "name": "8. Login User Kembali",
+          "name": "8. Login Lembaga Kembali",
           "request": {
             "method": "POST",
             "header": [
@@ -2312,8 +2807,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -2322,7 +2822,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"email\": \"sari.dewi@sanggar.com\",\n  \"password\": \"TestUser123!\"\n}"
+              "raw": "{\n  \"nik_lembaga\": \"{{nik_lembaga}}\",\n  \"password\": \"TestUser123!\"\n}"
             }
           },
           "event": [
@@ -2351,8 +2851,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/pengajuan/{{pengajuan_id}}/laporan",
-              "host": ["{{base_url}}"],
-              "path": ["pengajuan", "{{pengajuan_id}}", "laporan"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "laporan"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -2377,8 +2883,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -2414,7 +2925,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/laporan/setujui",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -2437,8 +2950,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/pencairan",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengajuan", "{{pengajuan_id}}", "pencairan"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengajuan",
+                "{{pengajuan_id}}",
+                "pencairan"
+              ]
             },
             "body": {
               "mode": "formdata",
@@ -2473,7 +2993,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengajuan/{{pengajuan_id}}/pencairan/selesai",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengajuan",
@@ -2501,8 +3023,13 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/fasilitasi",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "fasilitasi"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "fasilitasi"
+              ]
             }
           }
         },
@@ -2521,8 +3048,14 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/1",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "1"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "1"
+                  ]
                 }
               }
             },
@@ -2542,8 +3075,15 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/1/paket",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "1", "paket"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "1",
+                    "paket"
+                  ]
                 },
                 "body": {
                   "mode": "raw",
@@ -2572,7 +3112,9 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/paket/{{paket_id_pentas}}",
-                  "host": ["{{base_url}}"],
+                  "host": [
+                    "{{base_url}}"
+                  ],
                   "path": [
                     "admin",
                     "fasilitasi",
@@ -2603,7 +3145,9 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/paket/{{paket_id_pentas}}",
-                  "host": ["{{base_url}}"],
+                  "host": [
+                    "{{base_url}}"
+                  ],
                   "path": [
                     "admin",
                     "fasilitasi",
@@ -2625,8 +3169,16 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/1/template/proposal",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "1", "template", "proposal"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "1",
+                    "template",
+                    "proposal"
+                  ]
                 },
                 "body": {
                   "mode": "formdata",
@@ -2652,8 +3204,16 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/1/template/laporan",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "1", "template", "laporan"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "1",
+                    "template",
+                    "laporan"
+                  ]
                 },
                 "body": {
                   "mode": "formdata",
@@ -2684,8 +3244,14 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/2",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "2"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "2"
+                  ]
                 }
               }
             },
@@ -2705,8 +3271,15 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/2/paket",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "2", "paket"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "2",
+                    "paket"
+                  ]
                 },
                 "body": {
                   "mode": "raw",
@@ -2735,8 +3308,15 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/paket/{{paket_id_hibah}}",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "paket", "{{paket_id_hibah}}"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "paket",
+                    "{{paket_id_hibah}}"
+                  ]
                 },
                 "body": {
                   "mode": "raw",
@@ -2761,8 +3341,15 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/paket/{{paket_id_hibah}}",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "paket", "{{paket_id_hibah}}"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "paket",
+                    "{{paket_id_hibah}}"
+                  ]
                 }
               }
             },
@@ -2778,8 +3365,16 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/2/template/proposal",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "2", "template", "proposal"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "2",
+                    "template",
+                    "proposal"
+                  ]
                 },
                 "body": {
                   "mode": "formdata",
@@ -2805,8 +3400,16 @@
                 ],
                 "url": {
                   "raw": "{{base_url}}/admin/fasilitasi/2/template/laporan",
-                  "host": ["{{base_url}}"],
-                  "path": ["admin", "fasilitasi", "2", "template", "laporan"]
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "fasilitasi",
+                    "2",
+                    "template",
+                    "laporan"
+                  ]
                 },
                 "body": {
                   "mode": "formdata",
@@ -2839,8 +3442,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengaturan-akun/admins/summary",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengaturan-akun", "admins", "summary"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengaturan-akun",
+                "admins",
+                "summary"
+              ]
             }
           }
         },
@@ -2856,8 +3466,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengaturan-akun/admins",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengaturan-akun", "admins"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengaturan-akun",
+                "admins"
+              ]
             }
           }
         },
@@ -2873,7 +3489,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengaturan-akun/admins/{{admin_user_id}}",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengaturan-akun",
@@ -2899,8 +3517,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengaturan-akun/admins",
-              "host": ["{{base_url}}"],
-              "path": ["admin", "pengaturan-akun", "admins"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "pengaturan-akun",
+                "admins"
+              ]
             },
             "body": {
               "mode": "raw",
@@ -2929,7 +3553,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengaturan-akun/admins/{{admin_user_id}}",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengaturan-akun",
@@ -2960,7 +3586,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengaturan-akun/admins/{{admin_user_id}}/reset-password",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengaturan-akun",
@@ -2983,7 +3611,9 @@
             ],
             "url": {
               "raw": "{{base_url}}/admin/pengaturan-akun/admins/{{admin_user_id}}",
-              "host": ["{{base_url}}"],
+              "host": [
+                "{{base_url}}"
+              ],
               "path": [
                 "admin",
                 "pengaturan-akun",
@@ -2992,6 +3622,411 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "Lembaga Budaya",
+          "item": [
+            {
+              "name": "Daftar Lembaga Budaya",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": ""
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/lembaga",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "lembaga"
+                  ],
+                  "query": []
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Detail Lembaga Budaya",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": ""
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/lembaga/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "lembaga",
+                    ":id"
+                  ],
+                  "query": []
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Update Informasi Lembaga",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "nama_lembaga",
+                      "value": "Lembaga Baru",
+                      "type": "text"
+                    },
+                    {
+                      "key": "email",
+                      "value": "lembaga@example.com",
+                      "type": "text"
+                    },
+                    {
+                      "key": "sertifikat_file",
+                      "type": "file",
+                      "src": []
+                    },
+                    {
+                      "key": "file_ktp",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/lembaga/:id/informasi",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "lembaga",
+                    ":id",
+                    "informasi"
+                  ],
+                  "query": []
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Upload Avatar Lembaga",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "avatar",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/lembaga/:id/avatar",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "lembaga",
+                    ":id",
+                    "avatar"
+                  ],
+                  "query": []
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Reset Password Lembaga",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password\": \"NewPassword123!\",\n  \"confirm_password\": \"NewPassword123!\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/lembaga/:id/password",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "lembaga",
+                    ":id",
+                    "password"
+                  ],
+                  "query": []
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Hapus Lembaga Budaya",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "DELETE",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": ""
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/lembaga/:id",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "lembaga",
+                    ":id"
+                  ],
+                  "query": []
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Pengaturan Akun",
+          "item": [
+            {
+              "name": "Upload Avatar Admin",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "avatar",
+                      "type": "file",
+                      "src": []
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/v1/admin/pengaturan-akun/admins/:user_id/avatar",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "pengaturan-akun",
+                    "admins",
+                    ":user_id",
+                    "avatar"
+                  ],
+                  "query": []
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Data Wilayah",
+      "item": [
+        {
+          "name": "Get Provinsi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/regions/provinsi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "regions",
+                "provinsi"
+              ],
+              "query": []
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Kabupaten",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/regions/kabupaten?provinsi_id=34",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "regions",
+                "kabupaten"
+              ],
+              "query": [
+                {
+                  "key": "provinsi_id",
+                  "value": "34"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Kecamatan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/regions/kecamatan?kabupaten_id=3404",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "regions",
+                "kecamatan"
+              ],
+              "query": [
+                {
+                  "key": "kabupaten_id",
+                  "value": "3404"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Kelurahan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/regions/kelurahan?kecamatan_id=3404070",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "regions",
+                "kelurahan"
+              ],
+              "query": [
+                {
+                  "key": "kecamatan_id",
+                  "value": "3404070"
+                }
+              ]
+            }
+          },
+          "response": []
         }
       ]
     }

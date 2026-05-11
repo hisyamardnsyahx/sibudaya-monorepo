@@ -8,9 +8,8 @@ Dokumentasi sequence diagram untuk semua modul di Sibudaya-be backend.
 
 - [1.1 Register User](#11-register-user)
 - [1.2 Login (Email/Password)](#12-login-emailpassword)
-- [1.3 Google OAuth](#13-google-oauth)
-- [1.4 Refresh Token](#14-refresh-token)
-- [1.5 Reset Password](#15-reset-password)
+- [1.3 Refresh Token](#13-refresh-token)
+- [1.4 Reset Password](#14-reset-password)
 
 ### 2. Lembaga Module
 
@@ -135,49 +134,7 @@ sequenceDiagram
     end
 ```
 
-### 1.3 Google OAuth
-
-```mermaid
-sequenceDiagram
-    participant C as Client
-    participant AC as AuthController
-    participant GG as GoogleAuthGuard
-    participant GS as GoogleStrategy
-    participant AS as AuthService
-    participant PS as PrismaService
-    participant DB as Database
-
-    C->>AC: GET /auth/google
-    AC->>GG: Guard redirect
-    GG-->>C: Redirect to Google Login
-
-    C->>AC: GET /auth/google/callback
-    Note over C,AC: Google returns code
-
-    AC->>GG: Guard validate
-    GG->>GS: validate(profile)
-    GS->>AS: findOrCreateGoogleUser(googleUser)
-    AS->>PS: findUnique(email)
-    PS->>DB: SELECT * FROM users WHERE email
-    DB-->>PS: user | null
-    PS-->>AS: user | null
-
-    alt User belum ada
-        AS->>PS: create(userData)
-        Note over AS,PS: provider: 'GOOGLE', password_hash: null
-        PS->>DB: INSERT INTO users
-        DB-->>PS: new user
-        PS-->>AS: user
-    end
-
-    AS->>AS: generateTokens(payload)
-    AS-->>GS: {access_token, refresh_token, user}
-    GS-->>GG: tokens
-    GG-->>AC: req.user = tokens
-    AC-->>C: 200 OK {tokens}
-```
-
-### 1.4 Refresh Token
+### 1.3 Refresh Token
 
 ```mermaid
 sequenceDiagram
@@ -217,7 +174,7 @@ sequenceDiagram
     end
 ```
 
-### 1.5 Reset Password
+### 1.4 Reset Password
 
 ```mermaid
 sequenceDiagram

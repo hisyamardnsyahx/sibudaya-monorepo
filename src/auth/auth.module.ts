@@ -10,11 +10,9 @@ import { AuthController } from './auth.controller';
 
 import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
-import { GoogleStrategy } from './strategies/google.strategy';
 
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { LocalAuthGuard } from './guards/local-auth.guard';
-import { GoogleAuthGuard } from './guards/google-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 
 @Module({
@@ -47,11 +45,9 @@ import { RolesGuard } from './guards/roles.guard';
     // Strategies
     LocalStrategy,
     JwtStrategy,
-    GoogleStrategy,
     // Guards (didaftarkan agar bisa di-inject jika diperlukan)
     JwtAuthGuard,
     LocalAuthGuard,
-    GoogleAuthGuard,
     RolesGuard,
   ],
   exports: [AuthService, JwtAuthGuard, RolesGuard],
