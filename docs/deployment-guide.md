@@ -304,6 +304,9 @@ Push ke main → GitHub Actions:
 
 ## 6. Setup SSL (HTTPS)
 
+> ⚠️ **PENTING:** Sertifikat SSL (Let's Encrypt/Certbot) **wajib membutuhkan nama domain resmi** (misal: `api.domain.com` atau `sibudaya.go.id`). Certbot tidak bisa menerbitkan SSL untuk IP Address berupa angka (seperti `103.247.x.x`). 
+> **Jika kamu belum punya domain, LEWATI seluruh Step 6 ini.** Aplikasimu akan tetap berjalan normal menggunakan HTTP biasa di port 80.
+
 ### 6.1 Install Certbot
 
 ```bash
