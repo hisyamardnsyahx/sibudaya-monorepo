@@ -15,6 +15,8 @@ describe('CreatePengajuanPentasDto', () => {
     nama_pemegang_rekening: 'Budi Santoso',
     nama_bank: 'Bank Mandiri',
     alamat_lembaga: 'Jl. Malioboro No. 1',
+    email: 'budi@example.com',
+    no_hp: '081234567890',
   };
 
   it('passes validation when nama_bank is provided', () => {
