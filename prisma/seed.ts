@@ -192,8 +192,9 @@ async function main() {
 
   // ── Seed Wilayah ────────────────────────────────────────────────────────
   console.log('\nMemulai data wilayah...');
-  const { seedRegions } = await import('./seed-regions');
+  const { seedRegions } = await import('./seed-regions.js');
   await seedRegions(prisma);
+
 }
 
 main()
