@@ -1,0 +1,80 @@
+services:
+  # ── PostgreSQL Database ────────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: sibudaya-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-sibudaya}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME:-fasilitasi_dinas}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - sibudaya-net
+    ports:
+      - "127.0.0.1:5432:5432"     # Only accessible from localhost (not public)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-sibudaya} -d ${DB_NAME:-fasilitasi_dinas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── NestJS Backend ─────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sibudaya-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${DB_USER:-sibudaya}:${DB_PASSWORD}@db:5432/${DB_NAME:-fasilitasi_dinas}
+      PORT: 3000
+      NODE_ENV: production
+      FRONTEND_URL: ${FRONTEND_URL:?FRONTEND_URL is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-15m}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?JWT_REFRESH_SECRET is required}
+      JWT_REFRESH_EXPIRES_IN: ${JWT_REFRESH_EXPIRES_IN:-7d}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-noreply@yourdomain.com}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@fasilitasi.go.id}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-Admin@2026!}
+      ADMIN_DEFAULT_PASSWORD: ${ADMIN_DEFAULT_PASSWORD:-Admin@2026!}
+      SUPER_ADMIN_EMAIL: ${SUPER_ADMIN_EMAIL:-superadmin@fasilitasi.go.id}
+      SUPER_ADMIN_PASSWORD: ${SUPER_ADMIN_PASSWORD:-SuperAdmin@2026!}
+    volumes:
+      - uploads:/app/uploads      # Persistent user-uploaded files
+    networks:
+      - sibudaya-net
+    ports:
+      - "${APP_PORT:-3000}:3000"
+
+  # ── Nginx Reverse Proxy ────────────────────────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: sibudaya-nginx
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro      # Mount SSL certs here (optional)
+    networks:
+      - sibudaya-net
+
+volumes:
+  pgdata:
+    driver: local
+  uploads:
+    driver: local
+
+networks:
+  sibudaya-net:
+    driver: bridge
