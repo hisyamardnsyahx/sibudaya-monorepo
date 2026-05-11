@@ -211,6 +211,31 @@
                   "type": "text"
                 },
                 {
+                  "key": "provinsi",
+                  "value": "34",
+                  "type": "text"
+                },
+                {
+                  "key": "kabupaten_kota",
+                  "value": "3404",
+                  "type": "text"
+                },
+                {
+                  "key": "kecamatan",
+                  "value": "3404070",
+                  "type": "text"
+                },
+                {
+                  "key": "kelurahan_desa",
+                  "value": "3404070001",
+                  "type": "text"
+                },
+                {
+                  "key": "kode_pos",
+                  "value": "55281",
+                  "type": "text"
+                },
+                {
                   "key": "sertifikat_file",
                   "type": "file"
                 },
