@@ -1,6 +1,5 @@
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client-js"
 }
 
 datasource db {
@@ -8,32 +7,68 @@ datasource db {
 }
 
 model users {
-  user_id        String          @id @default(uuid()) @db.Uuid
-  email          String          @unique @db.VarChar(255)
-  password_hash  String?         @db.VarChar(255)
-  role           String          @db.VarChar(20)
-  created_at     DateTime        @default(now())
-  provider       String          @default("LOCAL") @db.VarChar(20)
-  first_name     String?         @db.VarChar(100)
-  last_name      String?         @db.VarChar(100)
-  no_telp        String?         @db.VarChar(20)
-  address        String?
-  lembaga_budaya lembaga_budaya?
-  notifikasi     notifikasi[]
+  user_id                    String          @id @default(uuid()) @db.Uuid
+  email                      String          @unique @db.VarChar(255)
+  password_hash              String?         @db.VarChar(255)
+  role                       String          @db.VarChar(20)
+  login_type                 String          @default("EMAIL") @db.VarChar(20)
+  nik_lembaga                String?         @unique @db.VarChar(100)
+  created_at                 DateTime        @default(now())
+  first_name                 String?         @db.VarChar(100)
+  last_name                  String?         @db.VarChar(100)
+  no_telp                    String?         @db.VarChar(20)
+  address                    String?
+  is_email_verified          Boolean         @default(false)
+  avatar_file                String?         @db.VarChar(255)
+  email_verification_token   String?         @db.VarChar(500)
+  email_verification_expires DateTime?
+  last_verification_sent_at  DateTime?
+  verification_send_count    Int             @default(0)
+  lembaga_budaya             lembaga_budaya?
+  notifikasi                 notifikasi[]
 }
 
 model lembaga_budaya {
-  lembaga_id     String          @id @default(uuid()) @db.Uuid
-  user_id        String          @unique @db.Uuid
-  nama_lembaga   String          @db.VarChar(255)
-  jenis_kesenian String          @db.VarChar(50)
-  alamat         String
-  no_hp          String          @db.VarChar(20)
-  email          String          @db.VarChar(255)
-  created_at     DateTime        @default(now())
-  users          users           @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
-  pengajuan      pengajuan[]
-  sertifikat_nik sertifikat_nik?
+  lembaga_id              String          @id @default(uuid()) @db.Uuid
+  user_id                 String          @unique @db.Uuid
+  nik_lembaga             String          @unique @db.VarChar(100)
+  nama_lembaga            String          @db.VarChar(255)
+  jenis_kesenian          String          @db.VarChar(50)
+  alamat                  String          @db.Text
+  provinsi                String?         @db.VarChar(100)
+  kabupaten_kota          String?         @db.VarChar(100)
+  kecamatan               String?         @db.VarChar(100)
+  kelurahan_desa          String?         @db.VarChar(100)
+  kode_pos                String?         @db.VarChar(10)
+  no_hp                   String          @db.VarChar(20)
+  email                   String          @db.VarChar(255)
+  nomor_rekening          String?         @db.VarChar(100)
+  nama_bank               String?         @db.VarChar(100)
+  nama_pemegang_rekening  String?         @db.VarChar(255)
+  masa_berlaku_sampai     DateTime?       @db.Date
+  sertifikat_file         String?         @db.VarChar(255)
+  status_verifikasi       String          @default("VERIFIED") @db.VarChar(20)
+  catatan_verifikasi      String?
+  created_at              DateTime        @default(now())
+  updated_at              DateTime        @updatedAt
+  users                   users           @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  pengajuan               pengajuan[]
+  sertifikat_nik          sertifikat_nik?
+  kepala_lembaga          kepala_lembaga?
+}
+
+model kepala_lembaga {
+  kepala_id           String         @id @default(uuid()) @db.Uuid
+  lembaga_id          String         @unique @db.Uuid
+  nik_ktp             String         @unique @db.VarChar(16)
+  nama_depan          String         @db.VarChar(100)
+  nama_belakang       String         @db.VarChar(100)
+  file_ktp            String         @db.VarChar(255)
+  status_verifikasi   String         @default("PENDING") @db.VarChar(20)
+  catatan_verifikasi  String?
+  created_at          DateTime       @default(now())
+  updated_at          DateTime       @updatedAt
+  lembaga_budaya      lembaga_budaya @relation(fields: [lembaga_id], references: [lembaga_id], onDelete: Cascade)
 }
 
 model jenis_lembaga {
@@ -66,15 +101,21 @@ model jenis_fasilitasi {
   pengajuan              pengajuan[]
 }
 
+enum FrekuensiPengajuan {
+  SEKALI_SETAHUN
+  BERKALI_KALI
+}
+
 model paket_fasilitasi {
-  paket_id            String           @id @default(uuid()) @db.Uuid
+  paket_id            String             @id @default(uuid()) @db.Uuid
   jenis_fasilitasi_id Int
-  nama_paket          String           @db.VarChar(100)
+  nama_paket          String             @db.VarChar(100)
   kuota               Int
-  nilai_bantuan       Decimal?         @db.Decimal(18, 2)
+  nilai_bantuan       Decimal?           @db.Decimal(18, 2)
   catatan             String?
+  frekuensi_pengajuan FrekuensiPengajuan @default(BERKALI_KALI)
   deleted_at          DateTime?
-  jenis_fasilitasi    jenis_fasilitasi @relation(fields: [jenis_fasilitasi_id], references: [jenis_fasilitasi_id], onDelete: Cascade)
+  jenis_fasilitasi    jenis_fasilitasi   @relation(fields: [jenis_fasilitasi_id], references: [jenis_fasilitasi_id], onDelete: Cascade)
   pengajuan           pengajuan[]
 }
 
@@ -84,6 +125,8 @@ model pengajuan {
   jenis_fasilitasi_id  Int
   paket_id             String?            @db.Uuid
   jenis_kegiatan       String?            @db.VarChar(100)
+  email_pic            String?            @db.VarChar(255)
+  no_hp_pic            String?            @db.VarChar(20)
   // Pentas fields
   judul_kegiatan       String?            @db.VarChar(255)
   tujuan_kegiatan      String?
@@ -181,4 +224,41 @@ model notifikasi {
   status_baca   Boolean  @default(false)
   created_at    DateTime @default(now())
   users         users    @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+}
+
+model reg_provinsi {
+  id            String          @id @db.VarChar(2)
+  name          String          @db.VarChar(255)
+  reg_kabupaten reg_kabupaten[]
+}
+
+model reg_kabupaten {
+  id            String          @id @db.VarChar(4)
+  provinsi_id   String          @db.VarChar(2)
+  name          String          @db.VarChar(255)
+  provinsi      reg_provinsi    @relation(fields: [provinsi_id], references: [id], onDelete: Cascade)
+  reg_kecamatan reg_kecamatan[]
+}
+
+model reg_kecamatan {
+  id            String          @id @db.VarChar(7)
+  kabupaten_id  String          @db.VarChar(4)
+  name          String          @db.VarChar(255)
+  kabupaten     reg_kabupaten   @relation(fields: [kabupaten_id], references: [id], onDelete: Cascade)
+  reg_kelurahan reg_kelurahan[]
+}
+
+model reg_kelurahan {
+  id           String        @id @db.VarChar(10)
+  kecamatan_id String        @db.VarChar(7)
+  name         String        @db.VarChar(255)
+  kecamatan    reg_kecamatan @relation(fields: [kecamatan_id], references: [id], onDelete: Cascade)
+}
+
+model web_visits {
+  id         Int      @id @default(autoincrement())
+  path       String?  @db.VarChar(500)
+  ip_address String?  @db.VarChar(45)
+  user_agent String?  @db.VarChar(500)
+  visited_at DateTime @default(now())
 }

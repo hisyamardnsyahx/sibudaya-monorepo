@@ -2,6 +2,7 @@ import { SetMetadata } from '@nestjs/common';
 
 export enum Role {
   USER = 'USER',
+  LEMBAGA = 'LEMBAGA',
   ADMIN = 'ADMIN',
   SUPER_ADMIN = 'SUPER_ADMIN',
 }

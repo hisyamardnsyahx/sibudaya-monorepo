@@ -17,14 +17,25 @@ export class CreatePengajuanPentasDto {
   /** jenis_fasilitasi_id = 1 (Pentas) — hardcoded in service */
 
   @ApiProperty({
-    example: 'Pembinaan Sanggar',
-    description: 'Jenis paket: Pembinaan Sanggar | Pentas Seni',
-    enum: ['Pembinaan Sanggar', 'Pentas Seni'],
+    example: 'Pentas Seni',
+    description: 'Jenis paket: Pembinaan | Pentas Seni',
+    enum: ['Pembinaan', 'Pentas Seni'],
   })
   @IsString()
   @IsNotEmpty()
   @MaxLength(100)
   jenis_kegiatan!: string;
+
+  @ApiProperty({ example: 'budi@email.com' })
+  @IsEmail()
+  @IsNotEmpty()
+  email!: string;
+
+  @ApiProperty({ example: '081234567890' })
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(20)
+  no_hp!: string;
 
   @ApiPropertyOptional({ example: '9d5a1e7b-3c2f-4df8-b7e6-5d2f5d7b8f6c' })
   @IsString()

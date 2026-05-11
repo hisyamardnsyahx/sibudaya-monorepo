@@ -6,10 +6,12 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UploadedFile,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
@@ -55,8 +57,20 @@ export class AdminPengajuanController {
     return this.service.getDashboard(filter);
   }
 
+  @Get('statistik/paket')
+  @ApiOperation({ summary: 'Statistik pengajuan disetujui & ditolak per paket fasilitasi' })
+  getStatistikPaket(@Query('jenis_fasilitasi_id') jenisFasilitasiId?: number) {
+    return this.service.getStatistikPaket(jenisFasilitasiId);
+  }
+
+  @Get('export/csv')
+  @ApiOperation({ summary: 'Export riwayat pengajuan ke file CSV (Excel-compatible)' })
+  async exportCsv(@Query() filter: FilterPengajuanDto, @Res() res: Response) {
+    return this.service.exportCsv(filter, res);
+  }
+
   @Get()
-  @ApiOperation({ summary: 'Daftar semua pengajuan (dengan filter)' })
+  @ApiOperation({ summary: 'Daftar semua pengajuan (dengan filter & pagination)' })
   findAll(@Query() filter: FilterPengajuanDto) {
     return this.service.findAll(filter);
   }
@@ -113,7 +127,8 @@ export class AdminPengajuanController {
 
   @Patch(':id/survey/tolak')
   @ApiOperation({
-    summary: '[Hibah] Tandai survey lapangan ditolak dengan surat penolakan (opsional)',
+    summary:
+      '[Hibah] Tandai survey lapangan ditolak dengan surat penolakan (opsional)',
   })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(

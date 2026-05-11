@@ -138,11 +138,6 @@ JWT_EXPIRES_IN=15m
 JWT_REFRESH_SECRET=isi_dengan_random_64_bytes_berbeda
 JWT_REFRESH_EXPIRES_IN=7d
 
-# Google OAuth
-GOOGLE_CLIENT_ID=xxx.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=GOCSPX-xxx
-GOOGLE_CALLBACK_URL=http://localhost:3000/api/v1/auth/google/callback
-
 # Resend Email — https://resend.com/api-keys
 RESEND_API_KEY=re_your_resend_api_key
 RESEND_FROM_EMAIL=onboarding@resend.dev
@@ -227,13 +222,11 @@ Base URL: `/api/v1/auth`
 | Method | Endpoint            | Deskripsi                                  | Auth       |
 | ------ | ------------------- | ------------------------------------------ | ---------- |
 | `POST` | `/register`         | Register user baru (role: USER)            | —          |
-| `POST` | `/login`            | Login email & password                     | —          |
+| `POST` | `/login`            | Login NIK lembaga atau email admin         | —          |
 | `POST` | `/refresh`          | Tukar refresh_token → access_token baru    | —          |
 | `POST` | `/logout`          | Hapus cookie session auth                  | —          |
 | `POST` | `/forgot-password`  | Request reset password                     | —          |
 | `POST` | `/reset-password`   | Reset password dengan token                | —          |
-| `GET`  | `/google`           | Redirect ke halaman login Google           | —          |
-| `GET`  | `/google/callback`  | Callback Google OAuth, redirect ke frontend callback + token query params | —          |
 | `GET`  | `/me`               | Data user yang sedang login                | JWT        |
 | `GET`  | `/admin-only`       | Contoh endpoint khusus ADMIN & SUPER_ADMIN | JWT + Role |
 | `GET`  | `/super-admin-only` | Contoh endpoint khusus SUPER_ADMIN         | JWT + Role |
@@ -255,7 +248,7 @@ POST /api/v1/auth/register
 Content-Type: application/json
 
 {
-  "email": "user@example.com",
+  "nik_lembaga": "NIK-LBG-2026-0001",
   "password": "Password123!"
 }
 ```
@@ -360,15 +353,11 @@ uploads/                  # File upload (proposal, laporan, dll) — jangan di-c
 | `JWT_EXPIRES_IN`         | ✅     | Masa berlaku access token (contoh: `15m`)                               |
 | `JWT_REFRESH_SECRET`     | ✅     | Secret untuk signing refresh token                                      |
 | `JWT_REFRESH_EXPIRES_IN` | ✅     | Masa berlaku refresh token (contoh: `7d`)                               |
-| `GOOGLE_CLIENT_ID`       | ✅\*   | Google OAuth Client ID                                                  |
-| `GOOGLE_CLIENT_SECRET`   | ✅\*   | Google OAuth Client Secret                                              |
-| `GOOGLE_CALLBACK_URL`    | ✅\*   | URL callback Google OAuth                                               |
 | `RESEND_API_KEY`         | ✅\*\* | API key Resend untuk kirim email                                        |
 | `RESEND_FROM_EMAIL`      | —      | Alamat pengirim email (default: `onboarding@resend.dev`)                |
 | `PORT`                   | —      | Port server (default: `3000`)                                           |
-| `FRONTEND_URL`           | —      | URL frontend untuk link email, redirect OAuth callback, dan CORS (default: `http://localhost:3000`) |
+| `FRONTEND_URL`           | —      | URL frontend untuk link email dan CORS (default: `http://localhost:3000`) |
 | `SUPER_ADMIN_EMAIL`      | —      | Email akun SUPER_ADMIN saat seed (default sudah ada)                    |
 | `SUPER_ADMIN_PASSWORD`   | —      | Password akun SUPER_ADMIN saat seed (default sudah ada)                 |
 
-\*Wajib jika menggunakan fitur Google OAuth.  
 \*\*Wajib jika menggunakan fitur forgot/reset password via email.

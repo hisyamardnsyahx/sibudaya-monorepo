@@ -1,60 +1,7 @@
-import {
-  IsEmail,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsOptional, IsString, MaxLength } from 'class-validator';
 
-export class CreateLembagaDto {
-  @ApiProperty({ example: 'Sanggar Tribhuwana' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(255)
-  nama_lembaga: string;
-
-  @ApiProperty({
-    example: 'Sanggar',
-    description: 'Sanggar | Paguyuban | Komunitas seni | Lainnya',
-  })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(50)
-  jenis_kesenian: string;
-
-  @ApiProperty({ example: 'Jl. Malioboro No. 1, Yogyakarta' })
-  @IsString()
-  @IsNotEmpty()
-  alamat: string;
-
-  @ApiProperty({ example: '08123456789' })
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(20)
-  no_hp: string;
-
-  @ApiProperty({ example: 'sanggar@email.com' })
-  @IsEmail()
-  @IsNotEmpty()
-  email: string;
-}
-
-export class UpdateLembagaDto {
-  @ApiPropertyOptional()
-  @IsString()
-  @IsOptional()
-  @MaxLength(255)
-  nama_lembaga?: string;
-
-  @ApiPropertyOptional({
-    description: 'Sanggar | Paguyuban | Komunitas seni | Lainnya',
-  })
-  @IsString()
-  @IsOptional()
-  @MaxLength(50)
-  jenis_kesenian?: string;
-
+export class UpdateLembagaProfileDto {
   @ApiPropertyOptional()
   @IsString()
   @IsOptional()
@@ -67,24 +14,61 @@ export class UpdateLembagaDto {
   no_hp?: string;
 
   @ApiPropertyOptional()
-  @IsEmail()
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  nomor_rekening?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  nama_bank?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  @MaxLength(255)
+  nama_pemegang_rekening?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  nik_lembaga?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  @MaxLength(255)
+  nama_lembaga?: string;
+
+  @ApiPropertyOptional({ description: 'Format YYYY-MM-DD' })
+  @IsString()
+  @IsOptional()
+  masa_berlaku_sampai?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  sertifikat_file?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
   @IsOptional()
   email?: string;
 }
 
-export class UploadSertifikatDto {
-  @ApiProperty({ example: 'NIK.2024.00001' })
+export class UpdateKepalaLembagaDto {
+  @ApiPropertyOptional()
   @IsString()
-  @IsNotEmpty()
-  nomor_nik: string;
+  @IsOptional()
+  @MaxLength(100)
+  nama_depan?: string;
 
-  @ApiProperty({ example: '2024-01-01' })
+  @ApiPropertyOptional()
   @IsString()
-  @IsNotEmpty()
-  tanggal_terbit: string;
-
-  @ApiProperty({ example: '2027-01-01' })
-  @IsString()
-  @IsNotEmpty()
-  tanggal_berlaku_sampai: string;
+  @IsOptional()
+  @MaxLength(100)
+  nama_belakang?: string;
 }

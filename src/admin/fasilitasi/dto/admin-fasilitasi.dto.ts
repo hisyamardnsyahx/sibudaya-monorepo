@@ -39,6 +39,10 @@ export class CreatePaketDto {
   @IsOptional()
   @IsString()
   catatan?: string;
+
+  @IsOptional()
+  @IsString()
+  frekuensi_pengajuan?: string;
 }
 
 export class UpdatePaketDto {
@@ -60,6 +64,10 @@ export class UpdatePaketDto {
   @IsOptional()
   @IsString()
   catatan?: string;
+
+  @IsOptional()
+  @IsString()
+  frekuensi_pengajuan?: string;
 }
 
 export class CreateKuotaDto {
@@ -79,6 +87,10 @@ export class CreateKuotaDto {
   @IsOptional()
   @IsString()
   catatan?: string;
+
+  @IsOptional()
+  @IsString()
+  frekuensi_pengajuan?: string;
 }
 
 export class UpdateKuotaDto {
@@ -100,4 +112,8 @@ export class UpdateKuotaDto {
   @IsOptional()
   @IsString()
   catatan?: string;
+
+  @IsOptional()
+  @IsString()
+  frekuensi_pengajuan?: string;
 }

@@ -15,12 +15,17 @@ import { AdminPengajuanSuratService } from './pengajuan/services/admin-pengajuan
 import { AdminPengajuanLaporanService } from './pengajuan/services/admin-pengajuan-laporan.service';
 import { AdminPengajuanPencairanService } from './pengajuan/services/admin-pengajuan-pencairan.service';
 import { AdminPengajuanPengirimanService } from './pengajuan/services/admin-pengajuan-pengiriman.service';
+import { AdminLembagaController } from './lembaga/admin-lembaga.controller';
+import { AdminLembagaService } from './lembaga/admin-lembaga.service';
+import { AnalyticsModule } from '../analytics/analytics.module';
 
 @Module({
+  imports: [AnalyticsModule],
   controllers: [
     AdminPengajuanController,
     AdminFasilitasiController,
     AdminAccountController,
+    AdminLembagaController,
   ],
   providers: [
     AdminPengajuanService,
@@ -36,6 +41,7 @@ import { AdminPengajuanPengirimanService } from './pengajuan/services/admin-peng
     AdminPengajuanPengirimanService,
     AdminFasilitasiService,
     AdminAccountService,
+    AdminLembagaService,
   ],
 })
 export class AdminModule {}

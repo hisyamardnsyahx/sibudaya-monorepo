@@ -40,6 +40,14 @@ export class AdminPengajuanService {
     return this.queryService.findAll(filter);
   }
 
+  getStatistikPaket(jenisFasilitasiId?: number) {
+    return this.queryService.getStatistikPaket(jenisFasilitasiId);
+  }
+
+  exportCsv(filter: FilterPengajuanDto, res: import('express').Response) {
+    return this.queryService.exportCsv(filter, res);
+  }
+
   async findDetail(pengajuanId: string) {
     const data = await this.prisma.pengajuan.findUnique({
       where: { pengajuan_id: pengajuanId },
@@ -458,7 +466,10 @@ export class AdminPengajuanService {
       throw new BadRequestException('Bukti transfer sudah diunggah');
     }
 
-    const filePath = this.uploadService.replaceFileFromMulter(file, pengajuan.pencairan_dana.bukti_transfer);
+    const filePath = this.uploadService.replaceFileFromMulter(
+      file,
+      pengajuan.pencairan_dana.bukti_transfer,
+    );
 
     const userId = pengajuan.lembaga_budaya.user_id;
 
@@ -473,7 +484,8 @@ export class AdminPengajuanService {
     };
 
     if (dto.total_dana !== undefined) data.total_dana = dto.total_dana;
-    if (dto.tanggal_pencairan) data.tanggal_pencairan = new Date(dto.tanggal_pencairan);
+    if (dto.tanggal_pencairan)
+      data.tanggal_pencairan = new Date(dto.tanggal_pencairan);
 
     const pencairan = await this.prisma.pencairan_dana.update({
       where: { pengajuan_id: pengajuanId },

@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -8,18 +9,25 @@ import { JwtService } from '@nestjs/jwt';
 import type { JwtSignOptions } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcryptjs';
+import * as crypto from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
+import { UploadService } from '../common/upload/upload.service';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { JwtPayload } from './strategies/jwt.strategy';
 
-// Struktur user yang dikembalikan ke controller (tanpa password_hash)
+type RegisterFiles = {
+  sertifikat_file?: Express.Multer.File[];
+  kepala_file_ktp?: Express.Multer.File[];
+};
+
 export interface SafeUser {
   user_id: string;
   email: string;
   role: string;
-  provider: string;
+  login_type: string;
+  nik_lembaga: string | null;
   created_at: Date;
   first_name: string | null;
   last_name: string | null;
@@ -27,12 +35,20 @@ export interface SafeUser {
   address: string | null;
 }
 
-// Struktur token response
 export interface AuthTokens {
   access_token: string;
   refresh_token: string;
   user: SafeUser;
 }
+
+/** Max number of verification email resends allowed per hour */
+const MAX_VERIFICATION_SENDS_PER_HOUR = 3;
+
+/** Duration (ms) for rate-limit window — 1 hour */
+const VERIFICATION_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
+
+/** Verification token validity — 24 hours (ms) */
+const VERIFICATION_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AuthService {
@@ -43,9 +59,10 @@ export class AuthService {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly mailService: MailService,
+    private readonly uploadService: UploadService,
   ) {}
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  // ─── Private Helpers ───────────────────────────────────────────────────────
 
   private generateTokens(payload: JwtPayload): {
     access_token: string;
@@ -70,7 +87,8 @@ export class AuthService {
     user_id: string;
     email: string;
     role: string;
-    provider: string;
+    login_type: string;
+    nik_lembaga?: string | null;
     created_at: Date;
     first_name?: string | null;
     last_name?: string | null;
@@ -81,7 +99,8 @@ export class AuthService {
       user_id: user.user_id,
       email: user.email,
       role: user.role,
-      provider: user.provider,
+      login_type: user.login_type,
+      nik_lembaga: user.nik_lembaga ?? null,
       created_at: user.created_at,
       first_name: user.first_name ?? null,
       last_name: user.last_name ?? null,
@@ -90,17 +109,95 @@ export class AuthService {
     };
   }
 
-  // ─── Email & Password Auth ─────────────────────────────────────────────────
+  private normalizeNikLembaga(nikLembaga: string): string {
+    return nikLembaga.trim();
+  }
+
+  private parseDateOrThrow(value: string): Date {
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) {
+      throw new BadRequestException('Format tanggal tidak valid');
+    }
+    return parsed;
+  }
 
   /**
-   * Dipanggil oleh LocalStrategy.
-   * Mengembalikan user jika valid, null jika tidak.
+   * Generate a random hex token for email verification.
    */
-  async validateUser(
+  private generateVerificationToken(): string {
+    return crypto.randomBytes(32).toString('hex');
+  }
+
+  /**
+   * Generate a verification token, save it to user, and send verification email.
+   */
+  private async sendVerificationAndSaveToken(
+    userId: string,
+    email: string,
+  ): Promise<void> {
+    const token = this.generateVerificationToken();
+    const expires = new Date(Date.now() + VERIFICATION_TOKEN_EXPIRY_MS);
+
+    await this.prisma.users.update({
+      where: { user_id: userId },
+      data: {
+        email_verification_token: token,
+        email_verification_expires: expires,
+        last_verification_sent_at: new Date(),
+        verification_send_count: { increment: 1 },
+      },
+    });
+
+    await this.mailService.sendVerificationEmail(email, token);
+  }
+
+  // ─── Validate ──────────────────────────────────────────────────────────────
+
+  async validateUserByNik(
+    nikLembaga: string,
+    password: string,
+  ): Promise<SafeUser | null> {
+    const normalizedNik = this.normalizeNikLembaga(nikLembaga);
+    const user = await this.prisma.users.findFirst({
+      where: {
+        nik_lembaga: normalizedNik,
+        login_type: 'NIK_LEMBAGA',
+      },
+    });
+
+    if (!user || !user.password_hash) {
+      return null;
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password_hash);
+    if (!isMatch) {
+      return null;
+    }
+
+    // Block login jika email belum diverifikasi
+    if (!user.is_email_verified) {
+      throw new ForbiddenException(
+        'Email belum diverifikasi. Silakan cek email Anda dan klik link verifikasi untuk mengaktifkan akun.',
+      );
+    }
+
+    return this.toSafeUser(user);
+  }
+
+  async validateAdminByEmail(
     email: string,
     password: string,
   ): Promise<SafeUser | null> {
-    const user = await this.prisma.users.findUnique({ where: { email } });
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await this.prisma.users.findFirst({
+      where: {
+        email: normalizedEmail,
+        login_type: 'EMAIL',
+        role: {
+          in: ['ADMIN', 'SUPER_ADMIN'],
+        },
+      },
+    });
 
     if (!user || !user.password_hash) {
       return null;
@@ -114,55 +211,128 @@ export class AuthService {
     return this.toSafeUser(user);
   }
 
-  /**
-   * Register user baru dengan email & password.
-   * Role default: USER, Provider: LOCAL.
-   */
-  async register(dto: RegisterDto): Promise<AuthTokens> {
-    const existing = await this.prisma.users.findUnique({
-      where: { email: dto.email },
-    });
+  // ─── Register ──────────────────────────────────────────────────────────────
 
-    if (existing) {
-      throw new ConflictException('Email sudah terdaftar');
-    }
-
+  async register(
+    dto: RegisterDto,
+    files: RegisterFiles,
+  ): Promise<{ message: string }> {
     if (dto.password !== dto.confirm_password) {
       throw new BadRequestException(
         'Password dan konfirmasi password tidak cocok',
       );
     }
 
-    const password_hash = await bcrypt.hash(dto.password, this.SALT_ROUNDS);
+    const sertifikatFile = files.sertifikat_file?.[0];
+    const kepalaKtpFile = files.kepala_file_ktp?.[0];
 
-    const user = await this.prisma.users.create({
-      data: {
-        email: dto.email,
-        password_hash,
-        role: 'USER',
-        provider: 'LOCAL',
-        first_name: dto.first_name,
-        last_name: dto.last_name,
-        no_telp: dto.no_telp,
-        address: dto.address,
-      },
+    if (!sertifikatFile) {
+      throw new BadRequestException('File sertifikat lembaga wajib diunggah');
+    }
+    if (!kepalaKtpFile) {
+      throw new BadRequestException('File KTP kepala lembaga wajib diunggah');
+    }
+
+    const nikLembaga = dto.nik_lembaga.trim();
+    const nikKtp = dto.kepala_nik_ktp.trim();
+    const email = dto.email.trim().toLowerCase();
+
+    const [
+      existingUserByEmail,
+      existingUserByNik,
+      existingLembaga,
+      existingKtp,
+    ] = await Promise.all([
+      this.prisma.users.findUnique({ where: { email } }),
+      this.prisma.users.findFirst({ where: { nik_lembaga: nikLembaga } }),
+      this.prisma.lembaga_budaya.findFirst({
+        where: { nik_lembaga: nikLembaga },
+      }),
+      this.prisma.kepala_lembaga.findFirst({ where: { nik_ktp: nikKtp } }),
+    ]);
+
+    if (existingUserByEmail) {
+      throw new ConflictException('Email sudah terdaftar');
+    }
+    if (existingUserByNik || existingLembaga) {
+      throw new ConflictException('NIK lembaga sudah terdaftar');
+    }
+    if (existingKtp) {
+      throw new ConflictException('NIK KTP kepala lembaga sudah terdaftar');
+    }
+
+    const masaBerlakuSampai = dto.masa_berlaku_sampai
+      ? this.parseDateOrThrow(dto.masa_berlaku_sampai)
+      : null;
+
+    const password_hash = await bcrypt.hash(dto.password, this.SALT_ROUNDS);
+    const sertifikatPath =
+      this.uploadService.buildFilePathFromMulter(sertifikatFile);
+    const kepalaKtpPath =
+      this.uploadService.buildFilePathFromMulter(kepalaKtpFile);
+
+    const user = await this.prisma.$transaction(async (tx) => {
+      const createdUser = await tx.users.create({
+        data: {
+          email,
+          password_hash,
+          role: 'LEMBAGA',
+          login_type: 'NIK_LEMBAGA',
+          nik_lembaga: nikLembaga,
+          no_telp: dto.no_hp.trim(),
+          address: dto.alamat.trim(),
+          is_email_verified: false,
+        },
+      });
+
+      const createdLembaga = await tx.lembaga_budaya.create({
+        data: {
+          user_id: createdUser.user_id,
+          nik_lembaga: dto.nik_lembaga,
+          nama_lembaga: dto.nama_lembaga,
+          jenis_kesenian: dto.jenis_kesenian,
+          alamat: dto.alamat,
+          provinsi: dto.provinsi,
+          kabupaten_kota: dto.kabupaten_kota,
+          kecamatan: dto.kecamatan,
+          kelurahan_desa: dto.kelurahan_desa,
+          kode_pos: dto.kode_pos,
+          no_hp: dto.no_hp,
+          email: dto.email,
+          nomor_rekening: dto.nomor_rekening?.trim(),
+          nama_bank: dto.nama_bank?.trim(),
+          nama_pemegang_rekening: dto.nama_pemegang_rekening?.trim(),
+          masa_berlaku_sampai: masaBerlakuSampai ?? undefined,
+          sertifikat_file: sertifikatPath,
+          status_verifikasi: 'PENDING',
+        },
+      });
+
+      await tx.kepala_lembaga.create({
+        data: {
+          lembaga_id: createdLembaga.lembaga_id,
+          nik_ktp: nikKtp,
+          nama_depan: dto.kepala_nama_depan.trim(),
+          nama_belakang: dto.kepala_nama_belakang.trim(),
+          file_ktp: kepalaKtpPath,
+          status_verifikasi: 'PENDING',
+        },
+      });
+
+      return createdUser;
     });
 
-    const payload: JwtPayload = {
-      sub: user.user_id,
-      email: user.email,
-      role: user.role,
+    // Send verification email (outside transaction to avoid rollback on email failure)
+    await this.sendVerificationAndSaveToken(user.user_id, user.email);
+
+    return {
+      message:
+        'Registrasi berhasil. Silakan cek email terdaftar untuk memulai aktivasi akun.',
     };
-
-    const tokens = this.generateTokens(payload);
-
-    return { ...tokens, user: this.toSafeUser(user) };
   }
 
-  /**
-   * Login user. Dipanggil setelah LocalStrategy.validate() berhasil.
-   * req.user sudah berisi data user dari validateUser().
-   */
+  // ─── Login ─────────────────────────────────────────────────────────────────
+
   login(user: SafeUser): AuthTokens {
     const payload: JwtPayload = {
       sub: user.user_id,
@@ -171,52 +341,235 @@ export class AuthService {
     };
 
     const tokens = this.generateTokens(payload);
-
     return { ...tokens, user };
   }
 
-  // ─── Google OAuth ──────────────────────────────────────────────────────────
+  async loginWithNik(
+    nikLembaga: string,
+    password: string,
+  ): Promise<AuthTokens> {
+    const user = await this.validateUserByNik(nikLembaga, password);
+    if (!user) {
+      throw new UnauthorizedException('NIK lembaga atau password salah');
+    }
 
-  /**
-   * Dipanggil oleh GoogleStrategy.validate().
-   * Jika email belum terdaftar → auto register sebagai USER.
-   * Jika email sudah ada → login.
-   */
-  async findOrCreateGoogleUser(googleUser: {
-    email: string;
-    name?: string;
+    return this.login(user);
+  }
+
+  async loginByCredential(payload: {
+    nik_lembaga?: string;
+    email?: string;
+    password: string;
   }): Promise<AuthTokens> {
-    let user = await this.prisma.users.findUnique({
-      where: { email: googleUser.email },
+    const nik = payload.nik_lembaga?.trim();
+    const email = payload.email?.trim();
+
+    if (!nik && !email) {
+      throw new BadRequestException('Kirim nik_lembaga atau email untuk login');
+    }
+
+    if (nik) {
+      return this.loginWithNik(nik, payload.password);
+    }
+
+    const user = await this.validateAdminByEmail(email ?? '', payload.password);
+    if (!user) {
+      throw new UnauthorizedException(
+        'Email admin/superadmin atau password salah',
+      );
+    }
+
+    return this.login(user);
+  }
+
+  // ─── Email Verification ────────────────────────────────────────────────────
+
+  async verifyEmail(token: string): Promise<{ message: string }> {
+    const user = await this.prisma.users.findFirst({
+      where: { email_verification_token: token },
     });
 
     if (!user) {
-      user = await this.prisma.users.create({
-        data: {
-          email: googleUser.email,
-          password_hash: null,
-          role: 'USER',
-          provider: 'GOOGLE',
-        },
-      });
+      throw new BadRequestException(
+        'Token verifikasi tidak valid atau sudah digunakan.',
+      );
     }
 
-    const payload: JwtPayload = {
+    if (user.is_email_verified) {
+      return { message: 'Email sudah diverifikasi sebelumnya.' };
+    }
+
+    if (
+      user.email_verification_expires &&
+      user.email_verification_expires < new Date()
+    ) {
+      throw new BadRequestException(
+        'Token verifikasi sudah expired. Silakan kirim ulang email verifikasi.',
+      );
+    }
+
+    await this.prisma.users.update({
+      where: { user_id: user.user_id },
+      data: {
+        is_email_verified: true,
+        email_verification_token: null,
+        email_verification_expires: null,
+        verification_send_count: 0,
+      },
+    });
+
+    return { message: 'Email berhasil diverifikasi. Silakan login.' };
+  }
+
+  async resendVerificationEmail(
+    email: string,
+  ): Promise<{ message: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await this.prisma.users.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    // Always return generic message for security (don't reveal if email exists)
+    if (!user) {
+      return {
+        message:
+          'Jika email terdaftar, email verifikasi akan dikirim ulang.',
+      };
+    }
+
+    if (user.is_email_verified) {
+      throw new BadRequestException('Email sudah diverifikasi.');
+    }
+
+    // Rate limiting: check if within the window
+    const now = new Date();
+    const lastSent = user.last_verification_sent_at;
+    const sendCount = user.verification_send_count;
+
+    if (lastSent) {
+      const timeSinceLastSent = now.getTime() - lastSent.getTime();
+
+      // If still within the rate limit window, check count
+      if (timeSinceLastSent < VERIFICATION_RATE_LIMIT_WINDOW_MS) {
+        if (sendCount >= MAX_VERIFICATION_SENDS_PER_HOUR) {
+          throw new BadRequestException(
+            `Batas pengiriman email verifikasi tercapai (maksimal ${MAX_VERIFICATION_SENDS_PER_HOUR}x per jam). Silakan coba lagi nanti.`,
+          );
+        }
+      } else {
+        // Window has expired, reset counter
+        await this.prisma.users.update({
+          where: { user_id: user.user_id },
+          data: { verification_send_count: 0 },
+        });
+      }
+    }
+
+    await this.sendVerificationAndSaveToken(user.user_id, user.email);
+
+    return {
+      message:
+        'Jika email terdaftar, email verifikasi akan dikirim ulang.',
+    };
+  }
+
+  // ─── Password Recovery ─────────────────────────────────────────────────────
+
+  async forgotPasswordByEmail(email: string): Promise<{ message: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await this.prisma.users.findUnique({
+      where: { email: normalizedEmail },
+    });
+
+    // Always return generic message for security
+    if (!user) {
+      return {
+        message:
+          'Jika email terdaftar, link reset password akan dikirim.',
+      };
+    }
+
+    const resetPayload = {
       sub: user.user_id,
       email: user.email,
-      role: user.role,
+      type: 'password_reset',
     };
 
-    const tokens = this.generateTokens(payload);
+    const reset_token = this.jwtService.sign(resetPayload, {
+      secret: this.configService.getOrThrow<string>('JWT_SECRET'),
+      expiresIn: '30m',
+    });
 
-    return { ...tokens, user: this.toSafeUser(user) };
+    await this.mailService.sendResetPasswordEmail(user.email, reset_token);
+
+    return {
+      message:
+        'Jika email terdaftar, link reset password akan dikirim.',
+    };
+  }
+
+  async resetPassword(
+    token: string,
+    newPassword: string,
+    confirmPassword: string,
+  ): Promise<{ message: string }> {
+    // Validate confirm password match
+    if (newPassword !== confirmPassword) {
+      throw new BadRequestException(
+        'Password baru dan konfirmasi password tidak cocok.',
+      );
+    }
+
+    let payload: { sub: string; type: string };
+
+    try {
+      payload = this.jwtService.verify<{ sub: string; type: string }>(token, {
+        secret: this.configService.getOrThrow<string>('JWT_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException(
+        'Token reset tidak valid atau sudah expired',
+      );
+    }
+
+    if (payload.type !== 'password_reset') {
+      throw new UnauthorizedException('Token tidak valid');
+    }
+
+    const user = await this.prisma.users.findUnique({
+      where: { user_id: payload.sub },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('User tidak ditemukan');
+    }
+
+    // Validate new password is different from old password
+    if (user.password_hash) {
+      const isSamePassword = await bcrypt.compare(
+        newPassword,
+        user.password_hash,
+      );
+      if (isSamePassword) {
+        throw new BadRequestException(
+          'Password baru harus berbeda dari password sebelumnya.',
+        );
+      }
+    }
+
+    const password_hash = await bcrypt.hash(newPassword, this.SALT_ROUNDS);
+
+    await this.prisma.users.update({
+      where: { user_id: payload.sub },
+      data: { password_hash },
+    });
+
+    return { message: 'Password berhasil direset.' };
   }
 
   // ─── Refresh Token ─────────────────────────────────────────────────────────
 
-  /**
-   * Memvalidasi refresh token dan mengeluarkan access token baru.
-   */
   async refreshTokens(refreshToken: string): Promise<{ access_token: string }> {
     let payload: JwtPayload;
 
@@ -253,80 +606,7 @@ export class AuthService {
     return { access_token };
   }
 
-  // ─── Reset Password (MVP) ──────────────────────────────────────────────────
-
-  /**
-   * Forgot password.
-   * Membuat reset token dan mengirimkannya via email (Resend).
-   */
-  async forgotPassword(email: string): Promise<{ message: string }> {
-    const user = await this.prisma.users.findUnique({ where: { email } });
-
-    if (!user) {
-      // Hindari email enumeration: selalu kembalikan response sukses
-      return {
-        message:
-          'Jika email terdaftar, link reset password akan dikirim ke email kamu.',
-      };
-    }
-
-    if (user.provider === 'GOOGLE') {
-      throw new BadRequestException(
-        'Akun Google tidak menggunakan password. Login dengan Google.',
-      );
-    }
-
-    const resetPayload = {
-      sub: user.user_id,
-      email: user.email,
-      type: 'password_reset',
-    };
-
-    const reset_token = this.jwtService.sign(resetPayload, {
-      secret: this.configService.getOrThrow<string>('JWT_SECRET'),
-      expiresIn: '30m',
-    });
-
-    await this.mailService.sendResetPasswordEmail(user.email, reset_token);
-
-    return {
-      message:
-        'Jika email terdaftar, link reset password akan dikirim ke email kamu.',
-    };
-  }
-
-  /**
-   * Reset password menggunakan token dari forgotPassword.
-   */
-  async resetPassword(
-    token: string,
-    newPassword: string,
-  ): Promise<{ message: string }> {
-    let payload: { sub: string; type: string };
-
-    try {
-      payload = this.jwtService.verify<{ sub: string; type: string }>(token, {
-        secret: this.configService.getOrThrow<string>('JWT_SECRET'),
-      });
-    } catch {
-      throw new UnauthorizedException(
-        'Token reset tidak valid atau sudah expired',
-      );
-    }
-
-    if (payload.type !== 'password_reset') {
-      throw new UnauthorizedException('Token tidak valid');
-    }
-
-    const password_hash = await bcrypt.hash(newPassword, this.SALT_ROUNDS);
-
-    await this.prisma.users.update({
-      where: { user_id: payload.sub },
-      data: { password_hash },
-    });
-
-    return { message: 'Password berhasil direset' };
-  }
+  // ─── Profile ───────────────────────────────────────────────────────────────
 
   async updateProfile(
     userId: string,

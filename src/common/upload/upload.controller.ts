@@ -73,7 +73,9 @@ export class UploadController {
       throw new NotFoundException('File tidak ditemukan');
     }
 
-    const frontendOrigins = (process.env.FRONTEND_URL ?? 'http://localhost:3000')
+    const frontendOrigins = (
+      process.env.FRONTEND_URL ?? 'http://localhost:3000'
+    )
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean);

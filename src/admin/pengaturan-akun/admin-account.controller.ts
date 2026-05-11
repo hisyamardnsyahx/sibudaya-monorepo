@@ -6,14 +6,20 @@ import {
   Param,
   Patch,
   Post,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConsumes,
   ApiOperation,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { createDiskStorage } from '../../common/upload/multer-storage.util';
+import { imageFilter, MAX_FILE_SIZE } from '../../common/upload/file-filter.util';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Role, Roles } from '../../auth/decorators/roles.decorator';
@@ -32,7 +38,6 @@ const adminAccountExample = {
   no_telp: '081234567890',
   address: 'Jl. Cendana No. 5, Bandung',
   role: 'ADMIN',
-  provider: 'LOCAL',
   created_at: '2026-04-16T08:30:00.000Z',
 };
 
@@ -81,7 +86,6 @@ export class AdminAccountController {
         example: {
           statistik: {
             total_admin: 10,
-            local_admin: 7,
           },
           admin_terbaru: [adminAccountExample],
         },
@@ -242,5 +246,26 @@ export class AdminAccountController {
   })
   deleteAdmin(@Param('user_id') userId: string) {
     return this.service.deleteAdmin(userId);
+  }
+
+  @Patch('admins/:user_id/avatar')
+  @ApiOperation({ summary: '[SUPER_ADMIN] Upload/Update foto profil (avatar) admin' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    // We need to import FileInterceptor and createDiskStorage.
+    // I'll add them to the imports at the top. Wait, replace_file_content only replaces lines.
+    // Let me just import them directly here if possible? No, decorators require imports.
+    // I will use a separate replacement for the imports.
+    FileInterceptor('avatar', {
+      storage: createDiskStorage('uploads/avatars'),
+      fileFilter: imageFilter,
+      limits: { fileSize: MAX_FILE_SIZE },
+    }),
+  )
+  updateAvatar(
+    @Param('user_id') userId: string,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.service.updateAvatar(userId, file);
   }
 }

@@ -6,12 +6,15 @@ import * as fs from 'fs';
 export type UploadFolder =
   | 'uploads/proposal'
   | 'uploads/sertifikat'
+  | 'uploads/ktp'
   | 'uploads/surat'
   | 'uploads/laporan'
   | 'uploads/pencairan'
   | 'uploads/pengiriman'
   | 'uploads/penolakan'
-  | 'uploads/template';
+  | 'uploads/template'
+  | 'uploads/avatars'
+  | 'uploads';
 
 export function createDiskStorage(folder: UploadFolder) {
   return diskStorage({

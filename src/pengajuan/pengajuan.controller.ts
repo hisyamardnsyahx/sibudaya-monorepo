@@ -40,7 +40,7 @@ import {
 @ApiTags('Pengajuan')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles(Role.USER)
+@Roles(Role.LEMBAGA, Role.USER)
 @Controller('pengajuan')
 export class PengajuanController {
   constructor(private readonly pengajuanService: PengajuanService) {}

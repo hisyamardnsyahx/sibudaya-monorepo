@@ -1,46 +1,117 @@
 import {
   IsEmail,
   IsNotEmpty,
+  IsOptional,
   IsString,
-  MinLength,
   MaxLength,
+  MinLength,
 } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterDto {
-  @ApiProperty({ example: 'Budi', description: 'Nama depan' })
+  @ApiProperty({ example: 'Sanggar Tribhuwana' })
   @IsString()
-  @IsNotEmpty({ message: 'Nama depan wajib diisi' })
-  @MaxLength(100)
-  first_name: string;
+  @IsNotEmpty({ message: 'Nama lembaga wajib diisi' })
+  @MaxLength(255)
+  nama_lembaga: string;
 
-  @ApiProperty({ example: 'Santoso', description: 'Nama belakang' })
+  @ApiProperty({ example: 'Sanggar Tari' })
   @IsString()
-  @IsNotEmpty({ message: 'Nama belakang wajib diisi' })
-  @MaxLength(100)
-  last_name: string;
+  @IsNotEmpty({ message: 'Jenis kesenian wajib diisi' })
+  @MaxLength(50)
+  jenis_kesenian: string;
 
-  @ApiProperty({
-    example: 'Jl. Merdeka No. 1, Yogyakarta',
-    description: 'Alamat lengkap',
-  })
+  @ApiProperty({ example: 'Jl. Malioboro No. 1' })
   @IsString()
   @IsNotEmpty({ message: 'Alamat wajib diisi' })
-  address: string;
+  alamat: string;
 
-  @ApiProperty({
-    example: 'user@example.com',
-    description: 'Email unik pengguna',
-  })
+  @ApiProperty({ example: 'DAERAH ISTIMEWA YOGYAKARTA' })
+  @IsString()
+  @IsNotEmpty({ message: 'Provinsi wajib diisi' })
+  provinsi: string;
+
+  @ApiProperty({ example: 'KOTA YOGYAKARTA' })
+  @IsString()
+  @IsNotEmpty({ message: 'Kabupaten/Kota wajib diisi' })
+  kabupaten_kota: string;
+
+  @ApiProperty({ example: 'GEDONGTENGEN' })
+  @IsString()
+  @IsNotEmpty({ message: 'Kecamatan wajib diisi' })
+  kecamatan: string;
+
+  @ApiProperty({ example: 'SOSROMENDURAN' })
+  @IsString()
+  @IsNotEmpty({ message: 'Kelurahan/Desa wajib diisi' })
+  kelurahan_desa: string;
+
+  @ApiProperty({ example: '55271' })
+  @IsString()
+  @IsNotEmpty({ message: 'Kode pos wajib diisi' })
+  @MaxLength(10)
+  kode_pos: string;
+
+  @ApiProperty({ example: '08123456789' })
+  @IsString()
+  @IsNotEmpty({ message: 'No HP wajib diisi' })
+  @MaxLength(20)
+  no_hp: string;
+
+  @ApiProperty({ example: 'lembaga@example.com' })
   @IsEmail({}, { message: 'Format email tidak valid' })
   @IsNotEmpty({ message: 'Email wajib diisi' })
   email: string;
 
-  @ApiProperty({ example: '081234567890', description: 'Nomor telepon' })
+  @ApiProperty({ example: 'LB-2026-0001' })
   @IsString()
-  @IsNotEmpty({ message: 'Nomor HP wajib diisi' })
-  @MaxLength(20)
-  no_telp: string;
+  @IsNotEmpty({ message: 'NIK lembaga wajib diisi' })
+  @MaxLength(100)
+  nik_lembaga: string;
+
+  @ApiPropertyOptional({
+    example: '2027-12-31',
+    description: 'Format YYYY-MM-DD',
+  })
+  @IsString()
+  @IsOptional()
+  masa_berlaku_sampai?: string;
+
+  @ApiPropertyOptional({ example: '1234567890' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  nomor_rekening?: string;
+
+  @ApiPropertyOptional({ example: 'Bank BPD DIY' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  nama_bank?: string;
+
+  @ApiPropertyOptional({ example: 'Sanggar Tribhuwana' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(255)
+  nama_pemegang_rekening?: string;
+
+  @ApiProperty({ example: '3401010101010001' })
+  @IsString()
+  @IsNotEmpty({ message: 'NIK KTP kepala lembaga wajib diisi' })
+  @MaxLength(16)
+  kepala_nik_ktp: string;
+
+  @ApiProperty({ example: 'Budi' })
+  @IsString()
+  @IsNotEmpty({ message: 'Nama depan kepala lembaga wajib diisi' })
+  @MaxLength(100)
+  kepala_nama_depan: string;
+
+  @ApiProperty({ example: 'Santoso' })
+  @IsString()
+  @IsNotEmpty({ message: 'Nama belakang kepala lembaga wajib diisi' })
+  @MaxLength(100)
+  kepala_nama_belakang: string;
 
   @ApiProperty({
     example: 'Password123!',

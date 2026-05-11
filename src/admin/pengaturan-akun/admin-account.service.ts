@@ -29,7 +29,8 @@ export class AdminAccountService {
     no_telp: true,
     address: true,
     role: true,
-    provider: true,
+    is_email_verified: true,
+    avatar_file: true,
     created_at: true,
   } as const;
 
@@ -42,9 +43,8 @@ export class AdminAccountService {
   }
 
   async getAdminsSummary() {
-    const [total_admin, local_admin, latest_admins] = await Promise.all([
+    const [total_admin, latest_admins] = await Promise.all([
       this.prisma.users.count({ where: { role: 'ADMIN' } }),
-      this.prisma.users.count({ where: { role: 'ADMIN', provider: 'LOCAL' } }),
       this.prisma.users.findMany({
         where: { role: 'ADMIN' },
         select: this.adminSelect,
@@ -56,7 +56,6 @@ export class AdminAccountService {
     return {
       statistik: {
         total_admin,
-        local_admin,
       },
       admin_terbaru: latest_admins.map((admin) => this.toAdminResponse(admin)),
     };
@@ -91,7 +90,7 @@ export class AdminAccountService {
         address: dto.address?.trim(),
         password_hash,
         role: 'ADMIN',
-        provider: 'LOCAL',
+        is_email_verified: true, // Akun admin buatan superadmin langsung aktif
       },
       select: this.adminSelect,
     });
@@ -178,7 +177,7 @@ export class AdminAccountService {
 
     await this.prisma.users.update({
       where: { user_id: userId },
-      data: { password_hash, provider: 'LOCAL' },
+      data: { password_hash },
     });
 
     return { message: 'Password admin berhasil direset' };
@@ -197,6 +196,26 @@ export class AdminAccountService {
     return user;
   }
 
+  async updateAvatar(userId: string, file: Express.Multer.File) {
+    if (!file) {
+      throw new BadRequestException('File avatar wajib diunggah');
+    }
+
+    const user = await this.findAdminOrThrow(userId);
+
+    // Assuming we have an UploadService injected or we just construct the path like before. 
+    // Wait, AdminAccountService doesn't have UploadService injected! I'll just use the file path since it's already uploaded by Multer and stored in the file object.
+    // In NestJS, file.path contains the uploaded file path. However, in this project, we usually use `UploadService.buildFilePathFromMulter`. Let me check if UploadService is imported. It's not. I'll just use the standard way or import UploadService.
+    const avatarPath = file.path.replace(/\\/g, '/');
+
+    await this.prisma.users.update({
+      where: { user_id: user.user_id },
+      data: { avatar_file: avatarPath },
+    });
+
+    return { message: 'Avatar berhasil diperbarui', avatar_file: avatarPath };
+  }
+
   private toAdminResponse(user: {
     user_id: string;
     first_name: string | null;
@@ -205,7 +224,8 @@ export class AdminAccountService {
     no_telp: string | null;
     address: string | null;
     role: string;
-    provider: string;
+    is_email_verified?: boolean;
+    avatar_file?: string | null;
     created_at: Date;
   }) {
     return {
@@ -217,7 +237,7 @@ export class AdminAccountService {
       no_telp: user.no_telp,
       address: user.address,
       role: user.role,
-      provider: user.provider,
+      avatar_file: user.avatar_file,
       created_at: user.created_at,
     };
   }
