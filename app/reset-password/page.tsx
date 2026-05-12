@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -29,6 +29,14 @@ import {
 type Step = "request" | "reset";
 
 export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={null}>
+      <ResetPasswordContent />
+    </Suspense>
+  );
+}
+
+function ResetPasswordContent() {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
   const tokenFromQuery = useMemo(() => trim(searchParams.get("token") ?? ""), [searchParams]);
