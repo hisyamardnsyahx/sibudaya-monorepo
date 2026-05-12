@@ -302,11 +302,9 @@ export default function RiwayatFasilitasiPage() {
         <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex h-12 w-full items-center justify-between rounded-lg border border-[rgba(38,43,67,0.12)] bg-white px-4">
             <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="scheme-light h-full w-full bg-transparent text-[15px] text-[rgba(38,43,67,0.9)] outline-none" />
-            <CalendarIcon />
           </label>
           <label className="flex h-12 w-full items-center justify-between rounded-lg border border-[rgba(38,43,67,0.12)] bg-white px-4">
             <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="scheme-light h-full w-full bg-transparent text-[15px] text-[rgba(38,43,67,0.9)] outline-none" />
-            <CalendarIcon />
           </label>
         </div>
 
