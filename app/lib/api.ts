@@ -34,16 +34,16 @@ import type {
   CreateAdminAccountDto,
   UpdateAdminAccountDto,
   ResetAdminPasswordDto,
+  AdminLembaga,
+  UpdateAdminLembagaInformasiDto,
+  ResetLembagaPasswordDto,
+  RegionItem,
 } from "./types";
+import { getApiBaseCandidates } from "./api-config";
 
 // ─── Base URL ────────────────────────────────────────────────────────────────
 
-const DEFAULT_API_BASES = ["http://localhost:3001/api/v1", "http://localhost:3000/api/v1"] as const;
-const API_BASE_CANDIDATES = [
-  ...(process.env.NEXT_PUBLIC_API_URL ? [process.env.NEXT_PUBLIC_API_URL.trim()] : []),
-  ...DEFAULT_API_BASES,
-].filter((value, index, array) => Boolean(value) && array.indexOf(value) === index);
-const API_BASE = API_BASE_CANDIDATES[0];
+const API_BASE_CANDIDATES = getApiBaseCandidates();
 const AUTH_USE_API = process.env.NEXT_PUBLIC_AUTH_USE_API ?? "true";
 const LOCAL_AUTH_USER_KEY = "local_auth_user";
 
@@ -94,10 +94,8 @@ export function getRefreshToken(): string | null {
 }
 
 export function setTokens(access: string, refresh: string) {
-  // Prefer HttpOnly cookies managed by backend. Keep localStorage empty.
-  void access;
-  void refresh;
-  clearTokens();
+  localStorage.setItem("access_token", access);
+  localStorage.setItem("refresh_token", refresh);
 }
 
 export function clearTokens() {
@@ -193,7 +191,7 @@ async function apiFetch<T>(
         }));
         throw createApiError("Permintaan gagal.", err as ApiErrorPayload);
       }
-      return retryRes.json() as Promise<T>;
+      return parseApiResponse<T>(retryRes);
     } else {
       // Refresh gagal → clear tokens
       clearTokens();
@@ -212,7 +210,21 @@ async function apiFetch<T>(
     throw createApiError("Permintaan gagal.", err as ApiErrorPayload);
   }
 
-  return res.json() as Promise<T>;
+  return parseApiResponse<T>(res);
+}
+
+async function parseApiResponse<T>(res: Response): Promise<T> {
+  if (res.status === 204) {
+    return undefined as T;
+  }
+
+  const contentType = res.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    return res.json() as Promise<T>;
+  }
+
+  const text = await res.text();
+  return text as T;
 }
 
 async function tryRefreshToken(): Promise<boolean> {
@@ -281,7 +293,7 @@ async function apiMultipartFetch<T>(
         }));
         throw createApiError("Permintaan gagal.", err as ApiErrorPayload);
       }
-      return retryRes.json() as Promise<T>;
+      return parseApiResponse<T>(retryRes);
     } else {
       clearTokens();
       throw createApiError("Sesi telah berakhir. Silakan login kembali.", {
@@ -299,7 +311,7 @@ async function apiMultipartFetch<T>(
     throw createApiError("Permintaan gagal.", err as ApiErrorPayload);
   }
 
-  return res.json() as Promise<T>;
+  return parseApiResponse<T>(res);
 }
 
 // ─── Auth API ────────────────────────────────────────────────────────────────
@@ -315,12 +327,12 @@ export const authApi = {
   },
 
   /** Register user baru */
-  register(dto: RegisterDto): Promise<AuthTokens> {
-    return apiFetch<AuthTokens>("/auth/register", {
-      method: "POST",
-      body: JSON.stringify(dto),
-      skipAuthRefresh: true,
+  register(dto: RegisterDto): Promise<{ message: string }> {
+    const formData = new FormData();
+    Object.entries(dto).forEach(([key, value]) => {
+      formData.append(key, value instanceof File ? value : String(value));
     });
+    return apiMultipartFetch<{ message: string }>("/auth/register", formData);
   },
 
   /** Ambil URL redirect Google OAuth */
@@ -406,15 +418,26 @@ export const lembagaApi = {
 
   /** Ambil lembaga milik user yang login */
   getMe(): Promise<Lembaga> {
-    return apiFetch<Lembaga>("/lembaga/me");
+    return apiFetch<Lembaga>("/lembaga/profile");
   },
 
   /** Update lembaga milik user */
   updateMe(dto: UpdateLembagaDto): Promise<Lembaga> {
-    return apiFetch<Lembaga>("/lembaga/me", {
+    return apiFetch<Lembaga>("/lembaga/profile", {
       method: "PATCH",
       body: JSON.stringify(dto),
     });
+  },
+
+  updateKepalaLembaga(
+    dto: { nama_depan: string; nama_belakang: string },
+    fileKtp?: File,
+  ): Promise<Lembaga> {
+    const formData = new FormData();
+    formData.append("nama_depan", dto.nama_depan);
+    formData.append("nama_belakang", dto.nama_belakang);
+    if (fileKtp) formData.append("file_ktp", fileKtp);
+    return apiMultipartFetch<Lembaga>("/lembaga/kepala-lembaga", formData, "PATCH");
   },
 
   /** Upload sertifikat NIK */
@@ -518,7 +541,10 @@ export const adminPengajuanApi = {
       });
     }
     const qs = params.toString();
-    return apiFetch<Pengajuan[]>(`/admin/pengajuan${qs ? `?${qs}` : ""}`);
+    return apiFetch<Pengajuan[] | { data?: Pengajuan[] }>(`/admin/pengajuan${qs ? `?${qs}` : ""}`).then((response) => {
+      if (Array.isArray(response)) return response;
+      return Array.isArray(response.data) ? response.data : [];
+    });
   },
 
   /** Detail lengkap pengajuan */
@@ -686,7 +712,7 @@ export const adminFasilitasiApi = {
   },
 
   getKuotaByJenis(jenisFasilitasiId: number): Promise<PaketFasilitasi[]> {
-    return apiFetch<PaketFasilitasi[]>(`/admin/fasilitasi/${jenisFasilitasiId}/kuota`);
+    return apiFetch<PaketFasilitasi[]>(`/admin/fasilitasi/${jenisFasilitasiId}/paket`);
   },
 
   createKuota(
@@ -698,7 +724,7 @@ export const adminFasilitasiApi = {
       catatan?: string;
     },
   ): Promise<PaketFasilitasi> {
-    return apiFetch<PaketFasilitasi>(`/admin/fasilitasi/${jenisFasilitasiId}/kuota`, {
+    return apiFetch<PaketFasilitasi>(`/admin/fasilitasi/${jenisFasilitasiId}/paket`, {
       method: 'POST',
       body: JSON.stringify(dto),
     });
@@ -713,14 +739,14 @@ export const adminFasilitasiApi = {
       catatan?: string;
     },
   ): Promise<PaketFasilitasi> {
-    return apiFetch<PaketFasilitasi>(`/admin/fasilitasi/kuota/${paketId}`, {
+    return apiFetch<PaketFasilitasi>(`/admin/fasilitasi/paket/${paketId}`, {
       method: 'PATCH',
       body: JSON.stringify(dto),
     });
   },
 
   deleteKuota(paketId: string): Promise<unknown> {
-    return apiFetch(`/admin/fasilitasi/kuota/${paketId}`, {
+    return apiFetch(`/admin/fasilitasi/paket/${paketId}`, {
       method: 'DELETE',
     });
   },
@@ -823,10 +849,10 @@ export const adminAkunApi = {
     });
   },
 
-  resetPassword(userId: string, dto: ResetAdminPasswordDto): Promise<{ message: string }> {
+  resetPassword(userId: string, dto?: ResetAdminPasswordDto): Promise<{ message: string }> {
     return apiFetch<{ message: string }>(`/admin/pengaturan-akun/admins/${userId}/reset-password`, {
       method: 'PATCH',
-      body: JSON.stringify(dto),
+      ...(dto?.note ? { body: JSON.stringify(dto) } : {}),
     });
   },
 
@@ -834,5 +860,97 @@ export const adminAkunApi = {
     return apiFetch<{ message: string }>(`/admin/pengaturan-akun/admins/${userId}`, {
       method: 'DELETE',
     });
+  },
+};
+
+// ─── Admin Lembaga Budaya API ──────────────────────────────────────────────
+
+type AdminLembagaListResponse =
+  | AdminLembaga[]
+  | {
+      data?: AdminLembaga[];
+    };
+
+function normalizeAdminLembagaList(response: AdminLembagaListResponse): AdminLembaga[] {
+  if (Array.isArray(response)) return response;
+  return Array.isArray(response.data) ? response.data : [];
+}
+
+export const adminLembagaApi = {
+  getAll(): Promise<AdminLembaga[]> {
+    return apiFetch<AdminLembagaListResponse>("/admin/lembaga").then(normalizeAdminLembagaList);
+  },
+
+  getDetail(lembagaId: string): Promise<AdminLembaga> {
+    return apiFetch<AdminLembaga>(`/admin/lembaga/${lembagaId}`);
+  },
+
+  updateInformasi(
+    lembagaId: string,
+    dto: UpdateAdminLembagaInformasiDto,
+    files?: {
+      sertifikat_file?: File | null;
+      file_ktp?: File | null;
+    },
+  ): Promise<AdminLembaga> {
+    const formData = new FormData();
+
+    Object.entries(dto).forEach(([key, value]) => {
+      if (value !== undefined && value !== "") {
+        formData.append(key, String(value));
+      }
+    });
+
+    if (files?.sertifikat_file) {
+      formData.append("sertifikat_file", files.sertifikat_file);
+    }
+    if (files?.file_ktp) {
+      formData.append("file_ktp", files.file_ktp);
+    }
+
+    return apiMultipartFetch<AdminLembaga>(
+      `/admin/lembaga/${lembagaId}/informasi`,
+      formData,
+      "PATCH",
+    );
+  },
+
+  uploadAvatar(lembagaId: string, avatar: File): Promise<AdminLembaga> {
+    const formData = new FormData();
+    formData.append("avatar", avatar);
+    return apiMultipartFetch<AdminLembaga>(`/admin/lembaga/${lembagaId}/avatar`, formData, "PATCH");
+  },
+
+  resetPassword(lembagaId: string, dto: ResetLembagaPasswordDto): Promise<{ message?: string }> {
+    return apiFetch<{ message?: string }>(`/admin/lembaga/${lembagaId}/password`, {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+    });
+  },
+
+  delete(lembagaId: string): Promise<{ message?: string } | undefined> {
+    return apiFetch<{ message?: string } | undefined>(`/admin/lembaga/${lembagaId}`, {
+      method: "DELETE",
+    });
+  },
+};
+
+// ─── Data Wilayah API ───────────────────────────────────────────────────────
+
+export const wilayahApi = {
+  getProvinsi(): Promise<RegionItem[]> {
+    return apiFetch<RegionItem[]>("/regions/provinsi");
+  },
+
+  getKabupaten(provinsiId: string): Promise<RegionItem[]> {
+    return apiFetch<RegionItem[]>(`/regions/kabupaten?provinsi_id=${encodeURIComponent(provinsiId)}`);
+  },
+
+  getKecamatan(kabupatenId: string): Promise<RegionItem[]> {
+    return apiFetch<RegionItem[]>(`/regions/kecamatan?kabupaten_id=${encodeURIComponent(kabupatenId)}`);
+  },
+
+  getKelurahan(kecamatanId: string): Promise<RegionItem[]> {
+    return apiFetch<RegionItem[]>(`/regions/kelurahan?kecamatan_id=${encodeURIComponent(kecamatanId)}`);
   },
 };

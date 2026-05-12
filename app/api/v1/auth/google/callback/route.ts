@@ -1,26 +1,15 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-
-const DEFAULT_BACKEND_API_BASE = "http://localhost:3001/api/v1";
-const SECONDARY_BACKEND_API_BASE = "http://localhost:3000/api/v1";
+import { getApiBaseCandidates, getPrimaryApiBase } from "@/app/lib/api-config";
 
 function getBackendCallbackUrl(request: NextRequest): URL {
-  const configuredApiBase =
-    process.env.INTERNAL_API_URL ??
-    process.env.NEXT_PUBLIC_API_URL ??
-    DEFAULT_BACKEND_API_BASE;
-
-  const apiBaseCandidates = [
-    configuredApiBase,
-    DEFAULT_BACKEND_API_BASE,
-    SECONDARY_BACKEND_API_BASE,
-  ].filter((value, index, array) => Boolean(value) && array.indexOf(value) === index);
+  const apiBaseCandidates = getApiBaseCandidates({ includeInternal: true });
 
   const firstNonLoopBase =
     apiBaseCandidates.find((base) => {
       const target = new URL("/auth/google/callback", base);
       return !(target.origin === request.nextUrl.origin && target.pathname === request.nextUrl.pathname);
-    }) ?? DEFAULT_BACKEND_API_BASE;
+    }) ?? getPrimaryApiBase();
 
   const target = new URL("/auth/google/callback", firstNonLoopBase);
 

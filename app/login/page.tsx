@@ -40,12 +40,12 @@ export default function LoginPage() {
     resolver: zodResolver(loginSchema),
     mode: "onChange",
     defaultValues: {
-      email: "",
+      identifier: "",
       password: "",
     },
   });
 
-  const emailValue = watch("email");
+  const identifierValue = watch("identifier");
   const passwordValue = watch("password");
 
   useEffect(() => {
@@ -65,7 +65,11 @@ export default function LoginPage() {
     clearAuthError();
     setLoading(true);
     try {
-      await login({ email: trim(values.email), password: values.password });
+      const identifier = trim(values.identifier);
+      await login({
+        ...(identifier.includes("@") ? { email: identifier } : { nik_lembaga: identifier }),
+        password: values.password,
+      });
     } catch (err: unknown) {
       const apiErr = err as { message?: string | string[]; statusCode?: number };
       const toastType = apiErr.statusCode === 401 ? "warning" : "error";
@@ -105,19 +109,19 @@ export default function LoginPage() {
 
         <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
           <AuthInput
-            type="email"
-            placeholder="Email"
-            {...register("email")}
-            value={emailValue}
-            isError={Boolean(errors.email)}
+            type="text"
+            placeholder="Email atau NIK Lembaga"
+            {...register("identifier")}
+            value={identifierValue}
+            isError={Boolean(errors.identifier)}
             onChange={(e) => {
               clearAuthError();
-              register("email").onChange(e);
+              register("identifier").onChange(e);
             }}
-            autoComplete="email"
+            autoComplete="username"
             required
           />
-          <AuthFieldError message={errors.email?.message} />
+          <AuthFieldError message={errors.identifier?.message} />
 
           <AuthPasswordInput
             placeholder="Password"
