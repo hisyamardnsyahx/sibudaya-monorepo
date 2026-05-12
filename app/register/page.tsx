@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
 import { wilayahApi } from "@/app/lib/api";
 import type { RegionItem, RegisterDto } from "@/app/lib/types";
+import bankList from "@/list_banks.json";
 
 // Icons
 const CalendarIcon = ({ className }: { className?: string }) => (
@@ -68,6 +69,16 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
 
   const InputClass = "w-full h-[46px] border border-gray-200 rounded-[8px] px-4 text-[14px] text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#c23513] focus:ring-1 focus:ring-[#c23513] bg-white transition-shadow";
+  const bankOptions = useMemo(
+    () =>
+      bankList.data
+        .filter((bank) => bank.is_active)
+        .map((bank) => ({
+          id: bank.id,
+          label: bank.label,
+        })),
+    [],
+  );
 
   function updateField(name: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [name]: value }));
@@ -230,7 +241,13 @@ export default function RegisterPage() {
 
                   <input type="text" placeholder="Nomor Rekening" className={InputClass} value={form.nomor_rekening} onChange={(e) => updateField("nomor_rekening", e.target.value)} />
                   <input type="text" placeholder="Nama Pemegang Rekening" className={InputClass} value={form.nama_pemegang_rekening} onChange={(e) => updateField("nama_pemegang_rekening", e.target.value)} />
-                  <input type="text" placeholder="Nama Bank" className={InputClass} value={form.nama_bank} onChange={(e) => updateField("nama_bank", e.target.value)} />
+                  <div className="relative">
+                    <select className={`${InputClass} appearance-none ${form.nama_bank ? "text-gray-700" : "text-gray-400"}`} value={form.nama_bank} onChange={(e) => updateField("nama_bank", e.target.value)}>
+                      <option value="" disabled>Nama Bank</option>
+                      {bankOptions.map((bank) => <option key={bank.id} value={bank.label}>{bank.label}</option>)}
+                    </select>
+                    <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                  </div>
                   <input type="text" placeholder="Jenis Kesenian" className={InputClass} value={form.jenis_kesenian} onChange={(e) => updateField("jenis_kesenian", e.target.value)} />
 
                   <input type="text" placeholder="Alamat Lengkap Lembaga Budaya" className={InputClass} value={form.alamat} onChange={(e) => updateField("alamat", e.target.value)} />
