@@ -1,7 +1,9 @@
+import { getPrimaryApiBase } from "./api-config";
+
 export function buildProtectedFileUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
 
-  const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
+  const apiBase = getPrimaryApiBase();
   const normalized = path.replace(/^\//, "");
 
   if (!normalized.startsWith("uploads/")) {

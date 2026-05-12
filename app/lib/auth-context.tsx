@@ -81,10 +81,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Register
   const register = useCallback(
     async (dto: RegisterDto) => {
-      const data = await authApi.register(dto);
-      setTokens(data.access_token, data.refresh_token);
-      setUser(data.user);
-      router.push("/dashboard");
+      await authApi.register(dto);
+      router.push("/login");
     },
     [router],
   );

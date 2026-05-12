@@ -144,6 +144,7 @@ export default function ResetPasswordPage() {
       const data = await authApi.resetPassword({
         token: resetToken,
         newPassword: values.newPassword,
+        confirmPassword: values.confirmPassword,
       });
       setSuccess(data.message + " Silakan login dengan password baru.");
       showToast(data.message + " Silakan login dengan password baru.", "success");

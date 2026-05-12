@@ -3,8 +3,10 @@
 export interface SafeUser {
   user_id: string;
   email: string;
-  role: "USER" | "ADMIN" | "SUPER_ADMIN";
-  provider: "LOCAL" | "GOOGLE";
+  role: "USER" | "LEMBAGA" | "ADMIN" | "SUPER_ADMIN";
+  provider?: "LOCAL" | "GOOGLE";
+  login_type?: string;
+  nik_lembaga?: string | null;
   created_at: string;
   first_name?: string | null;
   last_name?: string | null;
@@ -19,18 +21,34 @@ export interface AuthTokens {
 }
 
 export interface LoginDto {
-  email: string;
+  email?: string;
+  nik_lembaga?: string;
   password: string;
 }
 
 export interface RegisterDto {
-  first_name: string;
-  last_name: string;
-  address: string;
+  nama_lembaga: string;
+  jenis_kesenian: string;
+  alamat: string;
+  no_hp: string;
   email: string;
-  no_telp: string;
+  nik_lembaga: string;
+  masa_berlaku_sampai: string;
+  nomor_rekening: string;
+  nama_bank: string;
+  nama_pemegang_rekening: string;
+  kepala_nik_ktp: string;
+  kepala_nama_depan: string;
+  kepala_nama_belakang: string;
   password: string;
   confirm_password: string;
+  provinsi: string;
+  kabupaten_kota: string;
+  kecamatan: string;
+  kelurahan_desa: string;
+  kode_pos: string;
+  sertifikat_file: File;
+  kepala_file_ktp: File;
 }
 
 export interface ForgotPasswordDto {
@@ -40,6 +58,7 @@ export interface ForgotPasswordDto {
 export interface ResetPasswordDto {
   token: string;
   newPassword: string;
+  confirmPassword: string;
 }
 
 export interface UpdateMyProfileDto {
@@ -118,8 +137,54 @@ export interface Lembaga {
   alamat: string;
   no_hp: string;
   email: string;
+  nik_lembaga?: string | null;
+  masa_berlaku_sampai?: string | null;
+  nomor_rekening?: string | null;
+  nama_bank?: string | null;
+  nama_pemegang_rekening?: string | null;
+  provinsi?: string | null;
+  kabupaten_kota?: string | null;
+  kecamatan?: string | null;
+  kelurahan_desa?: string | null;
+  kode_pos?: string | null;
   created_at: string;
   sertifikat_nik: SertifikatNik | null;
+}
+
+export interface AdminLembaga extends Lembaga {
+  avatar?: string | null;
+  avatar_url?: string | null;
+  file_ktp?: string | null;
+  kepala_file_ktp?: string | null;
+  kepala_nik_ktp?: string | null;
+  kepala_nama_depan?: string | null;
+  kepala_nama_belakang?: string | null;
+  status?: string | boolean | null;
+  total_pengajuan?: number | null;
+  jumlah_pengajuan?: number | null;
+  _count?: {
+    pengajuan?: number;
+  } | null;
+  user?: Partial<SafeUser> | null;
+  pengajuan?: Pengajuan[];
+}
+
+export interface UpdateAdminLembagaInformasiDto {
+  nama_lembaga?: string;
+  nik_lembaga?: string;
+  masa_berlaku_sampai?: string;
+  jenis_kesenian?: string;
+  alamat?: string;
+  email?: string;
+  no_hp?: string;
+  kepala_nik_ktp?: string;
+  kepala_nama_depan?: string;
+  kepala_nama_belakang?: string;
+}
+
+export interface ResetLembagaPasswordDto {
+  password: string;
+  confirm_password: string;
 }
 
 export interface CreateLembagaDto {
@@ -285,7 +350,10 @@ export interface FilterPengajuanDto {
   jenis_fasilitasi_id?: number;
   start_date?: string;
   end_date?: string;
+  sort_by?: "tanggal_pengajuan" | "nama_lembaga" | "status";
   sort_order?: "asc" | "desc";
+  page?: number;
+  limit?: number;
 }
 
 export interface SetujuiPemeriksaanDto {
@@ -325,7 +393,23 @@ export interface AdminDashboardSummary {
     perlu_tindakan: number;
     selesai: number;
     ditolak: number;
+    nik_terdaftar?: number;
+    total_nik_terdaftar?: number;
+    total_lembaga_terdaftar?: number;
+    kunjungan_web?: number;
+    total_kunjungan_web?: number;
+    total_kunjungan?: number;
+    web_visits?: number;
   };
+  nik_terdaftar?: number;
+  total_nik_terdaftar?: number;
+  total_lembaga_terdaftar?: number;
+  kunjungan_web?: number;
+  total_kunjungan_web?: number;
+  total_kunjungan?: number;
+  web_visits?: number;
+  periode_kunjungan?: string;
+  visit_period?: string;
   daftar_terbaru: Array<{
     pengajuan_id: string;
     judul_kegiatan: string | null;
@@ -375,6 +459,11 @@ export interface UpdateAdminAccountDto {
 }
 
 export interface ResetAdminPasswordDto {
-  new_password: string;
-  confirm_new_password: string;
+  note?: string;
+}
+
+export interface RegionItem {
+  id: string;
+  nama?: string;
+  name?: string;
 }

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { getApiBaseCandidates } from "./app/lib/api-config";
 
 /**
  * Proxy untuk proteksi route.
@@ -13,11 +14,7 @@ export async function proxy(request: NextRequest) {
   const isDashboardRoute = pathname.startsWith("/dashboard");
   const accessToken = request.cookies.get("access_token")?.value;
   const refreshToken = request.cookies.get("refresh_token")?.value;
-  const apiBases = [
-    ...(process.env.NEXT_PUBLIC_API_URL ? [process.env.NEXT_PUBLIC_API_URL.trim()] : []),
-    "http://localhost:3001/api/v1",
-    "http://localhost:3000/api/v1",
-  ].filter((value, index, array) => Boolean(value) && array.indexOf(value) === index);
+  const apiBases = getApiBaseCandidates({ includeInternal: true });
   const isProduction = process.env.NODE_ENV === "production";
 
   const response = NextResponse.next();

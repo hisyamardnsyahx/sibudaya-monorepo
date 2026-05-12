@@ -1,543 +1,582 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { adminLembagaApi } from "@/app/lib/api";
+import { useToast } from "@/app/lib/toast-context";
+import type { AdminLembaga, Pengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
+import { buildProtectedFileUrl } from "@/app/lib/file-url";
 
-// Icons
 function SearchIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="rgba(38,43,67,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M21 21L16.65 16.65" stroke="rgba(38,43,67,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-function SortAZIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M3 6L9 6" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M3 12L15 12" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M3 18L21 18" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M16 4L20 8M20 4L16 8" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M11 19A8 8 0 1 0 11 3a8 8 0 0 0 0 16Z" stroke="currentColor" strokeWidth="2" />
+      <path d="m21 21-4.35-4.35" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function PencilIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M15.7279 9.57629L14.3137 8.16207L5 17.4758V18.89H6.41421L15.7279 9.57629ZM17.1421 8.16207L18.5563 6.74786L17.1421 5.33365L15.7279 6.74786L17.1421 8.16207ZM7.24264 20.89H3V16.6474L16.435 3.21233C16.8256 2.8218 17.4587 2.8218 17.8492 3.21233L20.6777 6.04075C21.0682 6.43128 21.0682 7.06444 20.6777 7.45497L7.24264 20.89Z" fill="currentColor"/>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M15.73 9.58 14.31 8.16 5 17.48v1.41h1.41l9.32-9.31ZM17.14 8.16l1.42-1.41-1.42-1.42-1.41 1.42 1.41 1.41ZM7.24 20.89H3v-4.24L16.44 3.21a1 1 0 0 1 1.41 0l2.83 2.83a1 1 0 0 1 0 1.41L7.24 20.89Z" fill="currentColor" />
     </svg>
   );
 }
 
 function DeleteIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M17 6H22V8H20V21C20 21.5523 19.5523 22 19 22H5C4.44772 22 4 21.5523 4 21V8H2V6H7V3C7 2.44772 7.44772 2 8 2H16C16.5523 2 17 2.44772 17 3V6ZM18 8H6V20H18V8ZM9 11H11V17H9V11ZM13 11H15V17H13V11ZM9 4V6H15V4H9Z" fill="currentColor"/>
-    </svg>
-  );
-}
-
-function SortArrowsIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M7 16V4M7 4L3 8M7 4L11 8M17 8V20M17 20L21 16M17 20L13 16" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3ZM6 8v12h12V8H6Zm3 3h2v6H9v-6Zm4 0h2v6h-2v-6ZM9 4v2h6V4H9Z" fill="currentColor" />
     </svg>
   );
 }
 
 function CameraIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M23 19C23 19.5304 22.7893 20.0391 22.4142 20.4142C22.0391 20.7893 21.5304 21 21 21H3C2.46957 21 1.96086 20.7893 1.58579 20.4142C1.21071 20.0391 1 19.5304 1 19V8C1 7.46957 1.21071 6.96086 1.58579 6.58579C1.96086 6.21071 2.46957 6 3 6H7L9 3H15L17 6H21C21.5304 6 22.0391 6.21071 22.4142 6.58579C22.7893 6.96086 23 7.46957 23 8V19Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M12 17C14.2091 17 16 15.2091 16 13C16 10.7909 14.2091 9 12 9C9.79086 9 8 10.7909 8 13C8 15.2091 9.79086 17 12 17Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2v11Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" strokeWidth="2" />
     </svg>
   );
 }
 
 function UserProfileIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M20 21V19C20 17.9391 19.5786 16.9217 18.8284 16.1716C18.0783 15.4214 17.0609 15 16 15H8C6.93913 15 5.92172 15.4214 5.17157 16.1716C4.42143 16.9217 4 17.9391 4 19V21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" strokeWidth="2" />
     </svg>
   );
 }
 
 function LockIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M7 11V7C7 5.67392 7.52678 4.40215 8.46447 3.46447C9.40215 2.52678 10.6739 2 12 2C13.3261 2 14.5979 2.52678 15.5355 3.46447C16.4732 4.40215 17 5.67392 17 7V11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-function PdfIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" fill="#c23513"/>
-      <path d="M14 2V8H20" fill="#e65a3d"/>
-      <text x="6" y="17" fill="white" fontSize="7" fontWeight="bold" fontFamily="sans-serif">PDF</text>
-    </svg>
-  );
-}
-
-function CalendarIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M16 2V6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M8 2V6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M3 10H21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function DocumentListIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M14 2H6C4.89543 2 4 2.89543 4 4V20C4 21.1046 4.89543 22 6 22H18C19.1046 22 20 21.1046 20 20V8L14 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M14 2V8H20" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M16 13H8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M16 17H8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M10 9H8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function BoxIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M21 16V8C20.9996 7.64927 20.9071 7.30654 20.7315 7.00116C20.556 6.69579 20.3027 6.43684 20 6.25L13 2.25C12.693 2.08381 12.3503 1.99615 12 1.99615C11.6497 1.99615 11.307 2.08381 11 2.25L4 6.25C3.69726 6.43684 3.44398 6.69579 3.26846 7.00116C3.09294 7.30654 3.00036 7.64927 3 8V16C3.00036 16.3507 3.09294 16.6935 3.26846 16.9988C3.44398 17.3042 3.69726 17.5632 4 17.75L11 21.75C11.307 21.9162 11.6497 22.0038 12 22.0038C12.3503 22.0038 12.693 21.9162 13 21.75L20 17.75C20.3027 17.5632 20.556 17.3042 20.7315 16.9988C20.9071 16.6935 20.9996 16.3507 21 16Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M3.27002 6.96002L12 12.0001L20.73 6.96002" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M12 22.08V12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-function CheckCircleIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="24" height="24" rx="12" fill="#e8f5e9"/>
-      <path d="M16.5 8L10 14.5L7.5 12" stroke="#4caf50" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-function CrossCircleIcon() {
-  return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="24" height="24" rx="12" fill="#ffebee"/>
-      <path d="M15 9L9 15M9 9L15 15" stroke="#f44336" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-function StarCircleIcon() {
-  return (
-    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="32" height="32" rx="16" fill="#fbe9e7"/>
-      <path d="M16 10L17.854 13.757L22 14.36L19 17.284L19.708 21.414L16 19.463L12.292 21.414L13 17.284L10 14.36L14.146 13.757L16 10Z" stroke="#ff5722" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-function BoxCircleIcon() {
-  return (
-    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="32" height="32" rx="16" fill="#e3f2fd"/>
-      <path d="M21 17V12C21 11.4477 20.5523 11 20 11H12C11.4477 11 11 11.4477 11 12V17C11 17.5523 11.4477 18 12 18H20C20.5523 18 21 17.5523 21 17Z" stroke="#03a9f4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M14 14L16 15L18 14" stroke="#03a9f4" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="m3.27 6.96 8.73 5.04 8.73-5.04M12 22.08V12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function ArrowUpRightIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M7 17L17 7M17 7H7M17 7V17" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="m7 17 10-10M17 7H7M17 7v10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-function FilterLinesIcon() {
+type TabKey = "informasi" | "keamanan" | "pentas" | "hibah";
+
+type FormState = Required<UpdateAdminLembagaInformasiDto>;
+
+const emptyForm: FormState = {
+  nama_lembaga: "",
+  nik_lembaga: "",
+  masa_berlaku_sampai: "",
+  jenis_kesenian: "",
+  alamat: "",
+  email: "",
+  no_hp: "",
+  kepala_nik_ktp: "",
+  kepala_nama_depan: "",
+  kepala_nama_belakang: "",
+};
+
+function getApiErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message) return error.message;
+  return fallback;
+}
+
+function initials(name?: string | null): string {
+  const words = (name || "-").trim().split(/\s+/).filter(Boolean);
+  return (words[0]?.[0] ?? "-").concat(words[1]?.[0] ?? "").toUpperCase();
+}
+
+function formatDate(value?: string | null): string {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "long", year: "numeric" }).format(date);
+}
+
+function toDateInput(value?: string | null): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value.slice(0, 10);
+  return date.toISOString().slice(0, 10);
+}
+
+function getLocation(lembaga: AdminLembaga): string {
+  return lembaga.kelurahan_desa || lembaga.kecamatan || lembaga.kabupaten_kota || lembaga.provinsi || "-";
+}
+
+function getTotalPengajuan(lembaga: AdminLembaga): number {
+  return lembaga.total_pengajuan ?? lembaga.jumlah_pengajuan ?? lembaga._count?.pengajuan ?? lembaga.pengajuan?.length ?? 0;
+}
+
+function isActive(lembaga: AdminLembaga): boolean {
+  if (typeof lembaga.status === "boolean") return lembaga.status;
+  if (typeof lembaga.status === "string") return !["NON_AKTIF", "NON-AKTIF", "INACTIVE", "DIBLOKIR"].includes(lembaga.status.toUpperCase());
+  return true;
+}
+
+function getPengajuanList(lembaga: AdminLembaga | null, jenisFasilitasiId: number): Pengajuan[] {
+  return (lembaga?.pengajuan ?? []).filter((item) => item.jenis_fasilitasi_id === jenisFasilitasiId);
+}
+
+function getStatusLabel(status?: string | null): string {
+  if (!status) return "-";
+  return status.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function fieldValue(lembaga: AdminLembaga, key: keyof FormState): string {
+  return String(lembaga[key] ?? "");
+}
+
+function buildForm(lembaga: AdminLembaga): FormState {
+  return {
+    ...emptyForm,
+    nama_lembaga: fieldValue(lembaga, "nama_lembaga"),
+    nik_lembaga: fieldValue(lembaga, "nik_lembaga"),
+    masa_berlaku_sampai: toDateInput(lembaga.masa_berlaku_sampai || lembaga.sertifikat_nik?.tanggal_berlaku_sampai),
+    jenis_kesenian: fieldValue(lembaga, "jenis_kesenian"),
+    alamat: fieldValue(lembaga, "alamat"),
+    email: fieldValue(lembaga, "email"),
+    no_hp: fieldValue(lembaga, "no_hp"),
+    kepala_nik_ktp: fieldValue(lembaga, "kepala_nik_ktp"),
+    kepala_nama_depan: fieldValue(lembaga, "kepala_nama_depan"),
+    kepala_nama_belakang: fieldValue(lembaga, "kepala_nama_belakang"),
+  };
+}
+
+function TextField({
+  label,
+  value,
+  type = "text",
+  onChange,
+}: {
+  label: string;
+  value: string;
+  type?: string;
+  onChange: (value: string) => void;
+}) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M4 6H20M7 12H17M10 18H14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
+    <div className="relative">
+      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+        {label}
+      </label>
+      <input
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+      />
+    </div>
   );
 }
 
-const dummyRiwayatData = [
-  { id: 1, name: "Sanggar Tribhuwana", date: "14 Januari 2026", status: "Selesai", paket: "Pembinaan" },
-  { id: 2, name: "Sanggar Tribhuwana", date: "14 Januari 2026", status: "Ditolak", paket: "Paket A" },
-  { id: 3, name: "Sanggar Tribhuwana", date: "14 Januari 2026", status: "Selesai", paket: "Paket B" },
-  { id: 4, name: "Sanggar Tribhuwana", date: "14 Januari 2026", status: "Selesai", paket: "Paket B" },
-];
+function FileField({
+  label,
+  currentPath,
+  accept = "application/pdf,image/*",
+  onChange,
+}: {
+  label: string;
+  currentPath?: string | null;
+  accept?: string;
+  onChange: (file: File | null) => void;
+}) {
+  const [fileName, setFileName] = useState("");
 
-const dummyLembagaData = [
-  { id: 1, initials: "GS", name: "Sanggar Lorem Ipsum", nik: "012923826428462930", lokasi: "Ngaglik", pengajuan: 23, status: "Aktif", email: "ghanibahri@gmail.com", phone: "085697288327" },
-  { id: 2, initials: "GR", name: "Sanggar Dolor Sit", nik: "012923826428462931", lokasi: "Sleman", pengajuan: 15, status: "Aktif" },
-  { id: 3, initials: "GT", name: "Sanggar Amet Consectetur", nik: "012923826428462932", lokasi: "Bantul", pengajuan: 10, status: "Non-Aktif" },
-  { id: 4, initials: "GU", name: "Sanggar Adipiscing Elit", nik: "012923826428462933", lokasi: "Yogyakarta", pengajuan: 20, status: "Aktif" },
-  { id: 5, initials: "GV", name: "Sanggar Integer Nec", nik: "012923826428462934", lokasi: "Gamping", pengajuan: 8, status: "Aktif" },
-  { id: 6, initials: "GW", name: "Sanggar Suspendisse Potenti", nik: "012923826428462935", lokasi: "Ringroad", pengajuan: 12, status: "Aktif" },
-  { id: 7, initials: "GX", name: "Sanggar Donec Viverra", nik: "012923826428462936", lokasi: "Caturtunggal", pengajuan: 30, status: "Non-Aktif" },
-  { id: 8, initials: "GY", name: "Sanggar Morbi Porttitor", nik: "012923826428462937", lokasi: "Kota Yogyakarta", pengajuan: 22, status: "Aktif" },
-  { id: 9, initials: "GZ", name: "Sanggar Ut Posuere", nik: "012923826428462938", lokasi: "Bantul Utara", pengajuan: 16, status: "Aktif" },
-  { id: 10, initials: "HA", name: "Sanggar Vivamus Amet", nik: "012923826428462939", lokasi: "Panggungharjo", pengajuan: 5, status: "Aktif" },
-  { id: 11, initials: "HB", name: "Sanggar Praesent Molestie", nik: "012923826428462940", lokasi: "Godean", pengajuan: 9, status: "Non-Aktif" },
-];
+  return (
+    <div className="relative">
+      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+        {label}
+      </label>
+      <div className="flex min-h-[52px] w-full flex-col justify-center gap-2 rounded-lg border border-[rgba(38,43,67,0.16)] px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
+        {currentPath ? (
+          <a
+            href={buildProtectedFileUrl(currentPath)}
+            target="_blank"
+            rel="noreferrer"
+            className="truncate text-[13px] font-medium text-[#c23513] hover:underline"
+          >
+            Lihat file tersimpan
+          </a>
+        ) : (
+          <span className="text-[13px] text-[rgba(38,43,67,0.45)]">Belum ada file</span>
+        )}
+        <label className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-[#c23513] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10]">
+          {fileName || "Upload ulang"}
+          <input
+            type="file"
+            accept={accept}
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0] ?? null;
+              setFileName(file?.name ?? "");
+              onChange(file);
+            }}
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
 
 export default function LembagaBudayaPage() {
+  const { showToast } = useToast();
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const [lembagaList, setLembagaList] = useState<AdminLembaga[]>([]);
+  const [selectedLembaga, setSelectedLembaga] = useState<AdminLembaga | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [showDetailView, setShowDetailView] = useState(false);
-  const [selectedLembaga, setSelectedLembaga] = useState<any>(null);
-  const [activeTab, setActiveTab] = useState("informasi");
-  const [resetForm, setResetForm] = useState({ newPassword: "", confirmNewPassword: "" });
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabKey>("informasi");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [sortAsc, setSortAsc] = useState(true);
+  const [form, setForm] = useState<FormState>(emptyForm);
+  const [sertifikatFile, setSertifikatFile] = useState<File | null>(null);
+  const [ktpFile, setKtpFile] = useState<File | null>(null);
+  const [resetForm, setResetForm] = useState({ password: "", confirm_password: "" });
+  const [deleteTarget, setDeleteTarget] = useState<AdminLembaga | null>(null);
 
-  const openDetailView = (lembaga: any) => {
-    setSelectedLembaga(lembaga);
-    setActiveTab("informasi");
-    setShowDetailView(true);
+  const loadLembaga = async () => {
+    setIsLoading(true);
+    try {
+      const data = await adminLembagaApi.getAll();
+      setLembagaList(data);
+      if (selectedLembaga) {
+        const refreshed = data.find((item) => item.lembaga_id === selectedLembaga.lembaga_id);
+        if (refreshed) setSelectedLembaga(refreshed);
+      }
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Gagal memuat daftar lembaga budaya."), "error");
+    } finally {
+      setIsLoading(false);
+    }
   };
+
+  useEffect(() => {
+    void loadLembaga();
+  }, []);
+
+  const filteredLembaga = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const rows = query
+      ? lembagaList.filter((item) =>
+          [item.nama_lembaga, item.nik_lembaga, item.email, item.kecamatan, item.kabupaten_kota]
+            .filter(Boolean)
+            .some((value) => String(value).toLowerCase().includes(query)),
+        )
+      : lembagaList;
+
+    return [...rows].sort((a, b) => {
+      const result = a.nama_lembaga.localeCompare(b.nama_lembaga, "id");
+      return sortAsc ? result : -result;
+    });
+  }, [lembagaList, searchQuery, sortAsc]);
+
+  const openDetailView = async (lembaga: AdminLembaga) => {
+    setSelectedLembaga(lembaga);
+    setForm(buildForm(lembaga));
+    setSertifikatFile(null);
+    setKtpFile(null);
+    setActiveTab("informasi");
+
+    try {
+      const detail = await adminLembagaApi.getDetail(lembaga.lembaga_id);
+      setSelectedLembaga(detail);
+      setForm(buildForm(detail));
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Gagal memuat detail lembaga budaya."), "error");
+    }
+  };
+
+  const closeDetailView = () => {
+    setSelectedLembaga(null);
+    setResetForm({ password: "", confirm_password: "" });
+  };
+
+  const updateField = (key: keyof FormState, value: string) => {
+    setForm((current) => ({ ...current, [key]: value }));
+  };
+
+  const saveInformasi = async () => {
+    if (!selectedLembaga) return;
+    setIsSaving(true);
+    try {
+      const updated = await adminLembagaApi.updateInformasi(selectedLembaga.lembaga_id, form, {
+        sertifikat_file: sertifikatFile,
+        file_ktp: ktpFile,
+      });
+      setSelectedLembaga(updated);
+      setForm(buildForm(updated));
+      setSertifikatFile(null);
+      setKtpFile(null);
+      setLembagaList((rows) => rows.map((item) => (item.lembaga_id === updated.lembaga_id ? updated : item)));
+      showToast("Informasi lembaga berhasil diperbarui.", "success");
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Gagal memperbarui informasi lembaga."), "error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const uploadAvatar = async (file: File | null) => {
+    if (!selectedLembaga || !file) return;
+    setIsSaving(true);
+    try {
+      const updated = await adminLembagaApi.uploadAvatar(selectedLembaga.lembaga_id, file);
+      setSelectedLembaga(updated);
+      setLembagaList((rows) => rows.map((item) => (item.lembaga_id === updated.lembaga_id ? updated : item)));
+      showToast("Avatar lembaga berhasil diunggah.", "success");
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Gagal mengunggah avatar lembaga."), "error");
+    } finally {
+      setIsSaving(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
+
+  const resetPassword = async () => {
+    if (!selectedLembaga) return;
+    if (!resetForm.password || resetForm.password !== resetForm.confirm_password) {
+      showToast("Password dan konfirmasi password harus sama.", "warning");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      await adminLembagaApi.resetPassword(selectedLembaga.lembaga_id, resetForm);
+      setResetForm({ password: "", confirm_password: "" });
+      showToast("Password lembaga berhasil direset.", "success");
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Gagal mereset password lembaga."), "error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const deleteLembaga = async () => {
+    if (!deleteTarget) return;
+    setIsSaving(true);
+    try {
+      await adminLembagaApi.delete(deleteTarget.lembaga_id);
+      setLembagaList((rows) => rows.filter((item) => item.lembaga_id !== deleteTarget.lembaga_id));
+      if (selectedLembaga?.lembaga_id === deleteTarget.lembaga_id) closeDetailView();
+      setDeleteTarget(null);
+      showToast("Lembaga budaya berhasil dihapus.", "success");
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Gagal menghapus lembaga budaya."), "error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const avatarPath = selectedLembaga?.avatar_url || selectedLembaga?.avatar;
+  const pentasRows = getPengajuanList(selectedLembaga, 1);
+  const hibahRows = getPengajuanList(selectedLembaga, 2);
 
   return (
     <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
       <div className="mx-auto w-full max-w-237.5 pb-10 pt-6 lg:pt-7">
-        
-        {!showDetailView && (
+        {!selectedLembaga && (
           <>
-            {/* Page Header */}
-            <div className="flex flex-col gap-4 mb-8">
-              <h1 className="text-[28px] font-bold leading-10.5 text-[rgba(38,43,67,0.9)]">
-                Lembaga Budaya
-              </h1>
+            <div className="mb-8 flex flex-col gap-4">
+              <h1 className="text-[28px] font-bold leading-10 text-[rgba(38,43,67,0.9)]">Lembaga Budaya</h1>
               <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.9)]">
-                Pantau perkembangan pengajuan fasilitasi pentas dan sarana prasarana yang telah diajukan.
+                Kelola akun, informasi lembaga, dan akses lembaga budaya yang terdaftar.
               </p>
             </div>
 
-            {/* Content Card */}
-            <div className="rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)] overflow-hidden">
-              
-              {/* Search & Toolbar */}
+            <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
               <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex h-12 w-full items-center gap-2.5 rounded-lg border-2 border-[#c23513] px-4 sm:max-w-[400px]">
+                <div className="flex h-12 w-full items-center gap-2.5 rounded-lg border-2 border-[#c23513] px-4 text-[rgba(38,43,67,0.4)] sm:max-w-[400px]">
                   <SearchIcon />
                   <input
                     type="text"
                     value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari bedasarkan nama/NIK"
+                    onChange={(event) => setSearchQuery(event.target.value)}
+                    placeholder="Cari berdasarkan nama/NIK"
                     className="flex-1 bg-transparent text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none placeholder:text-[rgba(38,43,67,0.4)]"
                   />
                 </div>
-                
-                <button className="flex h-12 items-center justify-center gap-2.5 rounded-lg border border-[#c23513] px-5 transition-colors hover:bg-[rgba(194,53,19,0.04)]">
-                  <SortArrowsIcon />
-                  <span className="text-[15px] font-medium leading-6 text-[#c23513]">A-Z</span>
+
+                <button
+                  type="button"
+                  onClick={() => setSortAsc((value) => !value)}
+                  className="flex h-12 items-center justify-center gap-2.5 rounded-lg border border-[#c23513] px-5 transition-colors hover:bg-[rgba(194,53,19,0.04)]"
+                >
+                  <span className="text-[15px] font-medium leading-6 text-[#c23513]">{sortAsc ? "A-Z" : "Z-A"}</span>
                 </button>
               </div>
 
-              {/* Table */}
               <div className="overflow-x-auto">
                 <div className="min-w-237.5">
-                  {/* Header */}
                   <div className="flex h-12 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
-                    <div className="flex items-center p-5 w-[320px]">
-                      <p className="flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">NAMA LEMBAGA</p>
-                      <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-                    </div>
-                    <div className="flex items-center p-5 flex-1 min-w-0">
-                      <p className="flex-1 text-center text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">LOKASI</p>
-                      <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-                    </div>
-                    <div className="flex items-center p-5 w-[200px]">
-                      <p className="flex-1 text-center text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">TOTAL PENGAJUAN</p>
-                      <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-                    </div>
-                    <div className="flex items-center p-5 w-[160px]">
-                      <p className="flex-1 text-center text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">STATUS</p>
-                      <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-                    </div>
-                    <div className="flex items-center p-5 w-[160px]">
-                      <p className="flex-1 text-center text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">ACTION</p>
-                    </div>
+                    <TableHead className="w-[320px]" label="Nama Lembaga" />
+                    <TableHead className="flex-1" label="Lokasi" centered />
+                    <TableHead className="w-[200px]" label="Total Pengajuan" centered />
+                    <TableHead className="w-[160px]" label="Status" centered />
+                    <TableHead className="w-[160px]" label="Action" centered />
                   </div>
 
-                  {/* Rows */}
-                  {dummyLembagaData.map((row, index) => (
-                    <div key={row.id} className={`flex h-[72px] items-center ${index < dummyLembagaData.length - 1 ? 'border-b border-[rgba(38,43,67,0.12)]' : ''}`}>
-                      
-                      {/* Nama Lembaga Column */}
-                      <div className="flex items-center w-[320px] px-5 gap-4">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)] text-[15px] font-semibold text-[#c23513]">
-                          {row.initials}
+                  {isLoading && <EmptyRow text="Memuat data lembaga budaya..." />}
+                  {!isLoading && filteredLembaga.length === 0 && <EmptyRow text="Tidak ada lembaga budaya yang sesuai." />}
+
+                  {!isLoading &&
+                    filteredLembaga.map((row, index) => (
+                      <div
+                        key={row.lembaga_id}
+                        className={`flex h-[72px] items-center ${index < filteredLembaga.length - 1 ? "border-b border-[rgba(38,43,67,0.12)]" : ""}`}
+                      >
+                        <div className="flex w-[320px] items-center gap-4 px-5">
+                          <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)] text-[15px] font-semibold text-[#c23513]">
+                            {initials(row.nama_lembaga)}
+                          </div>
+                          <div className="flex min-w-0 flex-col">
+                            <p className="truncate text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.9)]">{row.nama_lembaga}</p>
+                            <p className="truncate text-[13px] leading-5 text-[rgba(38,43,67,0.4)]">{row.nik_lembaga || "-"}</p>
+                          </div>
                         </div>
-                        <div className="flex flex-col min-w-0">
-                          <p className="truncate text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)]">{row.name}</p>
-                          <p className="truncate text-[13px] leading-5 text-[rgba(38,43,67,0.4)]">{row.nik}</p>
+                        <div className="min-w-0 flex-1 px-5">
+                          <p className="truncate text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getLocation(row)}</p>
+                        </div>
+                        <div className="w-[200px] px-5">
+                          <p className="text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getTotalPengajuan(row)} Pengajuan</p>
+                        </div>
+                        <div className="flex w-[160px] justify-center px-5">
+                          <StatusPill active={isActive(row)} />
+                        </div>
+                        <div className="flex w-[160px] items-center justify-center gap-2 px-5">
+                          <button
+                            type="button"
+                            onClick={() => void openDetailView(row)}
+                            className="flex items-center justify-center gap-1.5 rounded-md bg-[#fdb528] px-3 py-1.5 text-white transition-colors hover:bg-[#e09b1a]"
+                          >
+                            <PencilIcon />
+                            <span className="text-[13px] font-medium">Detail</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(row)}
+                            className="flex items-center justify-center rounded-md bg-[#ff4d49] p-1.5 text-white transition-colors hover:bg-[#d93c39]"
+                            aria-label={`Hapus ${row.nama_lembaga}`}
+                          >
+                            <DeleteIcon />
+                          </button>
                         </div>
                       </div>
-
-                      {/* Lokasi Column */}
-                      <div className="flex-1 min-w-0 px-5">
-                        <p className="text-center text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.7)]">{row.lokasi}</p>
-                      </div>
-
-                      {/* Total Pengajuan Column */}
-                      <div className="w-[200px] px-5">
-                        <p className="text-center text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.7)]">{row.pengajuan} Pengajuan</p>
-                      </div>
-
-                      {/* Status Column */}
-                      <div className="w-[160px] px-5 flex justify-center">
-                        {row.status === "Aktif" ? (
-                          <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#72e128] px-[18px] py-[4px] text-[13px] font-medium text-white shadow-sm">
-                            Aktif
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#ff4d49] px-[18px] py-[4px] text-[13px] font-medium text-white shadow-sm">
-                            Non-Aktif
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Action Column */}
-                      <div className="w-[160px] px-5 flex items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openDetailView(row)}
-                          className="flex items-center justify-center gap-1.5 rounded-md bg-[#fdb528] px-3 py-1.5 text-white transition-colors hover:bg-[#e09b1a]"
-                        >
-                          <PencilIcon />
-                          <span className="text-[13px] font-medium">Detail</span>
-                        </button>
-                        <button className="flex items-center justify-center rounded-md bg-[#ff4d49] p-1.5 text-white transition-colors hover:bg-[#d93c39]">
-                          <DeleteIcon />
-                        </button>
-                      </div>
-
-                    </div>
-                  ))}
+                    ))}
                 </div>
               </div>
             </div>
           </>
         )}
 
-        {showDetailView && selectedLembaga && (
+        {selectedLembaga && (
           <div className="flex flex-col gap-6">
             <div className="flex justify-start">
               <button
                 type="button"
-                onClick={() => setShowDetailView(false)}
+                onClick={closeDetailView}
                 className="rounded-md border border-[rgba(38,43,67,0.16)] bg-white px-3 py-1.5 text-[12px] font-semibold text-[#596077] transition hover:bg-[#f4f5f8]"
               >
                 Kembali ke daftar
               </button>
             </div>
 
-            {/* Header Profile Card */}
             <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
-              <div className="flex items-center justify-between gap-4">
+              <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                 <div className="flex items-center gap-6">
-                  {/* Photo Container */}
-                  <div className="relative">
-                    <div className="flex size-24 shrink-0 items-center justify-center rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513] overflow-hidden">
-                       {selectedLembaga.initials}
-                    </div>
+                  <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513]">
+                    {avatarPath ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={buildProtectedFileUrl(avatarPath)} alt="" className="h-full w-full object-cover" />
+                    ) : (
+                      initials(selectedLembaga.nama_lembaga)
+                    )}
                   </div>
-                  
-                  <div className="flex flex-col gap-2">
-                    <h2 className="text-[26px] font-semibold leading-8 text-[rgba(38,43,67,0.9)]">
-                      {selectedLembaga.name}
-                    </h2>
-                    <div className="flex items-center gap-6 text-[15px] text-[rgba(38,43,67,0.7)]">
-                      <p>
-                        <span className="font-medium text-[rgba(38,43,67,0.9)]">NIK Lembaga:</span> {selectedLembaga.nik}
-                      </p>
-                      <p>
-                        <span className="font-medium text-[rgba(38,43,67,0.9)]">Email:</span> {selectedLembaga.email || "ghanibahri@gmail.com"}
-                      </p>
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <h2 className="truncate text-[26px] font-semibold leading-8 text-[rgba(38,43,67,0.9)]">{selectedLembaga.nama_lembaga}</h2>
+                    <div className="flex flex-col gap-1 text-[15px] text-[rgba(38,43,67,0.7)] lg:flex-row lg:gap-6">
+                      <p><span className="font-medium text-[rgba(38,43,67,0.9)]">NIK Lembaga:</span> {selectedLembaga.nik_lembaga || "-"}</p>
+                      <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Email:</span> {selectedLembaga.email || "-"}</p>
                     </div>
                   </div>
                 </div>
 
                 <button
                   type="button"
-                  className="flex items-center gap-2 rounded-lg bg-[#f1e4de] px-4 py-2.5 text-[14px] font-medium text-[#c23513] transition hover:bg-[#e9d2c8]"
+                  onClick={() => avatarInputRef.current?.click()}
+                  disabled={isSaving}
+                  className="flex items-center justify-center gap-2 rounded-lg bg-[#f1e4de] px-4 py-2.5 text-[14px] font-medium text-[#c23513] transition hover:bg-[#e9d2c8] disabled:opacity-60"
                 >
-                  <CameraIcon /> Upload New Photo
+                  <CameraIcon /> Upload Avatar
                 </button>
+                <input ref={avatarInputRef} type="file" accept="image/*" className="sr-only" onChange={(event) => void uploadAvatar(event.target.files?.[0] ?? null)} />
               </div>
             </section>
 
-            {/* Tabs */}
             <div className="flex flex-wrap gap-4">
-              <button
-                onClick={() => setActiveTab("informasi")}
-                className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[14px] font-medium transition-colors ${
-                  activeTab === "informasi"
-                    ? "border-[#c23513] bg-[#c23513] text-white"
-                    : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
-                }`}
-              >
-                <UserProfileIcon /> Informasi Akun
-              </button>
-              <button
-                onClick={() => setActiveTab("keamanan")}
-                className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[14px] font-medium transition-colors ${
-                  activeTab === "keamanan"
-                    ? "border-[#c23513] bg-[#c23513] text-white"
-                    : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
-                }`}
-              >
-                <LockIcon /> Keamanan Akun
-              </button>
-              <button
-                onClick={() => setActiveTab("pentas")}
-                className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[14px] font-medium transition-colors ${
-                  activeTab === "pentas"
-                    ? "border-[#c23513] bg-[#c23513] text-white"
-                    : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
-                }`}
-              >
-                <DocumentListIcon /> Riwayat Pengajuan Pentas
-              </button>
-              <button
-                onClick={() => setActiveTab("hibah")}
-                className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[14px] font-medium transition-colors ${
-                  activeTab === "hibah"
-                    ? "border-[#c23513] bg-[#c23513] text-white"
-                    : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
-                }`}
-              >
-                <BoxIcon /> Riwayat Pengajuan Hibah
-              </button>
+              <TabButton active={activeTab === "informasi"} onClick={() => setActiveTab("informasi")} icon={<UserProfileIcon />} label="Informasi Akun" />
+              <TabButton active={activeTab === "keamanan"} onClick={() => setActiveTab("keamanan")} icon={<LockIcon />} label="Keamanan Akun" />
+              <TabButton active={activeTab === "pentas"} onClick={() => setActiveTab("pentas")} icon={<DocumentListIcon />} label="Riwayat Pengajuan Pentas" />
+              <TabButton active={activeTab === "hibah"} onClick={() => setActiveTab("hibah")} icon={<BoxIcon />} label="Riwayat Pengajuan Hibah" />
             </div>
 
-            {/* Tab Content */}
             {activeTab === "informasi" && (
               <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-8 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
-                
-                <p className="text-[13px] font-medium text-[rgba(38,43,67,0.4)] mb-4">Data Lembaga</p>
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-8">
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      Nama Lembaga
-                    </label>
-                    <input
-                      type="text"
-                      defaultValue={selectedLembaga.name}
-                      className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
-                    />
-                  </div>
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      NIK Lembaga
-                    </label>
-                    <input
-                      type="text"
-                      defaultValue={selectedLembaga.nik}
-                      className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
-                    />
-                  </div>
-                  
-                  <div className="flex items-center gap-3">
-                    <div className="relative flex-1">
-                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                        Sertifikat NIK
-                      </label>
-                      <div className="flex h-[52px] w-full items-center rounded-lg border border-[rgba(38,43,67,0.16)] px-4">
-                        <div className="flex items-center gap-2 rounded bg-[#f4f5f8] px-3 py-1.5 cursor-pointer hover:bg-[#e4e5e8] transition-colors">
-                          <PdfIcon />
-                          <span className="text-[13px] font-medium text-[rgba(38,43,67,0.9)]">Sertifikat NIK.pdf</span>
-                        </div>
-                      </div>
-                    </div>
-                    <button type="button" className="rounded-lg bg-[#c23513] px-4 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10] whitespace-nowrap">
-                      Upload Ulang
-                    </button>
-                  </div>
-
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      Tanggal Berlaku
-                    </label>
-                    <div className="flex h-[52px] w-full items-center justify-between rounded-lg border border-[rgba(38,43,67,0.16)] px-4 cursor-pointer">
-                      <span className="text-[15px] text-[rgba(38,43,67,0.9)]">17/10/2029</span>
-                      <span className="text-[rgba(38,43,67,0.4)]"><CalendarIcon /></span>
-                    </div>
-                  </div>
+                <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Lembaga</p>
+                <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <TextField label="Nama Lembaga" value={form.nama_lembaga} onChange={(value) => updateField("nama_lembaga", value)} />
+                  <TextField label="NIK Lembaga" value={form.nik_lembaga} onChange={(value) => updateField("nik_lembaga", value)} />
+                  <TextField label="Jenis Kesenian" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
+                  <TextField label="Tanggal Berlaku" type="date" value={form.masa_berlaku_sampai} onChange={(value) => updateField("masa_berlaku_sampai", value)} />
+                  <TextField label="Alamat" value={form.alamat} onChange={(value) => updateField("alamat", value)} />
+                  <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path} onChange={setSertifikatFile} />
                 </div>
 
-                <p className="text-[13px] font-medium text-[rgba(38,43,67,0.4)] mb-4 mt-8">Data Kepala Lembaga</p>
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-8">
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      Nama Depan
-                    </label>
-                    <input type="text" defaultValue="Ghani" className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]" />
-                  </div>
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      Nama Belakang
-                    </label>
-                    <input type="text" defaultValue="Bahri" className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]" />
-                  </div>
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      NIK
-                    </label>
-                    <input type="text" defaultValue="011091091199910" className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]" />
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="relative flex-1">
-                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                        Foto KTP
-                      </label>
-                      <div className="flex h-[52px] w-full items-center rounded-lg border border-[rgba(38,43,67,0.16)] px-4">
-                        <div className="flex items-center gap-2 rounded bg-[#f4f5f8] px-3 py-1.5 cursor-pointer hover:bg-[#e4e5e8] transition-colors">
-                          <PdfIcon />
-                          <span className="text-[13px] font-medium text-[rgba(38,43,67,0.9)]">Foto KTP.pdf</span>
-                        </div>
-                      </div>
-                    </div>
-                    <button type="button" className="rounded-lg bg-[#c23513] px-4 py-2.5 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10] whitespace-nowrap">
-                      Upload Ulang
-                    </button>
-                  </div>
+                <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Kepala Lembaga</p>
+                <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <TextField label="Nama Depan" value={form.kepala_nama_depan} onChange={(value) => updateField("kepala_nama_depan", value)} />
+                  <TextField label="Nama Belakang" value={form.kepala_nama_belakang} onChange={(value) => updateField("kepala_nama_belakang", value)} />
+                  <TextField label="NIK KTP" value={form.kepala_nik_ktp} onChange={(value) => updateField("kepala_nik_ktp", value)} />
+                  <FileField label="Foto KTP" currentPath={selectedLembaga.kepala_file_ktp || selectedLembaga.file_ktp} onChange={setKtpFile} />
                 </div>
 
-                <p className="text-[13px] font-medium text-[rgba(38,43,67,0.4)] mb-4 mt-8">Informasi Akun</p>
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-6">
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      Email
-                    </label>
-                    <input type="email" defaultValue={selectedLembaga.email || "ghanibahri@gmail.com"} className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]" />
-                  </div>
-                  <div className="relative">
-                    <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                      Nomor Hp.
-                    </label>
-                    <input type="text" defaultValue={selectedLembaga.phone || "085697288327"} className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]" />
-                  </div>
+                <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Informasi Akun</p>
+                <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <TextField label="Email" type="email" value={form.email} onChange={(value) => updateField("email", value)} />
+                  <TextField label="Nomor HP" value={form.no_hp} onChange={(value) => updateField("no_hp", value)} />
                 </div>
 
-                <div className="flex justify-end pt-4 gap-3">
-                  <button type="button" className="rounded-lg bg-[#ffebee] px-6 py-2.5 text-[14px] font-medium text-[#ff4d49] transition-colors hover:bg-[#ffcdd2]">
+                <div className="flex justify-end gap-3 pt-4">
+                  <button type="button" onClick={() => setForm(buildForm(selectedLembaga))} className="rounded-lg bg-[#ffebee] px-6 py-2.5 text-[14px] font-medium text-[#ff4d49] transition-colors hover:bg-[#ffcdd2]">
                     Batal
                   </button>
-                  <button type="button" className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10]">
-                    Simpan Perubahan
+                  <button type="button" onClick={() => void saveInformasi()} disabled={isSaving} className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:opacity-60">
+                    {isSaving ? "Menyimpan..." : "Simpan Perubahan"}
                   </button>
                 </div>
               </section>
@@ -546,220 +585,166 @@ export default function LembagaBudayaPage() {
             {activeTab === "keamanan" && (
               <div className="flex flex-col gap-4">
                 <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-8 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
-                  <h3 className="text-[16px] font-semibold text-[rgba(38,43,67,0.9)] mb-6">Change Password</h3>
-                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 mb-6">
-                    <div className="relative">
-                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                        New Password
-                      </label>
-                      <input
-                        type="password"
-                        placeholder="••••••••••••"
-                        value={resetForm.newPassword}
-                        onChange={(e) => setResetForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
-                      />
-                    </div>
-                    <div className="relative">
-                      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                        Confirm New Password
-                      </label>
-                      <input
-                        type="password"
-                        placeholder="••••••••••••"
-                        value={resetForm.confirmNewPassword}
-                        onChange={(e) => setResetForm(prev => ({ ...prev, confirmNewPassword: e.target.value }))}
-                        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
-                      />
-                    </div>
-                  </div>
-                  <div className="text-[14px] text-[#6d788d] mb-8">
-                    <p className="mb-3 font-medium">Password Requirements:</p>
-                    <ul className="flex flex-col gap-2 pl-1">
-                      <li className="flex items-center gap-2.5">
-                        <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
-                        Minimum 8 characters long - the more, the better
-                      </li>
-                      <li className="flex items-center gap-2.5">
-                        <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
-                        At least one lowercase character
-                      </li>
-                      <li className="flex items-center gap-2.5">
-                        <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
-                        At least one number, symbol, or whitespace character
-                      </li>
-                    </ul>
+                  <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Reset Password</h3>
+                  <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <TextField label="Password Baru" type="password" value={resetForm.password} onChange={(value) => setResetForm((current) => ({ ...current, password: value }))} />
+                    <TextField label="Konfirmasi Password Baru" type="password" value={resetForm.confirm_password} onChange={(value) => setResetForm((current) => ({ ...current, confirm_password: value }))} />
                   </div>
                   <div className="flex justify-start gap-3">
-                    <button className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10]">
-                      Save Changes
+                    <button type="button" onClick={() => void resetPassword()} disabled={isSaving} className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:opacity-60">
+                      Simpan Password
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setResetForm({ newPassword: "", confirmNewPassword: "" })}
-                      className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
-                    >
+                    <button type="button" onClick={() => setResetForm({ password: "", confirm_password: "" })} className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]">
                       Reset
                     </button>
                   </div>
                 </section>
                 <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-8 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
-                  <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Delete Account</h3>
-                  <button
-                    type="button"
-                    onClick={() => setShowDeleteModal(true)}
-                    className="rounded-lg bg-[#ff4d49] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#d93c39]"
-                  >
+                  <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Hapus Akun</h3>
+                  <button type="button" onClick={() => setDeleteTarget(selectedLembaga)} className="rounded-lg bg-[#ff4d49] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#d93c39]">
                     Hapus Akun
                   </button>
                 </section>
               </div>
             )}
 
-            {(activeTab === "pentas" || activeTab === "hibah") && (
-              <div className="flex flex-col gap-4">
-                {/* Top Summary Cards */}
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
-                    <div className="flex items-center gap-4 mb-2">
-                      <CheckCircleIcon />
-                      <span className="text-[28px] font-bold text-[rgba(38,43,67,0.9)]">3</span>
-                    </div>
-                    <p className="text-[13px] font-medium text-[rgba(38,43,67,0.7)]">Pengajuan Disetujui</p>
-                  </div>
-                  <div className="flex flex-col rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
-                    <div className="flex items-center gap-4 mb-2">
-                      <CrossCircleIcon />
-                      <span className="text-[28px] font-bold text-[rgba(38,43,67,0.9)]">2</span>
-                    </div>
-                    <p className="text-[13px] font-medium text-[rgba(38,43,67,0.7)]">Pengajuan Ditolak</p>
-                  </div>
-                </div>
-
-                {/* Paket Disetujui Summary */}
-                <div className="flex flex-col rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
-                  <h3 className="mb-6 text-[15px] font-semibold text-[rgba(38,43,67,0.9)]">Paket yang Disetujui</h3>
-                  <div className="flex flex-wrap items-center gap-8">
-                    <div className="flex items-center gap-4">
-                      <StarCircleIcon />
-                      <div className="flex flex-col">
-                        <p className="text-[14px] font-medium text-[rgba(38,43,67,0.9)]">Pembinaan</p>
-                        <p className="text-[13px] text-[rgba(38,43,67,0.5)]">1 Paket</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <StarCircleIcon />
-                      <div className="flex flex-col">
-                        <p className="text-[14px] font-medium text-[rgba(38,43,67,0.9)]">Paket A</p>
-                        <p className="text-[13px] text-[rgba(38,43,67,0.5)]">0 Paket</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <BoxCircleIcon />
-                      <div className="flex flex-col">
-                        <p className="text-[14px] font-medium text-[rgba(38,43,67,0.9)]">Paket B</p>
-                        <p className="text-[13px] text-[rgba(38,43,67,0.5)]">2 Paket</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <BoxCircleIcon />
-                      <div className="flex flex-col">
-                        <p className="text-[14px] font-medium text-[rgba(38,43,67,0.9)]">Paket C</p>
-                        <p className="text-[13px] text-[rgba(38,43,67,0.5)]">0 Paket</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <BoxCircleIcon />
-                      <div className="flex flex-col">
-                        <p className="text-[14px] font-medium text-[rgba(38,43,67,0.9)]">Paket D</p>
-                        <p className="text-[13px] text-[rgba(38,43,67,0.5)]">0 Paket</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Data Table Block */}
-                <div className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white shadow-[0_4px_18px_rgba(38,43,67,0.08)] overflow-hidden">
-                  <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between border-b border-[rgba(38,43,67,0.12)]">
-                    <div className="flex h-11 w-full items-center gap-2.5 rounded-lg border border-[rgba(38,43,67,0.2)] px-4 sm:max-w-[400px]">
-                      <SearchIcon />
-                      <input
-                        type="text"
-                        placeholder="Cari bedasarkan nama"
-                        className="flex-1 bg-transparent text-[14px] text-[rgba(38,43,67,0.9)] outline-none placeholder:text-[rgba(38,43,67,0.4)]"
-                      />
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <button className="flex h-11 items-center justify-center gap-2 rounded-lg border border-[#c23513] px-5 transition-colors hover:bg-[rgba(194,53,19,0.04)]">
-                        <span className="text-[14px] font-medium text-[#c23513]">Terbaru</span>
-                        <SortArrowsIcon />
-                      </button>
-                      <button className="flex h-11 items-center justify-center gap-2 rounded-lg bg-[#c23513] px-5 transition-colors hover:bg-[#a62c10]">
-                        <span className="text-[14px] font-medium text-white">Filter</span>
-                        <span className="text-white"><FilterLinesIcon /></span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <div className="min-w-237.5">
-                      <div className="flex h-12 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
-                        <div className="flex items-center px-5 py-3 w-[260px]">
-                          <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-[rgba(38,43,67,0.5)]">NAMA KEGIATAN</p>
-                        </div>
-                        <div className="flex items-center px-5 py-3 w-[200px]">
-                          <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-[rgba(38,43,67,0.5)]">TANGGAL PENGAJUAN</p>
-                        </div>
-                        <div className="flex items-center px-5 py-3 w-[160px]">
-                          <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-[rgba(38,43,67,0.5)]">STATUS</p>
-                        </div>
-                        <div className="flex items-center px-5 py-3 w-[200px]">
-                          <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-[rgba(38,43,67,0.5)]">PAKET DISETUJUI</p>
-                        </div>
-                        <div className="flex items-center px-5 py-3 flex-1 justify-end pr-8">
-                          <p className="text-[12px] font-semibold uppercase tracking-[0.5px] text-[rgba(38,43,67,0.5)]">DETAIL</p>
-                        </div>
-                      </div>
-
-                      {dummyRiwayatData.map((row, index) => (
-                        <div key={row.id} className={`flex h-[60px] items-center ${index < dummyRiwayatData.length - 1 ? 'border-b border-[rgba(38,43,67,0.08)]' : ''}`}>
-                          <div className="w-[260px] px-5">
-                            <p className="text-[14px] font-semibold text-[rgba(38,43,67,0.9)]">{row.name}</p>
-                          </div>
-                          <div className="w-[200px] px-5">
-                            <p className="text-[14px] text-[rgba(38,43,67,0.7)]">{row.date}</p>
-                          </div>
-                          <div className="w-[160px] px-5">
-                            {row.status === "Selesai" ? (
-                              <span className="inline-flex items-center justify-center rounded-full bg-[#e8f5e9] px-3 py-1 text-[12px] font-medium text-[#4caf50]">
-                                Selesai
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center justify-center rounded-full bg-[#ffebee] px-3 py-1 text-[12px] font-medium text-[#f44336]">
-                                Ditolak
-                              </span>
-                            )}
-                          </div>
-                          <div className="w-[200px] px-5">
-                            <p className="text-[14px] text-[rgba(38,43,67,0.7)]">{row.paket}</p>
-                          </div>
-                          <div className="flex-1 flex justify-end px-5 pr-8">
-                            <button className="flex items-center justify-center p-2 rounded hover:bg-[#f4f5f8] transition-colors">
-                              <ArrowUpRightIcon />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
+            {activeTab === "pentas" && <RiwayatPengajuan title="Riwayat Pengajuan Pentas" rows={pentasRows} />}
+            {activeTab === "hibah" && <RiwayatPengajuan title="Riwayat Pengajuan Hibah" rows={hibahRows} />}
           </div>
         )}
-
       </div>
+
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 px-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-[0_20px_60px_rgba(0,0,0,0.2)]">
+            <h2 className="text-[18px] font-semibold text-[rgba(38,43,67,0.9)]">Hapus lembaga budaya?</h2>
+            <p className="mt-2 text-[14px] leading-6 text-[rgba(38,43,67,0.65)]">
+              Akun {deleteTarget.nama_lembaga} akan dihapus dari sistem.
+            </p>
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setDeleteTarget(null)} className="rounded-lg border border-[rgba(38,43,67,0.2)] px-5 py-2 text-[14px] font-medium text-[rgba(38,43,67,0.7)]">
+                Batal
+              </button>
+              <button type="button" onClick={() => void deleteLembaga()} disabled={isSaving} className="rounded-lg bg-[#ff4d49] px-5 py-2 text-[14px] font-medium text-white disabled:opacity-60">
+                {isSaving ? "Menghapus..." : "Hapus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
+  );
+}
+
+function TableHead({ label, className, centered = false }: { label: string; className: string; centered?: boolean }) {
+  return (
+    <div className={`flex items-center p-5 ${className}`}>
+      <p className={`flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)] ${centered ? "text-center" : ""}`}>{label}</p>
+      <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+    </div>
+  );
+}
+
+function EmptyRow({ text }: { text: string }) {
+  return (
+    <div className="flex h-24 items-center justify-center border-b border-[rgba(38,43,67,0.08)] px-5 text-[14px] text-[rgba(38,43,67,0.55)]">
+      {text}
+    </div>
+  );
+}
+
+function StatusPill({ active }: { active: boolean }) {
+  return active ? (
+    <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#72e128] px-[18px] py-[4px] text-[13px] font-medium text-white shadow-sm">
+      Aktif
+    </span>
+  ) : (
+    <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full bg-[#ff4d49] px-[18px] py-[4px] text-[13px] font-medium text-white shadow-sm">
+      Non-Aktif
+    </span>
+  );
+}
+
+function TabButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[14px] font-medium transition-colors ${
+        active ? "border-[#c23513] bg-[#c23513] text-white" : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
+      }`}
+    >
+      {icon} {label}
+    </button>
+  );
+}
+
+function RiwayatPengajuan({ title, rows }: { title: string; rows: Pengajuan[] }) {
+  const approved = rows.filter((item) => item.status === "SELESAI").length;
+  const rejected = rows.filter((item) => item.status === "DITOLAK").length;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <SummaryCard label="Pengajuan Disetujui" value={approved} tone="success" />
+        <SummaryCard label="Pengajuan Ditolak" value={rejected} tone="danger" />
+      </div>
+
+      <div className="overflow-hidden rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+        <div className="border-b border-[rgba(38,43,67,0.12)] p-5">
+          <h3 className="text-[15px] font-semibold text-[rgba(38,43,67,0.9)]">{title}</h3>
+        </div>
+        <div className="overflow-x-auto">
+          <div className="min-w-237.5">
+            <div className="flex h-12 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
+              <TableHead className="w-[300px]" label="Nama Kegiatan" />
+              <TableHead className="w-[220px]" label="Tanggal Pengajuan" />
+              <TableHead className="w-[180px]" label="Status" />
+              <TableHead className="w-[220px]" label="Paket Disetujui" />
+              <TableHead className="flex-1" label="Detail" centered />
+            </div>
+
+            {rows.length === 0 && <EmptyRow text="Belum ada riwayat pengajuan untuk kategori ini." />}
+            {rows.map((row, index) => (
+              <div key={row.pengajuan_id} className={`flex h-[60px] items-center ${index < rows.length - 1 ? "border-b border-[rgba(38,43,67,0.08)]" : ""}`}>
+                <div className="w-[300px] px-5">
+                  <p className="truncate text-[14px] font-semibold text-[rgba(38,43,67,0.9)]">{row.judul_kegiatan || row.jenis_kegiatan || "-"}</p>
+                </div>
+                <div className="w-[220px] px-5">
+                  <p className="text-[14px] text-[rgba(38,43,67,0.7)]">{formatDate(row.tanggal_pengajuan)}</p>
+                </div>
+                <div className="w-[180px] px-5">
+                  <span className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-[12px] font-medium ${row.status === "DITOLAK" ? "bg-[#ffebee] text-[#f44336]" : "bg-[#e8f5e9] text-[#4caf50]"}`}>
+                    {getStatusLabel(row.status)}
+                  </span>
+                </div>
+                <div className="w-[220px] px-5">
+                  <p className="truncate text-[14px] text-[rgba(38,43,67,0.7)]">{row.paket_fasilitasi?.nama_paket || "-"}</p>
+                </div>
+                <div className="flex flex-1 justify-center px-5">
+                  <Link href={`/dashboard/admin/status/${row.pengajuan_id}`} className="flex items-center justify-center rounded p-2 text-[#c23513] transition-colors hover:bg-[#f4f5f8]" aria-label="Lihat detail pengajuan">
+                    <ArrowUpRightIcon />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SummaryCard({ label, value, tone }: { label: string; value: number; tone: "success" | "danger" }) {
+  return (
+    <div className="flex flex-col rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+      <div className="mb-2 flex items-center gap-4">
+        <span className={`flex size-8 items-center justify-center rounded-full ${tone === "success" ? "bg-[#e8f5e9] text-[#4caf50]" : "bg-[#ffebee] text-[#f44336]"}`}>
+          {tone === "success" ? "✓" : "×"}
+        </span>
+        <span className="text-[28px] font-bold text-[rgba(38,43,67,0.9)]">{value}</span>
+      </div>
+      <p className="text-[13px] font-medium text-[rgba(38,43,67,0.7)]">{label}</p>
+    </div>
   );
 }

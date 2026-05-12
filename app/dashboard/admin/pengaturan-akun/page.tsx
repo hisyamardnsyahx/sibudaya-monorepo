@@ -7,7 +7,6 @@ import { useToast } from "@/app/lib/toast-context";
 import type {
   AdminAccount,
   CreateAdminAccountDto,
-  ResetAdminPasswordDto,
   UpdateAdminAccountDto,
 } from "@/app/lib/types";
 
@@ -31,11 +30,6 @@ type NewAccountForm = {
   confirmPassword: string;
 };
 
-type ResetPasswordForm = {
-  newPassword: string;
-  confirmNewPassword: string;
-};
-
 const EMPTY_FORM: NewAccountForm = {
   firstName: "",
   lastName: "",
@@ -44,11 +38,6 @@ const EMPTY_FORM: NewAccountForm = {
   address: "",
   password: "",
   confirmPassword: "",
-};
-
-const EMPTY_RESET_FORM: ResetPasswordForm = {
-  newPassword: "",
-  confirmNewPassword: "",
 };
 
 function getInitials(firstName: string, lastName: string) {
@@ -145,8 +134,6 @@ export default function PengaturanAkunPage() {
 
   const [createForm, setCreateForm] = useState<NewAccountForm>(EMPTY_FORM);
   const [editForm, setEditForm] = useState<NewAccountForm>(EMPTY_FORM);
-  const [resetForm, setResetForm] = useState<ResetPasswordForm>(EMPTY_RESET_FORM);
-
   const [error, setError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -170,11 +157,6 @@ export default function PengaturanAkunPage() {
   const resetEditForm = () => {
     setEditForm(EMPTY_FORM);
     setEditError(null);
-  };
-
-  const resetPasswordForm = () => {
-    setResetForm(EMPTY_RESET_FORM);
-    setResetError(null);
   };
 
   const loadAdmins = async () => {
@@ -252,7 +234,7 @@ export default function PengaturanAkunPage() {
       confirmPassword: "",
     });
     setEditError(null);
-    resetPasswordForm();
+    setResetError(null);
     setActiveTab("informasi");
     setShowDetailView(true);
   };
@@ -316,31 +298,10 @@ export default function PengaturanAkunPage() {
 
     setResetError(null);
 
-    if (!resetForm.newPassword || !resetForm.confirmNewPassword) {
-      setResetError("Password baru dan konfirmasi password wajib diisi.");
-      return;
-    }
-
-    if (resetForm.newPassword.length < 8) {
-      setResetError("Password baru minimal 8 karakter.");
-      return;
-    }
-
-    if (resetForm.newPassword !== resetForm.confirmNewPassword) {
-      setResetError("Password baru dan konfirmasi password harus sama.");
-      return;
-    }
-
-    const payload: ResetAdminPasswordDto = {
-      new_password: resetForm.newPassword,
-      confirm_new_password: resetForm.confirmNewPassword,
-    };
-
     setSubmittingReset(true);
     try {
-      await adminAkunApi.resetPassword(selectedAccount.id, payload);
-      setShowResetModal(false);
-      resetPasswordForm();
+      await adminAkunApi.resetPassword(selectedAccount.id);
+      setResetError(null);
       showToast("Password admin berhasil direset.", "success");
     } catch (err) {
       setResetError(getApiErrorMessage(err, "Gagal mereset password admin."));
@@ -645,52 +606,11 @@ export default function PengaturanAkunPage() {
               <div className="flex flex-col gap-4">
                 <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
                   <form onSubmit={handleResetPassword} className="flex flex-col gap-6">
-                    <h3 className="text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Change Password</h3>
-                    
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                      <div className="relative">
-                        <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                          New Password
-                        </label>
-                        <input
-                          type="password"
-                          placeholder="••••••••••••"
-                          value={resetForm.newPassword}
-                          onChange={(e) => setResetForm(prev => ({ ...prev, newPassword: e.target.value }))}
-                          className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
-                        />
-                      </div>
-                      
-                      <div className="relative">
-                        <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-                          Confirm New Password
-                        </label>
-                        <input
-                          type="password"
-                          placeholder="••••••••••••"
-                          value={resetForm.confirmNewPassword}
-                          onChange={(e) => setResetForm(prev => ({ ...prev, confirmNewPassword: e.target.value }))}
-                          className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="text-[14px] text-[#6d788d]">
-                      <p className="mb-3 font-medium">Password Requirements:</p>
-                      <ul className="flex flex-col gap-2 pl-1">
-                        <li className="flex items-center gap-2.5">
-                          <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
-                          Minimum 8 characters long - the more, the better
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
-                          At least one lowercase character
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <span className="size-[5px] rounded-full bg-[#6d788d]"></span>
-                          At least one number, symbol, or whitespace character
-                        </li>
-                      </ul>
+                    <div>
+                      <h3 className="text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Reset Password Admin</h3>
+                      <p className="mt-2 text-[14px] leading-6 text-[#6d788d]">
+                        Password akan direset ke password default dari konfigurasi backend.
+                      </p>
                     </div>
 
                     {resetError && <p className="text-[13px] text-[#c23513]">{resetError}</p>}
@@ -701,14 +621,7 @@ export default function PengaturanAkunPage() {
                         disabled={submittingReset}
                         className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        {submittingReset ? "Saving..." : "Save Changes"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={resetPasswordForm}
-                        className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
-                      >
-                        Reset
+                        {submittingReset ? "Mereset..." : "Reset Password"}
                       </button>
                     </div>
                   </form>

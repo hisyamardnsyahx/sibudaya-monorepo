@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { adminPengajuanApi } from "@/app/lib/api";
-import type { FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
+import { adminLembagaApi, adminPengajuanApi } from "@/app/lib/api";
+import type { AdminDashboardSummary, FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
 
 type SubmissionStatus = "selesai" | "perlu_tindakan" | "dalam_proses" | "ditolak";
 
@@ -19,6 +19,66 @@ type Submission = {
 };
 
 type SubmissionJenisFilter = "all" | "hibah" | "pentas";
+
+type DashboardStats = {
+  nikTerdaftar: number;
+  kunjunganWeb: number;
+  periodeKunjungan: string;
+};
+
+const DEFAULT_DASHBOARD_STATS: DashboardStats = {
+  nikTerdaftar: 0,
+  kunjunganWeb: 0,
+  periodeKunjungan: "Total kunjungan tercatat",
+};
+
+function readNumber(...values: unknown[]): number | null {
+  for (const value of values) {
+    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "string" && value.trim() !== "") {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed)) return parsed;
+    }
+  }
+
+  return null;
+}
+
+function pickNumber(...values: unknown[]): number {
+  return readNumber(...values) ?? 0;
+}
+
+function normalizeDashboardStats(
+  summary: AdminDashboardSummary | null,
+  fallbackNikTerdaftar?: number,
+): DashboardStats {
+  if (!summary) return DEFAULT_DASHBOARD_STATS;
+
+  return {
+    nikTerdaftar: readNumber(
+      summary.statistik.nik_terdaftar,
+      summary.statistik.total_nik_terdaftar,
+      summary.statistik.total_lembaga_terdaftar,
+      summary.nik_terdaftar,
+      summary.total_nik_terdaftar,
+      summary.total_lembaga_terdaftar,
+    ) ?? fallbackNikTerdaftar ?? 0,
+    kunjunganWeb: pickNumber(
+      summary.statistik.kunjungan_web,
+      summary.statistik.total_kunjungan_web,
+      summary.statistik.total_kunjungan,
+      summary.statistik.web_visits,
+      summary.kunjungan_web,
+      summary.total_kunjungan_web,
+      summary.total_kunjungan,
+      summary.web_visits,
+    ),
+    periodeKunjungan:
+      summary.periode_kunjungan?.trim() ||
+      summary.visit_period?.trim() ||
+      DEFAULT_DASHBOARD_STATS.periodeKunjungan,
+  };
+}
 
 function hasAdminActionRequired(p: Pengajuan): boolean {
   const isHibah = p.jenis_fasilitasi_id === 2;
@@ -615,8 +675,8 @@ function SearchAndToolbar({
 /* ───────── Table ───────── */
 
 function SubmissionHeader() {
-  const headings = ["NAMA KEGIATAN", "NAMA LEMBAGA", "KATEGORI", "TANGGAL PENGAJUAN", "STATUS", "ACTIONS"];
-  const widths = ["w-[250px]", "w-[200px]", "flex-1 min-w-0", "flex-1 min-w-0", "w-[165px]", "w-[120px]"];
+  const headings = ["NAMA LEMBAGA", "NAMA KEGIATAN", "KATEGORI", "TANGGAL PENGAJUAN", "STATUS", "ACTIONS"];
+  const widths = ["w-[190px]", "w-[210px]", "w-[170px]", "w-[190px]", "w-[130px]", "w-[80px]"];
 
   return (
     <div className="flex h-16 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
@@ -641,22 +701,22 @@ function SubmissionRow({ submission, isLast }: { submission: Submission; isLast:
 
   return (
     <div className={`flex h-12.5 ${!isLast ? "border-b border-[rgba(38,43,67,0.12)]" : ""}`}>
-      {/* Nama Kegiatan */}
-      <div className="flex w-[250px] items-center p-5">
-        <p className="text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)] line-clamp-2">
-          {submission.activityName}
-        </p>
-      </div>
-
       {/* Nama Lembaga */}
-      <div className="flex w-[200px] items-center p-5">
+      <div className="flex w-[190px] items-center p-5">
         <p className="text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)] line-clamp-2">
           {submission.institutionName}
         </p>
       </div>
 
+      {/* Nama Kegiatan */}
+      <div className="flex w-[210px] items-center p-5">
+        <p className="text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)] line-clamp-2">
+          {submission.activityName}
+        </p>
+      </div>
+
       {/* Kategori */}
-      <div className="flex min-w-0 flex-1 items-center gap-3 p-5">
+      <div className="flex w-[170px] items-center gap-3 p-5">
         <span className="flex size-7.5 shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)]">
           <Image
             src={categoryIcon.src}
@@ -672,14 +732,14 @@ function SubmissionRow({ submission, isLast }: { submission: Submission; isLast:
       </div>
 
       {/* Tanggal Pengajuan */}
-      <div className="flex min-w-0 flex-1 items-center p-5">
+      <div className="flex w-[190px] items-center p-5">
         <p className="whitespace-nowrap text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)]">
           {submission.submittedAt}
         </p>
       </div>
 
       {/* Status */}
-      <div className="flex w-41.25 items-center p-5">
+      <div className="flex w-[130px] items-center p-5">
         <span
           className={`inline-flex items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-medium leading-5 ${status.className}`}
         >
@@ -688,7 +748,7 @@ function SubmissionRow({ submission, isLast }: { submission: Submission; isLast:
       </div>
 
       {/* Actions */}
-      <div className="flex w-30 items-center justify-center p-5">
+      <div className="flex w-[80px] items-center justify-center p-5">
         <Link
           href={submission.actionHref}
           className="inline-flex size-8.5 items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
@@ -706,7 +766,7 @@ function SubmissionStatusTable({ submissions }: { submissions: Submission[] }) {
     <>
       <div className="hidden overflow-hidden rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)] lg:block">
         <div className="overflow-x-auto">
-          <div className="min-w-[1150px]">
+          <div className="min-w-[970px]">
             <SubmissionHeader />
 
             {submissions.length > 0 ? (
@@ -791,6 +851,7 @@ function SubmissionStatusTable({ submissions }: { submissions: Submission[] }) {
 
 export default function AdminDashboardPage() {
   const [allSubmissions, setAllSubmissions] = useState<Submission[]>([]);
+  const [dashboardStats, setDashboardStats] = useState<DashboardStats>(DEFAULT_DASHBOARD_STATS);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
@@ -819,12 +880,34 @@ export default function AdminDashboardPage() {
               : "DALAM_PROSES",
     };
 
-    adminPengajuanApi.getAll(filter)
-      .then((listData) => {
-        setAllSubmissions(listData.map(mapPengajuanToSubmission));
+    Promise.allSettled([
+      adminPengajuanApi.getAll(filter),
+      adminPengajuanApi.getDashboard(filter),
+      adminLembagaApi.getAll(),
+    ])
+      .then(([listResult, dashboardResult, lembagaResult]) => {
+        const fallbackNikTerdaftar =
+          lembagaResult.status === "fulfilled"
+            ? lembagaResult.value.filter((lembaga) => lembaga.nik_lembaga || lembaga.sertifikat_nik).length
+            : undefined;
+
+        setAllSubmissions(
+          listResult.status === "fulfilled"
+            ? listResult.value.map(mapPengajuanToSubmission)
+            : [],
+        );
+        setDashboardStats(
+          dashboardResult.status === "fulfilled"
+            ? normalizeDashboardStats(dashboardResult.value, fallbackNikTerdaftar)
+            : {
+                ...DEFAULT_DASHBOARD_STATS,
+                nikTerdaftar: fallbackNikTerdaftar ?? DEFAULT_DASHBOARD_STATS.nikTerdaftar,
+              },
+        );
       })
       .catch(() => {
         setAllSubmissions([]);
+        setDashboardStats(DEFAULT_DASHBOARD_STATS);
       })
       .finally(() => setLoading(false));
   }, [deferredSearchQuery, endDate, jenisFilter, sortOrder, startDate, statusFilter]);
@@ -866,15 +949,15 @@ export default function AdminDashboardPage() {
   const selesai = submissions.filter((s) => s.status === "selesai").length;
 
   return (
-    <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
-      <div className="mx-auto w-full max-w-237.5 pb-10 pt-6 lg:pt-7">
+    <section className="h-full overflow-y-auto px-4 py-6 sm:px-6 lg:px-5">
+      <div className="mx-auto w-full max-w-[980px] pb-10 pt-6 lg:pt-7">
         {/* Stats Cards */}
         <div className="mb-8 flex flex-col gap-6">
           {/* Top row cards */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
             <TopStatCard
               title="NIK Terdaftar"
-              value="107"
+              value={dashboardStats.nikTerdaftar}
               subtitle="Total Users"
               icon={<UsersIcon />}
               iconBgClass="bg-[rgba(194,53,19,0.16)]"
@@ -882,8 +965,8 @@ export default function AdminDashboardPage() {
             />
             <TopStatCard
               title="Kunjungan Web"
-              value="37"
-              subtitle="23 Februari - 29 Februari 2026"
+              value={dashboardStats.kunjunganWeb}
+              subtitle={dashboardStats.periodeKunjungan}
               icon={<UserSearchIcon />}
               iconBgClass="bg-[rgba(253,181,40,0.16)]"
               iconColorClass="text-[#fdb528]"

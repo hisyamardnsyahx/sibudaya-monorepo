@@ -14,6 +14,11 @@ type PdfPreviewState = {
   isObjectUrl: boolean;
 };
 
+type JenisFasilitasi = {
+  jenis: string;
+  danaPembinaan: string;
+};
+
 async function buildPdfPreviewState(url: string, filename: string): Promise<PdfPreviewState> {
   const token = getAccessToken();
 

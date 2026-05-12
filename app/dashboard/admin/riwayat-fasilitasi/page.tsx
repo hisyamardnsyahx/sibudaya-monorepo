@@ -1,343 +1,431 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
+import { adminPengajuanApi } from "@/app/lib/api";
+import type { FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
 
-// Icons
+type TabKey = "pentas" | "hibah";
+type RiwayatStatus = "selesai" | "ditolak" | "dalam_proses";
+
+type RiwayatRow = {
+  id: string;
+  kegiatan: string;
+  tanggal: string;
+  tanggalTime: number;
+  status: RiwayatStatus;
+  paket: string;
+};
+
 function CheckIcon() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M20 6L9 17L4 12" stroke="#72e128" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20 6 9 17l-5-5" stroke="#72e128" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function XIcon() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M18 6L6 18M6 6L18 18" stroke="#ff4d49" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M18 6 6 18M6 6l12 12" stroke="#ff4d49" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function StarIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-function PackageIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M21 16V8C21 6.89543 20.1046 6 19 6H5C3.89543 6 3 6.89543 3 8V16C3 17.1046 3.89543 18 5 18H19C20.1046 18 21 17.1046 21 16Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M8 10L12 14L16 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function SearchIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z" stroke="rgba(38,43,67,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M21 21L16.65 16.65" stroke="rgba(38,43,67,0.4)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z" stroke="rgba(38,43,67,0.4)" strokeWidth="2" />
+      <path d="m21 21-4.35-4.35" stroke="rgba(38,43,67,0.4)" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function FilterIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M4 6H20M7 12H17M10 18H14" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 6h16M7 12h10M10 18h4" stroke="white" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }
 
 function ArrowUpDownIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M7 3L7 21M7 3L3 7M7 3L11 7M17 21V3M17 21L13 17M17 21L21 17" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M7 3v18M7 3 3 7M7 3l4 4M17 21V3M17 21l-4-4M17 21l4-4" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function ExportIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M12 15V3M12 15L8 11M12 15L16 11M2 17V20C2 20.5523 2.44772 21 3 21H21C21.5523 21 22 20.5523 22 20V17" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 15V3M12 15l-4-4M12 15l4-4M2 17v3a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-3" stroke="#c23513" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
 function CouponIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M2 4C2 3.44772 2.44772 3 3 3H21C21.5523 3 22 3.44772 22 4V9C20.8954 9 20 9.89543 20 11C20 12.1046 20.8954 13 22 13V18C22 18.5523 21.5523 19 21 19H3C2.44772 19 2 18.5523 2 18V13C3.10457 13 4 12.1046 4 11C4 9.89543 3.10457 9 2 9V4ZM9 6V16H11V6H9Z" fill="currentColor"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M2 4a1 1 0 0 1 1-1h18a1 1 0 0 1 1 1v5a2 2 0 0 0 0 4v5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-5a2 2 0 0 0 0-4V4Zm7 2v10h2V6H9Z" fill="currentColor" />
     </svg>
   );
 }
 
 function ShoppingBagIcon() {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M7 8V6C7 3.23858 9.23858 1 12 1C14.7614 1 17 3.23858 17 6V8H20C20.5523 8 21 8.44772 21 9V21C21 21.5523 20.5523 22 20 22H4C3.44772 22 3 21.5523 3 21V9C3 8.44772 3.44772 8 4 8H7ZM7 10H5V20H19V10H17V12H15V10H9V12H7V10ZM9 8H15V6C15 4.34315 13.6569 3 12 3C10.3431 3 9 4.34315 9 6V8Z" fill="currentColor"/>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M7 8V6a5 5 0 0 1 10 0v2h3a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1h3Zm2 0h6V6a3 3 0 0 0-6 0v2Zm-2 2H5v10h14V10h-2v2h-2v-2H9v2H7v-2Z" fill="currentColor" />
     </svg>
   );
 }
 
 function CalendarIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M8 2V5" stroke="#4a5066" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M16 2V5" stroke="#4a5066" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M3 9H21" stroke="#4a5066" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-      <rect x="3" y="4" width="18" height="17" rx="2" stroke="#4a5066" strokeWidth="2"/>
-      <rect x="7" y="12" width="3" height="3" rx="0.5" fill="#4a5066"/>
-      <rect x="12" y="12" width="3" height="3" rx="0.5" fill="#4a5066"/>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M8 2v3M16 2v3M3 9h18" stroke="#4a5066" strokeWidth="2" strokeLinecap="round" />
+      <rect x="3" y="4" width="18" height="17" rx="2" stroke="#4a5066" strokeWidth="2" />
     </svg>
   );
 }
 
 function ArrowUpRightIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M8 8H16V16" stroke="#c23513" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
-      <path d="M16 8L8 16" stroke="#c23513" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M8 8h8v8M16 8l-8 8" stroke="#c23513" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
 
-const dummyTableData = [
-  { kegiatan: "Sanggar Tribhuwana", tanggal: "14 Januari 2026", status: "Selesai", paket: "Pembinaan" },
-  { kegiatan: "Sanggar Tribhuwana", tanggal: "14 Januari 2026", status: "Ditolak", paket: "Paket A" },
-  { kegiatan: "Sanggar Tribhuwana", tanggal: "14 Januari 2026", status: "Selesai", paket: "Paket B" },
-  { kegiatan: "Sanggar Tribhuwana", tanggal: "14 Januari 2026", status: "Selesai", paket: "Paket B" },
-];
+function formatDate(value?: string | null): string {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function statusFromPengajuan(row: Pengajuan): RiwayatStatus {
+  const hasRejectedStep =
+    row.status === "DITOLAK" ||
+    row.status_pemeriksaan === "DITOLAK" ||
+    row.survey_lapangan?.status === "DITOLAK" ||
+    row.laporan_kegiatan?.status === "DITOLAK" ||
+    row.pengiriman_sarana?.status === "DITOLAK" ||
+    row.pencairan_dana?.status === "DITOLAK";
+
+  if (hasRejectedStep) return "ditolak";
+  if (row.status === "SELESAI") return "selesai";
+  return "dalam_proses";
+}
+
+function mapPengajuan(row: Pengajuan): RiwayatRow {
+  const date = row.tanggal_pengajuan ? new Date(row.tanggal_pengajuan) : null;
+  return {
+    id: row.pengajuan_id,
+    kegiatan: row.judul_kegiatan || row.jenis_kegiatan || row.lembaga_budaya?.nama_lembaga || "Pengajuan",
+    tanggal: formatDate(row.tanggal_pengajuan),
+    tanggalTime: date && !Number.isNaN(date.getTime()) ? date.getTime() : 0,
+    status: statusFromPengajuan(row),
+    paket: row.paket_fasilitasi?.nama_paket || "-",
+  };
+}
+
+const statusStyles: Record<RiwayatStatus, { label: string; className: string }> = {
+  selesai: {
+    label: "Selesai",
+    className: "bg-[rgba(114,225,40,0.16)] text-[#58be15]",
+  },
+  ditolak: {
+    label: "Ditolak",
+    className: "bg-[#c23513] text-white",
+  },
+  dalam_proses: {
+    label: "Dalam Proses",
+    className: "bg-[rgba(253,181,40,0.16)] text-[#eea006]",
+  },
+};
+
+const defaultApprovedPackageNames = ["Pembinaan", "Paket A", "Paket B", "Paket C", "Paket D"];
 
 export default function RiwayatFasilitasiPage() {
-  const [activeTab, setActiveTab] = useState<"pentas" | "hibah">("pentas");
+  const [activeTab, setActiveTab] = useState<TabKey>("pentas");
+  const [rows, setRows] = useState<RiwayatRow[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [statusFilter, setStatusFilter] = useState<"all" | RiwayatStatus>("all");
+  const deferredSearch = useDeferredValue(searchQuery);
+
+  const loadData = useCallback(async () => {
+    setIsLoading(true);
+    setErrorMessage("");
+
+    const filter: FilterPengajuanDto = {
+      jenis_fasilitasi_id: activeTab === "pentas" ? 1 : 2,
+      search: deferredSearch.trim() || undefined,
+      status:
+        statusFilter === "all"
+          ? undefined
+          : statusFilter === "selesai"
+            ? "SELESAI"
+            : statusFilter === "ditolak"
+              ? "DITOLAK"
+              : "DALAM_PROSES",
+      start_date: startDate || undefined,
+      end_date: endDate || undefined,
+      sort_by: "tanggal_pengajuan",
+      sort_order: sortOrder,
+      page: 1,
+      limit: 100,
+    };
+
+    try {
+      const data = await adminPengajuanApi.getAll(filter);
+      setRows(data.map(mapPengajuan));
+    } catch (error) {
+      setRows([]);
+      setErrorMessage(error instanceof Error && error.message ? error.message : "Gagal memuat riwayat fasilitasi.");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [activeTab, deferredSearch, endDate, sortOrder, startDate, statusFilter]);
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => void loadData(), 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [loadData]);
+
+  const filteredRows = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const startTime = startDate ? new Date(`${startDate}T00:00:00`).getTime() : null;
+    const endTime = endDate ? new Date(`${endDate}T23:59:59`).getTime() : null;
+
+    return rows
+      .filter((row) => {
+        const matchesSearch = query ? row.kegiatan.toLowerCase().includes(query) || row.paket.toLowerCase().includes(query) : true;
+        const matchesStatus = statusFilter === "all" ? true : row.status === statusFilter;
+        const matchesStart = startTime === null ? true : row.tanggalTime >= startTime;
+        const matchesEnd = endTime === null ? true : row.tanggalTime <= endTime;
+        return matchesSearch && matchesStatus && matchesStart && matchesEnd;
+      })
+      .sort((a, b) => (sortOrder === "desc" ? b.tanggalTime - a.tanggalTime : a.tanggalTime - b.tanggalTime));
+  }, [endDate, rows, searchQuery, sortOrder, startDate, statusFilter]);
+
+  const approvedCount = filteredRows.filter((row) => row.status === "selesai").length;
+  const rejectedCount = filteredRows.filter((row) => row.status === "ditolak").length;
+  const approvedPackages = useMemo(() => {
+    const counts = new Map<string, number>();
+    filteredRows
+      .filter((row) => row.status === "selesai" && row.paket !== "-")
+      .forEach((row) => counts.set(row.paket, (counts.get(row.paket) ?? 0) + 1));
+    const packageNames = new Set([...defaultApprovedPackageNames, ...counts.keys()]);
+    return Array.from(packageNames).map((name) => ({ name, count: counts.get(name) ?? 0 }));
+  }, [filteredRows]);
+
+  function exportCsv() {
+    const header = ["Nama Kegiatan", "Tanggal Pengajuan", "Status", "Paket Disetujui"];
+    const csvRows = filteredRows.map((row) => [
+      row.kegiatan,
+      row.tanggal,
+      statusStyles[row.status].label,
+      row.paket,
+    ]);
+    const csv = [header, ...csvRows]
+      .map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `riwayat-fasilitasi-${activeTab}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
       <div className="mx-auto w-full max-w-237.5 pb-10 pt-6 lg:pt-7">
-        
-        {/* Page Header */}
-        <div className="flex flex-col gap-4 mb-8">
-          <h1 className="text-[28px] font-bold leading-10.5 text-[rgba(38,43,67,0.9)]">
-            Riwayat Fasilitasi
-          </h1>
+        <div className="mb-8 flex flex-col gap-4">
+          <h1 className="text-[28px] font-bold leading-10.5 text-[rgba(38,43,67,0.9)]">Riwayat Fasilitasi</h1>
           <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.9)]">
-            Pantau perkembangan pengajuan fasilitasi pentas dan sarana prasarana yang telah diajukan.
+            Pantau riwayat pengajuan fasilitasi pentas dan sarana prasarana dari data admin.
           </p>
         </div>
 
-        {/* Tabs and Export */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3 overflow-x-auto pb-1">
             <button
+              type="button"
               onClick={() => setActiveTab("pentas")}
               className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-[15px] font-medium leading-[22px] transition-colors ${
-                activeTab === "pentas"
-                  ? "border-[#c23513] bg-[#c23513] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]"
-                  : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
+                activeTab === "pentas" ? "border-[#c23513] bg-[#c23513] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]" : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
               }`}
             >
               <CouponIcon />
               <span>Pengajuan Pentas</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab("hibah")}
               className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-[15px] font-medium leading-[22px] transition-colors ${
-                activeTab === "hibah"
-                  ? "border-[#c23513] bg-[#c23513] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]"
-                  : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
+                activeTab === "hibah" ? "border-[#c23513] bg-[#c23513] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]" : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
               }`}
             >
               <ShoppingBagIcon />
               <span>Pengajuan Hibah</span>
             </button>
           </div>
-          <button className="flex shrink-0 items-center gap-2 rounded-lg border border-transparent bg-[#f1e4de] px-4 py-2 text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)] font-medium">
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={filteredRows.length === 0}
+            className="flex shrink-0 items-center gap-2 rounded-lg border border-transparent bg-[#f1e4de] px-4 py-2 font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)] disabled:cursor-not-allowed disabled:opacity-50"
+          >
             <ExportIcon />
             <span>Export Tabel</span>
           </button>
         </div>
 
-        {/* Date Range Filters */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 mb-6">
-          <div className="flex h-12 w-full items-center justify-between rounded-lg border border-[rgba(38,43,67,0.12)] bg-white px-4">
-            <input type="text" placeholder="Mulai tanggal" className="h-full w-full bg-transparent text-[15px] outline-none placeholder:text-[rgba(38,43,67,0.4)]" />
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="flex h-12 w-full items-center justify-between rounded-lg border border-[rgba(38,43,67,0.12)] bg-white px-4">
+            <input type="date" value={startDate} onChange={(event) => setStartDate(event.target.value)} className="scheme-light h-full w-full bg-transparent text-[15px] text-[rgba(38,43,67,0.9)] outline-none" />
             <CalendarIcon />
-          </div>
-          <div className="flex h-12 w-full items-center justify-between rounded-lg border border-[rgba(38,43,67,0.12)] bg-white px-4">
-            <input type="text" placeholder="Sampai" className="h-full w-full bg-transparent text-[15px] outline-none placeholder:text-[rgba(38,43,67,0.4)]" />
+          </label>
+          <label className="flex h-12 w-full items-center justify-between rounded-lg border border-[rgba(38,43,67,0.12)] bg-white px-4">
+            <input type="date" value={endDate} onChange={(event) => setEndDate(event.target.value)} className="scheme-light h-full w-full bg-transparent text-[15px] text-[rgba(38,43,67,0.9)] outline-none" />
             <CalendarIcon />
-          </div>
+          </label>
         </div>
 
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-6 mb-6">
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-6">
           <div className="flex flex-col gap-2 rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
             <div className="flex items-center gap-4">
-              <div className="flex size-11 items-center justify-center rounded-lg bg-[rgba(114,225,40,0.16)]">
-                <CheckIcon />
-              </div>
-              <p className="text-[28px] font-medium leading-9 text-[rgba(38,43,67,0.9)]">3</p>
+              <div className="flex size-11 items-center justify-center rounded-lg bg-[rgba(114,225,40,0.16)]"><CheckIcon /></div>
+              <p className="text-[28px] font-medium leading-9 text-[rgba(38,43,67,0.9)]">{approvedCount}</p>
             </div>
             <p className="text-[14px] leading-5 text-[rgba(38,43,67,0.7)]">Pengajuan Disetujui</p>
           </div>
-          
           <div className="flex flex-col gap-2 rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
             <div className="flex items-center gap-4">
-              <div className="flex size-11 items-center justify-center rounded-lg bg-[rgba(255,77,73,0.16)]">
-                <XIcon />
-              </div>
-              <p className="text-[28px] font-medium leading-9 text-[rgba(38,43,67,0.9)]">2</p>
+              <div className="flex size-11 items-center justify-center rounded-lg bg-[rgba(255,77,73,0.16)]"><XIcon /></div>
+              <p className="text-[28px] font-medium leading-9 text-[rgba(38,43,67,0.9)]">{rejectedCount}</p>
             </div>
             <p className="text-[14px] leading-5 text-[rgba(38,43,67,0.7)]">Pengajuan Ditolak</p>
           </div>
         </div>
 
-        {/* Paket yang Disetujui Section */}
-        <div className="rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)] mb-6">
-          <h3 className="text-[16px] font-medium leading-6 text-[rgba(38,43,67,0.9)] mb-5">Paket yang Disetujui</h3>
+        <div className="mb-6 rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
+          <h3 className="mb-5 text-[16px] font-medium leading-6 text-[rgba(38,43,67,0.9)]">Paket yang Disetujui</h3>
           <div className="flex flex-wrap gap-6 lg:gap-12">
-            <div className="flex items-center gap-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[rgba(194,53,19,0.16)] text-[#c23513]">
-                <StarIcon />
+            {approvedPackages.map((item) => (
+              <div key={item.name} className="flex items-center gap-4">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[rgba(194,53,19,0.16)] text-[#c23513]"><StarIcon /></div>
+                <div className="flex flex-col">
+                  <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">{item.name}</p>
+                  <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">{item.count} Paket</p>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Pembinaan</p>
-                <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">1 Paket</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[rgba(194,53,19,0.16)] text-[#c23513]">
-                <StarIcon />
-              </div>
-              <div className="flex flex-col">
-                <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Paket A</p>
-                <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">0 Paket</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[rgba(38,198,249,0.16)] text-[#26c6f9]">
-                <PackageIcon />
-              </div>
-              <div className="flex flex-col">
-                <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Paket B</p>
-                <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">2 Paket</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[rgba(38,198,249,0.16)] text-[#26c6f9]">
-                <PackageIcon />
-              </div>
-              <div className="flex flex-col">
-                <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Paket C</p>
-                <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">0 Paket</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[rgba(38,198,249,0.16)] text-[#26c6f9]">
-                <PackageIcon />
-              </div>
-              <div className="flex flex-col">
-                <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Paket D</p>
-                <p className="text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">0 Paket</p>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
 
-        {/* Table Section */}
         <div className="rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
-          {/* Search & Toolbar */}
           <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex h-12 w-full items-center gap-2.5 rounded-lg border-2 border-[#c23513] px-4 sm:max-w-111.75">
               <SearchIcon />
               <input
                 type="text"
-                placeholder="Cari bedasarkan nama"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder="Cari berdasarkan nama"
                 className="flex-1 bg-transparent text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none placeholder:text-[rgba(38,43,67,0.4)]"
               />
             </div>
-            <div className="flex items-center gap-2.5">
-              <button className="flex items-center justify-center gap-2.5 rounded-[10px] border border-[#c23513] px-6.5 py-2 transition-colors hover:bg-[rgba(194,53,19,0.04)]">
-                <span className="text-[17px] font-medium capitalize leading-6.5 text-[#c23513]">Terbaru</span>
-                <ArrowUpDownIcon />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setSortOrder((value) => (value === "desc" ? "asc" : "desc"))}
+                className="flex items-center justify-center gap-2.5 rounded-[10px] border border-[#c23513] px-6.5 py-2 transition-colors hover:bg-[rgba(194,53,19,0.04)]"
+              >
+                <span className="text-[17px] font-medium capitalize leading-6.5 text-[#c23513]">{sortOrder === "desc" ? "Terbaru" : "Terlama"}</span>
+                <span className={`${sortOrder === "asc" ? "rotate-180" : ""} transition-transform`}><ArrowUpDownIcon /></span>
               </button>
-              <button className="flex items-center justify-center gap-2.5 rounded-[10px] bg-[#c23513] px-6.5 py-2 shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]">
-                <span className="text-[17px] font-medium capitalize leading-6.5 text-white">Filter</span>
-                <FilterIcon />
-              </button>
+              <select
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as "all" | RiwayatStatus)}
+                className="h-11 rounded-[10px] bg-[#c23513] px-4 text-[15px] font-medium text-white outline-none"
+                aria-label="Filter status riwayat"
+              >
+                <option value="all">Semua Status</option>
+                <option value="selesai">Selesai</option>
+                <option value="ditolak">Ditolak</option>
+                <option value="dalam_proses">Dalam Proses</option>
+              </select>
+              <span className="hidden rounded-[10px] bg-[#c23513] p-2.5 sm:inline-flex"><FilterIcon /></span>
             </div>
           </div>
 
-          {/* Table */}
           <div className="overflow-x-auto">
             <div className="min-w-237.5">
-              {/* Header */}
               <div className="flex h-16 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
-                <div className="flex items-center p-5 w-[250px]">
-                  <p className="flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">NAMA KEGIATAN</p>
-                  <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-                </div>
-                <div className="flex items-center p-5 flex-1 min-w-0">
-                  <p className="flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">TANGGAL PENGAJUAN</p>
-                  <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-                </div>
-                <div className="flex items-center p-5 w-[165px]">
-                  <p className="flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">STATUS</p>
-                  <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-                </div>
-                <div className="flex items-center p-5 flex-1 min-w-0">
-                  <p className="flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">PAKET DISETUJUI</p>
-                  <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
-                </div>
-                <div className="flex items-center p-5 w-[120px]">
-                  <p className="flex-1 text-center text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">DETAIL</p>
-                </div>
+                {["NAMA KEGIATAN", "TANGGAL PENGAJUAN", "STATUS", "PAKET DISETUJUI", "DETAIL"].map((heading, index) => (
+                  <div key={heading} className={`flex items-center p-5 ${index === 0 ? "w-[250px]" : index === 2 ? "w-[165px]" : index === 4 ? "w-[120px]" : "min-w-0 flex-1"}`}>
+                    <p className={`flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)] ${index === 4 ? "text-center" : ""}`}>{heading}</p>
+                    {index < 4 ? <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" /> : null}
+                  </div>
+                ))}
               </div>
 
-              {/* Rows */}
-              {dummyTableData.map((row, index) => (
-                <div key={index} className={`flex h-12.5 items-center ${index < dummyTableData.length - 1 ? 'border-b border-[rgba(38,43,67,0.12)]' : ''}`}>
-                  <div className="w-[250px] px-5">
-                    <p className="text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)]">{row.kegiatan}</p>
-                  </div>
-                  <div className="flex-1 min-w-0 px-5">
-                    <p className="text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)]">{row.tanggal}</p>
-                  </div>
-                  <div className="w-[165px] px-5">
-                    {row.status === "Selesai" ? (
-                      <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-medium leading-5 bg-[rgba(114,225,40,0.16)] text-[#72e128]">
-                        Selesai
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-medium leading-5 bg-[#c23513] text-white">
-                        Ditolak
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0 px-5">
-                    <p className="text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)]">{row.paket}</p>
-                  </div>
-                  <div className="w-[120px] px-5 flex justify-center">
-                    <Link
-                      href="#"
-                      className="inline-flex size-8.5 items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
-                    >
-                      <ArrowUpRightIcon />
-                    </Link>
-                  </div>
-                </div>
-              ))}
+              {isLoading ? (
+                <div className="flex h-24 items-center justify-center px-5 text-[14px] text-[rgba(38,43,67,0.55)]">Memuat riwayat fasilitasi...</div>
+              ) : errorMessage ? (
+                <div className="flex h-24 items-center justify-center px-5 text-center text-[14px] text-[#ff4d49]">{errorMessage}</div>
+              ) : filteredRows.length === 0 ? (
+                <div className="flex h-24 items-center justify-center px-5 text-[14px] text-[rgba(38,43,67,0.55)]">Belum ada riwayat fasilitasi untuk filter ini.</div>
+              ) : (
+                filteredRows.map((row, index) => {
+                  const status = statusStyles[row.status];
+                  return (
+                    <div key={row.id} className={`flex h-12.5 items-center ${index < filteredRows.length - 1 ? "border-b border-[rgba(38,43,67,0.12)]" : ""}`}>
+                      <div className="w-[250px] px-5">
+                        <p className="truncate text-[15px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)]">{row.kegiatan}</p>
+                      </div>
+                      <div className="min-w-0 flex-1 px-5">
+                        <p className="text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)]">{row.tanggal}</p>
+                      </div>
+                      <div className="w-[165px] px-5">
+                        <span className={`inline-flex items-center justify-center whitespace-nowrap rounded-full px-2 py-0.5 text-[13px] font-medium leading-5 ${status.className}`}>
+                          {status.label}
+                        </span>
+                      </div>
+                      <div className="min-w-0 flex-1 px-5">
+                        <p className="truncate text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)]">{row.paket}</p>
+                      </div>
+                      <div className="flex w-[120px] justify-center px-5">
+                        <Link href={`/dashboard/admin/status/${row.id}`} className="inline-flex size-8.5 items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]" aria-label={`Lihat detail ${row.kegiatan}`}>
+                          <ArrowUpRightIcon />
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </div>
         </div>
-
       </div>
     </section>
   );
