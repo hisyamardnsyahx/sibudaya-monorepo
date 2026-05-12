@@ -220,7 +220,6 @@ export default function RegisterPage() {
                   
                   <div className="relative">
                     <input type="date" placeholder="Tanggal Berlaku NIK" className={InputClass} value={form.masa_berlaku_sampai} onChange={(e) => updateField("masa_berlaku_sampai", e.target.value)} />
-                    <CalendarIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
                   </div>
                   
                   <label className="w-full h-[46px] bg-[#c23513] text-white rounded-[8px] flex cursor-pointer items-center justify-center gap-2 text-[14px] font-medium hover:bg-[#a62c10] transition-colors shadow-sm">
