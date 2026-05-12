@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { get, trim } from "lodash";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -27,16 +28,6 @@ import { setPendingSertifikatNikFile } from "@/app/lib/pengajuan-draft-store";
 import type { Lembaga, PaketFasilitasi } from "@/app/lib/types";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
-
-function getStringValue(source: Record<string, unknown>, key: string, fallback = "") {
-  const value = source[key];
-  return typeof value === "string" ? value : fallback;
-}
-
-function trim(value: string) {
-  return value.trim();
-}
-
 const STATIC_PENTAS_PAKET_LIST: PaketFasilitasi[] = [
   {
     paket_id: "",
@@ -147,15 +138,15 @@ export default function AjukanFasilitasiFormPage() {
           .filter((name) => name.length > 0);
 
         const draftRaw = localStorage.getItem(FORM_STORAGE_KEY);
-        const draft = draftRaw ? (JSON.parse(draftRaw) as Record<string, unknown>) : {};
+        const draft = draftRaw ? (JSON.parse(draftRaw) as Partial<StepOneFormValues>) : {};
 
         const nextValues: StepOneFormValues = {
-          namaLembaga: getStringValue(draft, "namaLembaga"),
-          jenisKesenian: getStringValue(draft, "jenisKesenian"),
-          nik: getStringValue(draft, "nik"),
-          nikTanggalTerbit: getStringValue(draft, "nikTanggalTerbit"),
-          nikTanggalBerlakuSampai: getStringValue(draft, "nikTanggalBerlakuSampai"),
-          selectedPaket: getStringValue(draft, "selectedPaket"),
+          namaLembaga: String(get(draft, "namaLembaga", "")),
+          jenisKesenian: String(get(draft, "jenisKesenian", "")),
+          nik: String(get(draft, "nik", "")),
+          nikTanggalTerbit: String(get(draft, "nikTanggalTerbit", "")),
+          nikTanggalBerlakuSampai: String(get(draft, "nikTanggalBerlakuSampai", "")),
+          selectedPaket: String(get(draft, "selectedPaket", "")),
         };
 
         if (lem) {
@@ -211,7 +202,7 @@ export default function AjukanFasilitasiFormPage() {
     }
 
     const saved = localStorage.getItem(FORM_STORAGE_KEY);
-    const existing = saved ? (JSON.parse(saved) as Record<string, unknown>) : {};
+    const existing = saved ? JSON.parse(saved) : {};
     const formData = {
       ...existing,
       jenisId,
@@ -221,7 +212,7 @@ export default function AjukanFasilitasiFormPage() {
       nikTanggalTerbit: values.nikTanggalTerbit,
       nikTanggalBerlakuSampai: values.nikTanggalBerlakuSampai,
       selectedPaket: values.selectedPaket,
-      selectedPaketId: selectedPaket?.paket_id ?? getStringValue(existing, "selectedPaketId"),
+      selectedPaketId: selectedPaket?.paket_id ?? get(existing, "selectedPaketId", ""),
       lembagaId: lembaga?.lembaga_id ?? existing.lembagaId,
       hasExistingSertifikat: Boolean(lembaga?.sertifikat_nik),
     };
