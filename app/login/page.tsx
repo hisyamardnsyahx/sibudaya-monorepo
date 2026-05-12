@@ -8,7 +8,6 @@ import { useForm } from "react-hook-form";
 import { trim } from "lodash";
 import {
   AuthCard,
-  AuthDivider,
   AuthFieldError,
   AuthHeading,
   AuthInput,
@@ -17,7 +16,6 @@ import {
   AuthPasswordInput,
   AuthPrimaryButton,
   AuthRedirectingState,
-  GoogleButton,
 } from "@/app/components/auth/auth-ui";
 import { useAuth } from "@/app/lib/auth-context";
 import { loginSchema, type LoginFormValues } from "@/app/lib/form-schemas";
@@ -26,7 +24,7 @@ import { useUiFormStore } from "@/app/lib/ui-form-store";
 
 export default function LoginPage() {
   const { showToast } = useToast();
-  const { login, loginWithGoogle, isAuthenticated, isLoading, user } = useAuth();
+  const { login, isAuthenticated, isLoading, user } = useAuth();
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const { setAuthError, clearAuthError } = useUiFormStore();
@@ -155,10 +153,6 @@ export default function LoginPage() {
           </div>
 
           <AuthPrimaryButton loading={loading}>Masuk</AuthPrimaryButton>
-
-          <AuthDivider />
-
-          <GoogleButton onClick={loginWithGoogle} disabled={loading} />
         </form>
 
         <p className="mt-4 text-center text-[15px] leading-5.5 text-[rgba(38,43,67,0.7)]">
