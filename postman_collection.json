@@ -358,8 +358,10 @@
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
                   "  const res = pm.response.json();",
-                  "  pm.collectionVariables.set('user_token', res.access_token);",
-                  "  pm.collectionVariables.set('refresh_token', res.refresh_token);",
+                  "  const token = (res && res.access_token) || pm.cookies.get('access_token');",
+                  "  const refresh = (res && res.refresh_token) || pm.cookies.get('refresh_token');",
+                  "  if (token) pm.collectionVariables.set('user_token', token);",
+                  "  if (refresh) pm.collectionVariables.set('refresh_token', refresh);",
                   "  pm.test('Login berhasil', () => pm.response.to.have.status(200));",
                   "}"
                 ]
@@ -404,8 +406,10 @@
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
                   "  const res = pm.response.json();",
-                  "  pm.collectionVariables.set('admin_token', res.access_token);",
-                  "  pm.collectionVariables.set('refresh_token', res.refresh_token);",
+                  "  const token = (res && res.access_token) || pm.cookies.get('access_token');",
+                  "  const refresh = (res && res.refresh_token) || pm.cookies.get('refresh_token');",
+                  "  if (token) pm.collectionVariables.set('admin_token', token);",
+                  "  if (refresh) pm.collectionVariables.set('refresh_token', refresh);",
                   "  pm.test('Login admin berhasil', () => pm.response.to.have.status(200));",
                   "}"
                 ]
@@ -450,7 +454,8 @@
                 "exec": [
                   "if (pm.response.code === 200 || pm.response.code === 201) {",
                   "  const res = pm.response.json();",
-                  "  pm.collectionVariables.set('super_admin_token', res.access_token);",
+                  "  const token = (res && res.access_token) || pm.cookies.get('access_token');",
+                  "  if (token) pm.collectionVariables.set('super_admin_token', token);",
                   "  pm.test('Login super admin berhasil', () => pm.response.to.have.status(200));",
                   "}"
                 ]
