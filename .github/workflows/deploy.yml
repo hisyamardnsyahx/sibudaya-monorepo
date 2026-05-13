@@ -83,8 +83,8 @@ jobs:
             echo "🗃️ Running database migrations..."
             docker compose exec -T api npx prisma migrate deploy
 
-            echo "🌱 Seeding database (if needed)..."
-            docker compose exec -T api npx prisma db seed || echo "Seed skipped or already seeded."
+            # NOTE: Seed tidak dijalankan di sini karena data wilayah sangat besar.
+            # Jalankan manual sekali saja: docker compose exec api npx prisma db seed
 
             echo "🧹 Pruning old Docker images..."
             docker image prune -f
