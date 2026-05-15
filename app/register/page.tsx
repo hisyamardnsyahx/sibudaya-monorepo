@@ -3,7 +3,7 @@
 import { useMemo, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/app/lib/auth-context";
+import { authApi } from "@/app/lib/api";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById } from "@/app/lib/diy-wilayah";
 import type { RegionItem, RegisterDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
@@ -35,11 +35,10 @@ function regionName(item: RegionItem) {
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register: registerAccount } = useAuth();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({
     nama_lembaga: "",
-    jenis_kesenian: "",
+    jenis_kesenian: "-",
     alamat: "",
     no_hp: "",
     email: "",
@@ -63,6 +62,8 @@ export default function RegisterPage() {
   const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [dateInputType, setDateInputType] = useState<"text" | "date">("text");
   const [submitting, setSubmitting] = useState(false);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const InputClass = "w-full h-[46px] border border-gray-200 rounded-[8px] px-4 text-[14px] text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#c23513] focus:ring-1 focus:ring-[#c23513] bg-white transition-shadow";
@@ -112,7 +113,6 @@ export default function RegisterPage() {
         form.nomor_rekening,
         form.nama_pemegang_rekening,
         form.nama_bank,
-        form.jenis_kesenian,
         form.alamat,
         form.provinsi,
         form.kabupaten_kota,
@@ -194,13 +194,68 @@ export default function RegisterPage() {
         sertifikat_file: sertifikatFile,
         kepala_file_ktp: ktpFile,
       };
-      await registerAccount(payload);
+      await authApi.register(payload);
+      setVerificationEmail(form.email.trim());
     } catch (err) {
       const apiErr = err as { message?: string | string[] };
       setError(Array.isArray(apiErr.message) ? apiErr.message.join(", ") : apiErr.message ?? "Registrasi gagal. Periksa kembali data Anda.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function resendVerificationEmail() {
+    if (!verificationEmail) return;
+
+    setResendingVerification(true);
+    setError(null);
+    try {
+      await authApi.resendVerificationEmail({ email: verificationEmail });
+    } catch (err) {
+      const apiErr = err as { message?: string | string[] };
+      setError(Array.isArray(apiErr.message) ? apiErr.message.join(", ") : apiErr.message ?? "Gagal mengirim ulang email verifikasi.");
+    } finally {
+      setResendingVerification(false);
+    }
+  }
+
+  if (verificationEmail) {
+    return (
+      <main className="flex min-h-screen bg-white font-sans">
+        <div className="hidden lg:block w-[32%] max-w-[420px] min-w-[320px] relative overflow-hidden bg-white">
+          <Image
+            src="/figma/gambar tugu form.png"
+            alt="Tugu Jogja"
+            fill
+            className="object-contain object-left-bottom"
+            priority
+          />
+        </div>
+
+        <div className="flex flex-1 items-center justify-center px-6 py-10 sm:px-10 lg:px-16 xl:px-24">
+          <div className="w-full max-w-[520px] text-center">
+            <h1 className="text-[22px] font-semibold leading-8 text-[#4A4B57]">
+              Verifikasi email anda
+            </h1>
+            <p className="mt-1 text-[13px] leading-5 text-[#8B8D97]">
+              Silahkan cek email terdaftar untuk memulai aktifasi akun
+            </p>
+            <p className="mt-5 text-[13px] leading-5 text-[#8B8D97]">
+              Email tidak terkirim?{" "}
+              <button
+                type="button"
+                onClick={resendVerificationEmail}
+                disabled={resendingVerification}
+                className="font-medium text-[#c23513] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {resendingVerification ? "Mengirim..." : "Kirim ulang email"}
+              </button>
+            </p>
+            {error ? <p className="mt-3 text-[13px] font-medium text-[#c23513]">{error}</p> : null}
+          </div>
+        </div>
+      </main>
+    );
   }
 
   return (
@@ -315,7 +370,6 @@ export default function RegisterPage() {
                     </select>
                     <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
                   </div>
-                  <input type="text" placeholder="Jenis Kesenian" required className={InputClass} value={form.jenis_kesenian} onChange={(e) => updateField("jenis_kesenian", e.target.value)} />
 
                   <input type="text" placeholder="Alamat Lengkap Lembaga Budaya" required className={InputClass} value={form.alamat} onChange={(e) => updateField("alamat", e.target.value)} />
                   

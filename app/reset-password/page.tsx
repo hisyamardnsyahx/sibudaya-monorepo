@@ -84,6 +84,7 @@ function ResetPasswordContent() {
   const [, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [resetEmailSentTo, setResetEmailSentTo] = useState<string | null>(null);
 
   // ─── Step 1: Request reset token ─────────────────────────────────────────
 
@@ -101,11 +102,11 @@ function ResetPasswordContent() {
         return;
       }
 
-      const data = await authApi.forgotPassword({ email: trim(values.email) });
-      setResetToken(data.reset_token);
-      setSuccess("Token reset password berhasil dibuat. Silakan masukkan password baru.");
-      showToast("Token reset password berhasil dibuat. Silakan masukkan password baru.", "success");
-      setStep("reset");
+      const emailAddress = trim(values.email);
+      const data = await authApi.forgotPassword({ email: emailAddress });
+      setResetEmailSentTo(emailAddress);
+      setSuccess(data.message);
+      showToast(data.message || "Link reset password sudah dikirim ke email.", "success");
     } catch (err: unknown) {
       const apiErr = err as { message?: string | string[]; statusCode?: number };
       const message = Array.isArray(apiErr.message)
@@ -178,7 +179,21 @@ function ResetPasswordContent() {
       <AuthCard>
         <AuthLogo />
 
-        {step === "request" ? (
+        {step === "request" && resetEmailSentTo ? (
+          <>
+            <AuthHeading
+              title="Cek Email Kamu"
+              description={`Link reset password sudah dikirim ke ${resetEmailSentTo}. Buka link tersebut untuk mengatur password baru.`}
+              descriptionClassName="mx-auto max-w-[360px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
+            />
+
+            <form onSubmit={onRequestReset} noValidate className="mt-5">
+              <AuthPrimaryButton loading={loading}>
+                Kirim Ulang Link
+              </AuthPrimaryButton>
+            </form>
+          </>
+        ) : step === "request" ? (
           <>
             <AuthHeading
               title="Lupa Password"

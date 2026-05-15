@@ -3,6 +3,7 @@ import type {
   LoginDto,
   RegisterDto,
   ForgotPasswordDto,
+  VerifyEmailDto,
   ResetPasswordDto,
   UpdateMyProfileDto,
   SafeUser,
@@ -335,6 +336,24 @@ export const authApi = {
     return apiMultipartFetch<{ message: string }>("/auth/register", formData);
   },
 
+  /** Kirim ulang email verifikasi */
+  resendVerificationEmail(dto: { email: string }): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/auth/resend-verification", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      skipAuthRefresh: true,
+    });
+  },
+
+  /** Verifikasi email lewat token dari email */
+  verifyEmail(dto: VerifyEmailDto): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      skipAuthRefresh: true,
+    });
+  },
+
   /** Ambil URL redirect Google OAuth */
   getGoogleOAuthUrl(): string {
     return "/api/v1/auth/google";
@@ -368,8 +387,8 @@ export const authApi = {
   },
 
   /** Request reset password token */
-  forgotPassword(dto: ForgotPasswordDto): Promise<{ reset_token: string }> {
-    return apiFetch<{ reset_token: string }>("/auth/forgot-password", {
+  forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/auth/forgot-password", {
       method: "POST",
       body: JSON.stringify(dto),
       skipAuthRefresh: true,
