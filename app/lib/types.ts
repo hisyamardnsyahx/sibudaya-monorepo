@@ -55,6 +55,10 @@ export interface ForgotPasswordDto {
   email: string;
 }
 
+export interface VerifyEmailDto {
+  token: string;
+}
+
 export interface ResetPasswordDto {
   token: string;
   newPassword: string;
