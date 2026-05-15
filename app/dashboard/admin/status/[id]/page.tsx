@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { adminPengajuanApi, fasilitasiApi } from "@/app/lib/api";
-import { buildProtectedFileUrl } from "@/app/lib/file-url";
+import { buildProtectedFileUrl, fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
 import { documentUploadValidation, pdfUploadValidation, validateUploadFile } from "@/app/lib/file-validation";
 import { useToast } from "@/app/lib/toast-context";
 import { StatusBackButton, StatusChip, TimelineDot } from "@/app/dashboard/components/status/timeline-ui";
@@ -575,9 +575,19 @@ export default function AdminStatusDetailPage() {
     return () => document.removeEventListener("keydown", handleEscape);
   }, []);
 
-  const openPdfPreview = useCallback((url: string, filename: string) => {
-    setPdfPreview({ url, filename });
-  }, []);
+  const openPdfPreview = useCallback(async (url: string, filename: string) => {
+    try {
+      const objectUrl = await fetchProtectedFileObjectUrl(url);
+      setPdfPreview({ url: objectUrl, filename });
+    } catch (error) {
+      showToast(getApiErrorMessage(error, "Gagal membuka file."), "error");
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    if (!pdfPreview?.url.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(pdfPreview.url);
+  }, [pdfPreview]);
 
   useEffect(() => {
     if (!data) {

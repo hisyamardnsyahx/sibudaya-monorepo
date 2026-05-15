@@ -22,6 +22,24 @@ import { loginSchema, type LoginFormValues } from "@/app/lib/form-schemas";
 import { useToast } from "@/app/lib/toast-context";
 import { useUiFormStore } from "@/app/lib/ui-form-store";
 
+function normalizeLoginErrorMessage(message: string | string[] | undefined, statusCode?: number): string {
+  const rawMessage = Array.isArray(message) ? message.join(". ") : message;
+
+  if (statusCode === 401) {
+    const lowerMessage = rawMessage?.toLowerCase() ?? "";
+    if (
+      !rawMessage ||
+      lowerMessage.includes("admin") ||
+      lowerMessage.includes("superadmin") ||
+      lowerMessage.includes("super admin")
+    ) {
+      return "NIK Lembaga/email admin atau password salah.";
+    }
+  }
+
+  return rawMessage ?? "Login gagal. Silakan coba lagi.";
+}
+
 export default function LoginPage() {
   const { showToast } = useToast();
   const { login, isAuthenticated, isLoading, user } = useAuth();
@@ -71,15 +89,9 @@ export default function LoginPage() {
     } catch (err: unknown) {
       const apiErr = err as { message?: string | string[]; statusCode?: number };
       const toastType = apiErr.statusCode === 401 ? "warning" : "error";
-      if (Array.isArray(apiErr.message)) {
-        const message = apiErr.message.join(". ");
-        setAuthError(message);
-        showToast(message, toastType);
-      } else {
-        const message = apiErr.message ?? (apiErr.statusCode === 401 ? "Email atau password salah." : "Login gagal. Silakan coba lagi.");
-        setAuthError(message);
-        showToast(message, toastType);
-      }
+      const message = normalizeLoginErrorMessage(apiErr.message, apiErr.statusCode);
+      setAuthError(message);
+      showToast(message, toastType);
     } finally {
       setLoading(false);
     }
@@ -108,7 +120,7 @@ export default function LoginPage() {
         <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
           <AuthInput
             type="text"
-            placeholder="Email atau NIK Lembaga"
+            placeholder="NIK Lembaga atau Email Admin"
             {...register("identifier")}
             value={identifierValue}
             isError={Boolean(errors.identifier)}

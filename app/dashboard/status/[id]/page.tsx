@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { pengajuanApi, fasilitasiApi } from "@/app/lib/api";
-import { buildProtectedFileUrl } from "@/app/lib/file-url";
+import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
 import { pdfUploadValidation, validateUploadFile } from "@/app/lib/file-validation";
 import { useToast } from "@/app/lib/toast-context";
 import type { Pengajuan } from "@/app/lib/types";
@@ -28,10 +28,6 @@ type TimelineStep = {
   canUploadLaporan?: boolean;
   attachmentPath?: string;
 };
-
-function buildUploadUrl(path: string): string {
-  return buildProtectedFileUrl(path);
-}
 
 /* ------------------------------------------------------------------ */
 /*  Timeline builder                                                   */
@@ -448,14 +444,32 @@ export default function UserStatusDetailPage() {
     setSelectedLaporanFile(file);
   }
 
-  function openPdfPreview(path: string, title?: string) {
-    setPreviewPdfUrl(buildUploadUrl(path));
-    setPreviewPdfTitle(title ?? "Preview PDF");
+  async function openPdfPreview(path: string, title?: string) {
+    try {
+      const objectUrl = await fetchProtectedFileObjectUrl(path);
+      setPreviewPdfUrl((current) => {
+        if (current?.startsWith("blob:")) URL.revokeObjectURL(current);
+        return objectUrl;
+      });
+      setPreviewPdfTitle(title ?? "Preview PDF");
+    } catch (err: unknown) {
+      const msg = err && typeof err === "object" && "message" in err ? String(err.message) : "Gagal membuka file";
+      showToast(msg, "error");
+    }
   }
 
   function closePdfPreview() {
-    setPreviewPdfUrl(null);
+    setPreviewPdfUrl((current) => {
+      if (current?.startsWith("blob:")) URL.revokeObjectURL(current);
+      return null;
+    });
   }
+
+  useEffect(() => {
+    return () => {
+      if (previewPdfUrl?.startsWith("blob:")) URL.revokeObjectURL(previewPdfUrl);
+    };
+  }, [previewPdfUrl]);
 
   async function handleUploadLaporan() {
     if (!data) return;
@@ -717,14 +731,13 @@ export default function UserStatusDetailPage() {
               <p className="mt-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.7)]">
                 Surat penolakan dari admin tersedia dan dapat diakses melalui tautan berikut.
               </p>
-              <a
-                href={buildUploadUrl(data.surat_penolakan_file)}
-                target="_blank"
-                rel="noreferrer"
+              <button
+                type="button"
+                onClick={() => openPdfPreview(data.surat_penolakan_file!, "Surat Penolakan")}
                 className="mt-4 inline-flex items-center justify-center rounded-[8px] bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
               >
                 Buka Surat Penolakan
-              </a>
+              </button>
             </div>
           ) : null}
         </section>
