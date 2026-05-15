@@ -158,6 +158,7 @@ export interface Lembaga {
 export interface AdminLembaga extends Lembaga {
   avatar?: string | null;
   avatar_url?: string | null;
+  sertifikat_file?: string | null;
   file_ktp?: string | null;
   kepala_file_ktp?: string | null;
   kepala_nik_ktp?: string | null;

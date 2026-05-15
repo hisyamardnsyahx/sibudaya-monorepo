@@ -887,12 +887,86 @@ export const adminAkunApi = {
 type AdminLembagaListResponse =
   | AdminLembaga[]
   | {
-      data?: AdminLembaga[];
+      data?: AdminLembaga[] | { data?: AdminLembaga[]; items?: AdminLembaga[] };
+      items?: AdminLembaga[];
     };
 
+type AdminLembagaResponse =
+  | AdminLembaga
+  | {
+      data?: AdminLembaga;
+      lembaga?: AdminLembaga;
+      lembaga_budaya?: AdminLembaga;
+    };
+
+type ApiRecord = Record<string, unknown>;
+
+function isApiRecord(value: unknown): value is ApiRecord {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function readString(source: ApiRecord, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = source[key];
+    if (typeof value === "string" && value.trim() !== "") return value;
+    if (typeof value === "number") return String(value);
+  }
+  return null;
+}
+
+function readObject(source: ApiRecord, keys: string[]): ApiRecord {
+  for (const key of keys) {
+    const value = source[key];
+    if (isApiRecord(value)) return value;
+  }
+  return {};
+}
+
+function unwrapAdminLembaga(response: AdminLembagaResponse | unknown): ApiRecord {
+  if (!isApiRecord(response)) return {};
+  const wrapped = response.data ?? response.lembaga ?? response.lembaga_budaya;
+  return isApiRecord(wrapped) ? wrapped : response;
+}
+
+function normalizeAdminLembagaItem(response: AdminLembagaResponse | unknown): AdminLembaga {
+  const source = unwrapAdminLembaga(response);
+  const user = readObject(source, ["user", "akun"]);
+  const sertifikatNik = readObject(source, ["sertifikat_nik", "sertifikatNik", "sertifikat"]);
+  const kepala = readObject(source, ["kepala_lembaga", "kepalaLembaga", "kepala"]);
+
+  return {
+    ...(source as unknown as AdminLembaga),
+    user: isApiRecord(source.user) ? (source.user as unknown as AdminLembaga["user"]) : undefined,
+    sertifikat_nik: isApiRecord(source.sertifikat_nik)
+      ? (source.sertifikat_nik as unknown as AdminLembaga["sertifikat_nik"])
+      : isApiRecord(sertifikatNik)
+        ? (sertifikatNik as unknown as AdminLembaga["sertifikat_nik"])
+        : null,
+    nama_lembaga: readString(source, ["nama_lembaga", "namaLembaga", "nama"]) ?? "",
+    nik_lembaga: readString(source, ["nik_lembaga", "nikLembaga"]) ?? readString(sertifikatNik, ["nomor_nik", "nomorNik"]),
+    masa_berlaku_sampai:
+      readString(source, ["masa_berlaku_sampai", "masaBerlakuSampai", "tanggal_berlaku"])
+      ?? readString(sertifikatNik, ["tanggal_berlaku_sampai", "tanggalBerlakuSampai"]),
+    email: readString(source, ["email"]) ?? readString(user, ["email"]) ?? "",
+    no_hp: readString(source, ["no_hp", "no_telp", "phone"]) ?? readString(user, ["no_telp", "no_hp", "phone"]) ?? "",
+    kepala_nik_ktp: readString(source, ["kepala_nik_ktp", "nik_ktp"]) ?? readString(kepala, ["nik_ktp", "nik", "kepala_nik_ktp"]),
+    kepala_nama_depan: readString(source, ["kepala_nama_depan", "nama_depan"]) ?? readString(kepala, ["nama_depan", "first_name"]),
+    kepala_nama_belakang: readString(source, ["kepala_nama_belakang", "nama_belakang"]) ?? readString(kepala, ["nama_belakang", "last_name"]),
+    kepala_file_ktp: readString(source, ["kepala_file_ktp", "file_ktp"]) ?? readString(kepala, ["file_ktp", "ktp_file"]),
+  };
+}
+
 function normalizeAdminLembagaList(response: AdminLembagaListResponse): AdminLembaga[] {
-  if (Array.isArray(response)) return response;
-  return Array.isArray(response.data) ? response.data : [];
+  if (Array.isArray(response)) return response.map(normalizeAdminLembagaItem);
+  if (Array.isArray(response.data)) return response.data.map(normalizeAdminLembagaItem);
+  if (isApiRecord(response.data) && Array.isArray(response.data.data)) return response.data.data.map(normalizeAdminLembagaItem);
+  if (isApiRecord(response.data) && Array.isArray(response.data.items)) return response.data.items.map(normalizeAdminLembagaItem);
+  if (Array.isArray(response.items)) return response.items.map(normalizeAdminLembagaItem);
+  return [];
+}
+
+function normalizeAdminLembaga(response: AdminLembagaResponse): AdminLembaga {
+  return normalizeAdminLembagaItem(response);
 }
 
 export const adminLembagaApi = {
@@ -901,7 +975,7 @@ export const adminLembagaApi = {
   },
 
   getDetail(lembagaId: string): Promise<AdminLembaga> {
-    return apiFetch<AdminLembaga>(`/admin/lembaga/${lembagaId}`);
+    return apiFetch<AdminLembagaResponse>(`/admin/lembaga/${lembagaId}`).then(normalizeAdminLembaga);
   },
 
   updateInformasi(
@@ -927,17 +1001,17 @@ export const adminLembagaApi = {
       formData.append("file_ktp", files.file_ktp);
     }
 
-    return apiMultipartFetch<AdminLembaga>(
+    return apiMultipartFetch<AdminLembagaResponse>(
       `/admin/lembaga/${lembagaId}/informasi`,
       formData,
       "PATCH",
-    );
+    ).then(normalizeAdminLembaga);
   },
 
   uploadAvatar(lembagaId: string, avatar: File): Promise<AdminLembaga> {
     const formData = new FormData();
     formData.append("avatar", avatar);
-    return apiMultipartFetch<AdminLembaga>(`/admin/lembaga/${lembagaId}/avatar`, formData, "PATCH");
+    return apiMultipartFetch<AdminLembagaResponse>(`/admin/lembaga/${lembagaId}/avatar`, formData, "PATCH").then(normalizeAdminLembaga);
   },
 
   resetPassword(lembagaId: string, dto: ResetLembagaPasswordDto): Promise<{ message?: string }> {

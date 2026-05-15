@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, Pengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
-import { buildProtectedFileUrl } from "@/app/lib/file-url";
+import { fetchProtectedFileObjectUrl, openProtectedFile } from "@/app/lib/file-url";
 
 function SearchIcon() {
   return (
@@ -153,16 +153,33 @@ function fieldValue(lembaga: AdminLembaga, key: keyof FormState): string {
   return String(lembaga[key] ?? "");
 }
 
+function getAccountField(lembaga: AdminLembaga, key: "email" | "no_telp"): string {
+  return String(lembaga[key === "no_telp" ? "no_hp" : "email"] ?? lembaga.user?.[key] ?? "");
+}
+
+function mergeLembagaData(current: AdminLembaga, detail: AdminLembaga): AdminLembaga {
+  return {
+    ...current,
+    ...detail,
+    user: {
+      ...(current.user ?? {}),
+      ...(detail.user ?? {}),
+    },
+    sertifikat_nik: detail.sertifikat_nik ?? current.sertifikat_nik,
+    pengajuan: detail.pengajuan ?? current.pengajuan,
+  };
+}
+
 function buildForm(lembaga: AdminLembaga): FormState {
   return {
     ...emptyForm,
     nama_lembaga: fieldValue(lembaga, "nama_lembaga"),
-    nik_lembaga: fieldValue(lembaga, "nik_lembaga"),
+    nik_lembaga: String(lembaga.nik_lembaga ?? lembaga.sertifikat_nik?.nomor_nik ?? ""),
     masa_berlaku_sampai: toDateInput(lembaga.masa_berlaku_sampai || lembaga.sertifikat_nik?.tanggal_berlaku_sampai),
     jenis_kesenian: fieldValue(lembaga, "jenis_kesenian"),
     alamat: fieldValue(lembaga, "alamat"),
-    email: fieldValue(lembaga, "email"),
-    no_hp: fieldValue(lembaga, "no_hp"),
+    email: getAccountField(lembaga, "email"),
+    no_hp: getAccountField(lembaga, "no_telp"),
     kepala_nik_ktp: fieldValue(lembaga, "kepala_nik_ktp"),
     kepala_nama_depan: fieldValue(lembaga, "kepala_nama_depan"),
     kepala_nama_belakang: fieldValue(lembaga, "kepala_nama_belakang"),
@@ -207,6 +224,8 @@ function FileField({
   onChange: (file: File | null) => void;
 }) {
   const [fileName, setFileName] = useState("");
+  const [isOpening, setIsOpening] = useState(false);
+  const [openError, setOpenError] = useState("");
 
   return (
     <div className="relative">
@@ -215,14 +234,24 @@ function FileField({
       </label>
       <div className="flex min-h-[52px] w-full flex-col justify-center gap-2 rounded-lg border border-[rgba(38,43,67,0.16)] px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
         {currentPath ? (
-          <a
-            href={buildProtectedFileUrl(currentPath)}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            disabled={isOpening}
+            onClick={async () => {
+              setIsOpening(true);
+              setOpenError("");
+              try {
+                await openProtectedFile(currentPath);
+              } catch (error) {
+                setOpenError(getApiErrorMessage(error, "Gagal membuka file tersimpan."));
+              } finally {
+                setIsOpening(false);
+              }
+            }}
             className="truncate text-[13px] font-medium text-[#c23513] hover:underline"
           >
-            Lihat file tersimpan
-          </a>
+            {isOpening ? "Membuka file..." : "Lihat file tersimpan"}
+          </button>
         ) : (
           <span className="text-[13px] text-[rgba(38,43,67,0.45)]">Belum ada file</span>
         )}
@@ -240,8 +269,39 @@ function FileField({
           />
         </label>
       </div>
+      {openError ? <p className="mt-1 text-[12px] text-red-600">{openError}</p> : null}
     </div>
   );
+}
+
+function ProtectedImage({ path, alt, className }: { path: string; alt: string; className?: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let canceled = false;
+
+    fetchProtectedFileObjectUrl(path)
+      .then((url) => {
+        if (canceled) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        objectUrl = url;
+        setSrc(url);
+      })
+      .catch(() => setSrc(null));
+
+    return () => {
+      canceled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [path]);
+
+  if (!src) return null;
+
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt={alt} className={className} />;
 }
 
 export default function LembagaBudayaPage() {
@@ -305,8 +365,10 @@ export default function LembagaBudayaPage() {
 
     try {
       const detail = await adminLembagaApi.getDetail(lembaga.lembaga_id);
-      setSelectedLembaga(detail);
-      setForm(buildForm(detail));
+      const merged = mergeLembagaData(lembaga, detail);
+      setSelectedLembaga(merged);
+      setForm(buildForm(merged));
+      setLembagaList((rows) => rows.map((item) => (item.lembaga_id === merged.lembaga_id ? mergeLembagaData(item, merged) : item)));
     } catch (error) {
       showToast(getApiErrorMessage(error, "Gagal memuat detail lembaga budaya."), "error");
     }
@@ -510,12 +572,7 @@ export default function LembagaBudayaPage() {
               <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                 <div className="flex items-center gap-6">
                   <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513]">
-                    {avatarPath ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={buildProtectedFileUrl(avatarPath)} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      initials(selectedLembaga.nama_lembaga)
-                    )}
+                    {avatarPath ? <ProtectedImage path={avatarPath} alt="" className="h-full w-full object-cover" /> : initials(selectedLembaga.nama_lembaga)}
                   </div>
                   <div className="flex min-w-0 flex-col gap-2">
                     <h2 className="truncate text-[26px] font-semibold leading-8 text-[rgba(38,43,67,0.9)]">{selectedLembaga.nama_lembaga}</h2>
@@ -554,7 +611,7 @@ export default function LembagaBudayaPage() {
                   <TextField label="Jenis Kesenian" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
                   <TextField label="Tanggal Berlaku" type="date" value={form.masa_berlaku_sampai} onChange={(value) => updateField("masa_berlaku_sampai", value)} />
                   <TextField label="Alamat" value={form.alamat} onChange={(value) => updateField("alamat", value)} />
-                  <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path} onChange={setSertifikatFile} />
+                  <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path ?? selectedLembaga.sertifikat_file} onChange={setSertifikatFile} />
                 </div>
 
                 <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Kepala Lembaga</p>
