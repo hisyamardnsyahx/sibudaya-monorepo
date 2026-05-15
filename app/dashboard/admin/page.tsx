@@ -48,34 +48,95 @@ function pickNumber(...values: unknown[]): number {
   return readNumber(...values) ?? 0;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+
+function readText(...values: unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim() !== "") return value.trim();
+  }
+
+  return null;
+}
+
+function unwrapDashboardSummary(summary: AdminDashboardSummary | { data?: unknown } | null): Record<string, unknown> | null {
+  if (!isRecord(summary)) return null;
+  if (isRecord(summary.data)) return summary.data;
+  return summary;
+}
+
 function normalizeDashboardStats(
-  summary: AdminDashboardSummary | null,
+  summary: AdminDashboardSummary | { data?: unknown } | null,
   fallbackNikTerdaftar?: number,
 ): DashboardStats {
-  if (!summary) return DEFAULT_DASHBOARD_STATS;
+  const dashboardSummary = unwrapDashboardSummary(summary);
+  if (!dashboardSummary) return DEFAULT_DASHBOARD_STATS;
+
+  const statistik = isRecord(dashboardSummary.statistik)
+    ? dashboardSummary.statistik
+    : isRecord(dashboardSummary.statistics)
+      ? dashboardSummary.statistics
+      : {};
 
   return {
     nikTerdaftar: readNumber(
-      summary.statistik.nik_terdaftar,
-      summary.statistik.total_nik_terdaftar,
-      summary.statistik.total_lembaga_terdaftar,
-      summary.nik_terdaftar,
-      summary.total_nik_terdaftar,
-      summary.total_lembaga_terdaftar,
+      statistik.nik_terdaftar,
+      statistik.total_nik_terdaftar,
+      statistik.total_lembaga_terdaftar,
+      statistik.nikTerdaftar,
+      statistik.totalNikTerdaftar,
+      statistik.totalLembagaTerdaftar,
+      dashboardSummary.nik_terdaftar,
+      dashboardSummary.total_nik_terdaftar,
+      dashboardSummary.total_lembaga_terdaftar,
+      dashboardSummary.nikTerdaftar,
+      dashboardSummary.totalNikTerdaftar,
+      dashboardSummary.totalLembagaTerdaftar,
     ) ?? fallbackNikTerdaftar ?? 0,
     kunjunganWeb: pickNumber(
-      summary.statistik.kunjungan_web,
-      summary.statistik.total_kunjungan_web,
-      summary.statistik.total_kunjungan,
-      summary.statistik.web_visits,
-      summary.kunjungan_web,
-      summary.total_kunjungan_web,
-      summary.total_kunjungan,
-      summary.web_visits,
+      statistik.kunjungan_web,
+      statistik.total_kunjungan_web,
+      statistik.total_kunjungan,
+      statistik.jumlah_kunjungan,
+      statistik.web_visits,
+      statistik.visits,
+      statistik.total_visits,
+      statistik.visitor_count,
+      statistik.kunjunganWeb,
+      statistik.totalKunjunganWeb,
+      statistik.totalKunjungan,
+      statistik.jumlahKunjungan,
+      statistik.webVisits,
+      statistik.totalVisits,
+      statistik.visitorCount,
+      dashboardSummary.kunjungan_web,
+      dashboardSummary.total_kunjungan_web,
+      dashboardSummary.total_kunjungan,
+      dashboardSummary.jumlah_kunjungan,
+      dashboardSummary.web_visits,
+      dashboardSummary.visits,
+      dashboardSummary.total_visits,
+      dashboardSummary.visitor_count,
+      dashboardSummary.kunjunganWeb,
+      dashboardSummary.totalKunjunganWeb,
+      dashboardSummary.totalKunjungan,
+      dashboardSummary.jumlahKunjungan,
+      dashboardSummary.webVisits,
+      dashboardSummary.totalVisits,
+      dashboardSummary.visitorCount,
     ),
     periodeKunjungan:
-      summary.periode_kunjungan?.trim() ||
-      summary.visit_period?.trim() ||
+      readText(
+        dashboardSummary.periode_kunjungan,
+        dashboardSummary.visit_period,
+        dashboardSummary.periodeKunjungan,
+        dashboardSummary.visitPeriod,
+        statistik.periode_kunjungan,
+        statistik.visit_period,
+        statistik.periodeKunjungan,
+        statistik.visitPeriod,
+      ) ||
       DEFAULT_DASHBOARD_STATS.periodeKunjungan,
   };
 }
