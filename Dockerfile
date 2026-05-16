@@ -40,11 +40,11 @@ RUN addgroup -g 1001 -S nestjs && \
 WORKDIR /app
 
 # Copy only what we need
-COPY --from=builder --chown=nestjs:nestjs /app/dist ./dist
-COPY --from=builder --chown=nestjs:nestjs /app/node_modules ./node_modules
-COPY --from=builder --chown=nestjs:nestjs /app/package.json ./package.json
-COPY --from=builder --chown=nestjs:nestjs /app/prisma ./prisma
-COPY --from=builder --chown=nestjs:nestjs /app/prisma.config.ts ./prisma.config.ts
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 
 # Create uploads directory with correct permissions
 RUN mkdir -p /app/uploads && chown -R nestjs:nestjs /app/uploads
