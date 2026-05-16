@@ -184,19 +184,13 @@ export class AuthService {
     return this.toSafeUser(user);
   }
 
-  async validateAdminByEmail(
+  async validateUserByEmail(
     email: string,
     password: string,
   ): Promise<SafeUser | null> {
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await this.prisma.users.findFirst({
-      where: {
-        email: normalizedEmail,
-        login_type: 'EMAIL',
-        role: {
-          in: ['ADMIN', 'SUPER_ADMIN'],
-        },
-      },
+    const user = await this.prisma.users.findUnique({
+      where: { email: normalizedEmail },
     });
 
     if (!user || !user.password_hash) {
@@ -206,6 +200,12 @@ export class AuthService {
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {
       return null;
+    }
+
+    if (user.role === 'LEMBAGA' && !user.is_email_verified) {
+      throw new ForbiddenException(
+        'Email belum diverifikasi. Silakan cek email Anda dan klik link verifikasi untuk mengaktifkan akun.',
+      );
     }
 
     return this.toSafeUser(user);
@@ -372,11 +372,9 @@ export class AuthService {
       return this.loginWithNik(nik, payload.password);
     }
 
-    const user = await this.validateAdminByEmail(email ?? '', payload.password);
+    const user = await this.validateUserByEmail(email ?? '', payload.password);
     if (!user) {
-      throw new UnauthorizedException(
-        'Email admin/superadmin atau password salah',
-      );
+      throw new UnauthorizedException('Email atau password salah');
     }
 
     return this.login(user);

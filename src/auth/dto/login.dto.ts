@@ -20,8 +20,8 @@ export class LoginDto {
   nik_lembaga?: string;
 
   @ApiPropertyOptional({
-    example: 'superadmin@fasilitasi.go.id',
-    description: 'Email login untuk akun admin/superadmin',
+    example: 'user@fasilitasi.go.id',
+    description: 'Email login untuk akun lembaga, admin, atau superadmin',
   })
   @ValidateIf((o: LoginDto) => !o.nik_lembaga)
   @IsEmail({}, { message: 'Format email tidak valid' })
