@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1.7
+
 # ── Stage 1: Install dependencies ──────────────────────────────────────────────
 FROM node:22-alpine AS deps
 
@@ -7,7 +9,12 @@ WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
 
-RUN pnpm install --frozen-lockfile --ignore-scripts
+RUN --mount=type=cache,id=sibudaya-be-pnpm-store,target=/pnpm/store \
+    pnpm config set store-dir /pnpm/store && \
+    pnpm config set fetch-retries 5 && \
+    pnpm config set fetch-retry-mintimeout 20000 && \
+    pnpm config set fetch-retry-maxtimeout 120000 && \
+    pnpm install --frozen-lockfile --ignore-scripts --prefer-offline
 
 # ── Stage 2: Build ─────────────────────────────────────────────────────────────
 FROM node:22-alpine AS builder
