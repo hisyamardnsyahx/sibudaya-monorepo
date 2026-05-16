@@ -156,7 +156,7 @@ export class AuthController {
 
   @ApiOperation({
     summary:
-      'Login dengan NIK lembaga (akun lembaga) atau email (admin/superadmin)',
+      'Login dengan NIK lembaga atau email dan password',
   })
   @ApiBody({ type: LoginDto })
   @ApiResponse({
