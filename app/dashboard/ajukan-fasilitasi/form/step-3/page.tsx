@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { get, trim } from "lodash";
+import { get } from "lodash";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -297,63 +297,28 @@ export default function AjukanFasilitasiFormStep3Page() {
         String(get(formData, "selectedPaketId", "")) ||
         paketList.find((paket) => paket.nama_paket === get(formData, "selectedPaket", ""))?.paket_id ||
         "";
+      const selectedPaketName =
+        String(get(formData, "selectedPaket", "")) ||
+        paketList.find((paket) => paket.paket_id === selectedPaketId)?.nama_paket ||
+        "";
+      const normalizedPhone = values.nomorHp.trim().replace(/[\s-]+/g, "");
 
-
-
-      const lembagaPayload = {
-        nama_lembaga: get(formData, "namaLembaga", "") || get(formData, "namaKegiatan", "Lembaga Pemohon"),
-        jenis_kesenian: get(formData, "jenisKesenian", "") || "Pentas",
-        alamat: jenisId === 1 ? values.alamatLembaga : get(formData, "alamatLengkap", ""),
-        no_hp: jenisId === 1 ? values.nomorHp : get(formData, "nomorHp", ""),
-        email: jenisId === 1 ? values.email : get(formData, "email", ""),
-      };
       const pendingSertifikatNikFile = getPendingSertifikatNikFile();
-
-      let lembagaId = formData.lembagaId;
-      if (!lembagaId) {
-        try {
-          // Try fetching existing lembaga first
-          const existingLembaga = await lembagaApi.getMe();
-          if (existingLembaga) {
-            lembagaId = existingLembaga.lembaga_id;
-            await lembagaApi.updateMe(lembagaPayload);
-          }
-        } catch (err) {
-          // If not found or error, create new
-          const newLembaga = await lembagaApi.create(lembagaPayload);
-          lembagaId = newLembaga.lembaga_id;
-        }
-      } else {
-        try {
-          await lembagaApi.updateMe(lembagaPayload);
-        } catch (error) {
-          const apiError = error as { statusCode?: number };
-          if (apiError.statusCode === 404) {
-            const newLembaga = await lembagaApi.create(lembagaPayload);
-            lembagaId = newLembaga.lembaga_id;
-          } else {
-            throw error;
-          }
-        }
-      }
-      formData.lembagaId = lembagaId;
-
       if (pendingSertifikatNikFile) {
-        if (!trim(get(formData, "nik", ""))) {
-          throw new Error("Nomor NIK belum lengkap. Kembali ke langkah identitas lembaga.");
-        }
-        if (!get(formData, "nikTanggalTerbit") || !get(formData, "nikTanggalBerlakuSampai")) {
-          throw new Error("Tanggal sertifikat NIK belum lengkap. Kembali ke langkah identitas lembaga.");
-        }
+        throw new Error("Perubahan sertifikat NIK harus melalui admin dinas kebudayaan.");
+      }
 
-        await lembagaApi.uploadSertifikatNik(
-          {
-            nomor_nik: get(formData, "nik", ""),
-            tanggal_terbit: get(formData, "nikTanggalTerbit", ""),
-            tanggal_berlaku_sampai: get(formData, "nikTanggalBerlakuSampai", ""),
-          },
-          pendingSertifikatNikFile,
-        );
+      const existingLembaga = await lembagaApi.getMe();
+      formData.lembagaId = existingLembaga.lembaga_id;
+
+      if (jenisId === 1) {
+        await lembagaApi.updateMe({
+          alamat: values.alamatLembaga,
+          no_hp: normalizedPhone,
+          nama_bank: values.namaBank,
+          nomor_rekening: values.nomorRekening,
+          nama_pemegang_rekening: values.namaPemegangRekening,
+        });
       }
 
       localStorage.setItem(
@@ -368,6 +333,8 @@ export default function AjukanFasilitasiFormStep3Page() {
         // Pentas submission
         const dto: CreatePengajuanPentasDto = {
           jenis_kegiatan: formData.selectedPaket || formData.namaKegiatan || "",
+          email: values.email.trim(),
+          no_hp: normalizedPhone,
           paket_id: selectedPaketId,
           judul_kegiatan: formData.namaKegiatan || "",
           tujuan_kegiatan: formData.tujuanKegiatan || "",
@@ -387,13 +354,25 @@ export default function AjukanFasilitasiFormStep3Page() {
         };
         await pengajuanApi.submitPentas(dto, proposalFile!);
       } else {
+        const hibahJenisKegiatan = selectedPaketName.trim();
+        const hibahNamaPenerima = String(get(formData, "namaPenerima", "")).trim();
+        const hibahEmailPenerima = String(get(formData, "email", "")).trim();
+        const hibahNomorHpPenerima = String(get(formData, "nomorHp", "")).trim().replace(/[\s-]+/g, "");
+
+        if (!hibahJenisKegiatan) {
+          throw new Error("Jenis paket fasilitasi hibah wajib dipilih.");
+        }
+        if (!hibahNamaPenerima || !hibahEmailPenerima || !hibahNomorHpPenerima) {
+          throw new Error("Data penerima hibah belum lengkap. Kembali ke langkah detail sarana.");
+        }
+
         // Hibah submission
         const dto: CreatePengajuanHibahDto = {
-          jenis_kegiatan: formData.selectedPaket || formData.namaKegiatan || "",
+          jenis_kegiatan: hibahJenisKegiatan,
           paket_id: selectedPaketId,
-          nama_penerima: formData.namaPenerima || "",
-          email_penerima: formData.email || "",
-          no_hp_penerima: formData.nomorHp || "",
+          nama_penerima: hibahNamaPenerima,
+          email_penerima: hibahEmailPenerima,
+          no_hp_penerima: hibahNomorHpPenerima,
           alamat_pengiriman: formData.alamatLengkap || "",
           provinsi: formData.provinsi || "",
           kabupaten_kota: formData.kabupatenKota || "",

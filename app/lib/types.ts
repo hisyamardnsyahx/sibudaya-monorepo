@@ -143,6 +143,7 @@ export interface Lembaga {
   email: string;
   nik_lembaga?: string | null;
   masa_berlaku_sampai?: string | null;
+  sertifikat_file?: string | null;
   nomor_rekening?: string | null;
   nama_bank?: string | null;
   nama_pemegang_rekening?: string | null;
@@ -153,6 +154,16 @@ export interface Lembaga {
   kode_pos?: string | null;
   created_at: string;
   sertifikat_nik: SertifikatNik | null;
+  kepala_lembaga?: {
+    nama_depan?: string | null;
+    nama_belakang?: string | null;
+    file_ktp?: string | null;
+    nik_ktp?: string | null;
+  } | null;
+  kepala_file_ktp?: string | null;
+  kepala_nik_ktp?: string | null;
+  kepala_nama_depan?: string | null;
+  kepala_nama_belakang?: string | null;
 }
 
 export interface AdminLembaga extends Lembaga {
@@ -172,6 +183,31 @@ export interface AdminLembaga extends Lembaga {
   } | null;
   user?: Partial<SafeUser> | null;
   pengajuan?: Pengajuan[];
+  riwayat_pentas?: AdminLembagaRiwayatPengajuan[];
+  riwayat_hibah?: AdminLembagaRiwayatPengajuan[];
+  statistik?: {
+    pentas?: {
+      disetujui?: number;
+      ditolak?: number;
+      total?: number;
+    };
+    hibah?: {
+      disetujui?: number;
+      ditolak?: number;
+      total?: number;
+    };
+  } | null;
+}
+
+export interface AdminLembagaRiwayatPengajuan {
+  pengajuan_id: string;
+  nama_kegiatan?: string | null;
+  judul_kegiatan?: string | null;
+  jenis_kegiatan?: string | null;
+  tanggal_pengajuan: string;
+  status?: string | null;
+  paket_disetujui?: string | null;
+  paket_fasilitasi?: PaketFasilitasi | null;
 }
 
 export interface UpdateAdminLembagaInformasiDto {
@@ -201,11 +237,11 @@ export interface CreateLembagaDto {
 }
 
 export interface UpdateLembagaDto {
-  nama_lembaga?: string;
-  jenis_kesenian?: string;
   alamat?: string;
   no_hp?: string;
-  email?: string;
+  nomor_rekening?: string;
+  nama_bank?: string;
+  nama_pemegang_rekening?: string;
 }
 
 export interface UploadSertifikatDto {
@@ -303,6 +339,8 @@ export interface Pengajuan {
 
 export interface CreatePengajuanPentasDto {
   jenis_kegiatan: string;
+  email: string;
+  no_hp: string;
   paket_id?: string;
   judul_kegiatan: string;
   tujuan_kegiatan: string;

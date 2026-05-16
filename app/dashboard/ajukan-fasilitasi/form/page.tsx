@@ -47,6 +47,10 @@ const STATIC_PENTAS_PAKET_LIST: PaketFasilitasi[] = [
   },
 ];
 
+function toDateInput(value?: string | null) {
+  return value ? (value.split("T")[0] ?? "") : "";
+}
+
 type StepOneFormValues = {
   namaLembaga: string;
   jenisKesenian: string;
@@ -153,10 +157,13 @@ export default function AjukanFasilitasiFormPage() {
           setLembaga(lem);
           nextValues.namaLembaga = nextValues.namaLembaga || lem.nama_lembaga;
           nextValues.jenisKesenian = nextValues.jenisKesenian || lem.jenis_kesenian;
-          if (lem.sertifikat_nik) {
-            nextValues.nik = nextValues.nik || lem.sertifikat_nik.nomor_nik;
-            nextValues.nikTanggalTerbit = nextValues.nikTanggalTerbit || (lem.sertifikat_nik.tanggal_terbit.split("T")[0] ?? "");
-            nextValues.nikTanggalBerlakuSampai = nextValues.nikTanggalBerlakuSampai || (lem.sertifikat_nik.tanggal_berlaku_sampai.split("T")[0] ?? "");
+          if (lem.sertifikat_nik || lem.sertifikat_file) {
+            nextValues.nik = nextValues.nik || lem.sertifikat_nik?.nomor_nik || lem.nik_lembaga || "";
+            nextValues.nikTanggalTerbit = nextValues.nikTanggalTerbit || toDateInput(lem.sertifikat_nik?.tanggal_terbit);
+            nextValues.nikTanggalBerlakuSampai =
+              nextValues.nikTanggalBerlakuSampai ||
+              toDateInput(lem.sertifikat_nik?.tanggal_berlaku_sampai) ||
+              toDateInput(lem.masa_berlaku_sampai);
           }
         }
 
@@ -179,25 +186,33 @@ export default function AjukanFasilitasiFormPage() {
   const saveStep = handleSubmit((values) => {
     const selectedPaket = paketList.find((paket) => paket.nama_paket === values.selectedPaket);
     const existingSertifikat = lembaga?.sertifikat_nik;
-    const isUpdatingExistingCertificate = Boolean(sertifikatFile);
+    const hasExistingSertifikat = Boolean(existingSertifikat || lembaga?.sertifikat_file);
+    const existingNik = existingSertifikat?.nomor_nik || lembaga?.nik_lembaga || "";
+    const existingTanggalTerbit = toDateInput(existingSertifikat?.tanggal_terbit);
+    const existingTanggalBerlaku = toDateInput(existingSertifikat?.tanggal_berlaku_sampai) || toDateInput(lembaga?.masa_berlaku_sampai);
 
-    if (!existingSertifikat && !sertifikatFile) {
+    if (!hasExistingSertifikat && !sertifikatFile) {
       setSertifikatError("Sertifikat NIK wajib diunggah");
       return;
     }
 
-    if (
-      existingSertifikat &&
-      !sertifikatFile &&
-      (trim(values.nik) !== existingSertifikat.nomor_nik ||
-        values.nikTanggalTerbit !== (existingSertifikat.tanggal_terbit.split("T")[0] ?? "") ||
-        values.nikTanggalBerlakuSampai !== (existingSertifikat.tanggal_berlaku_sampai.split("T")[0] ?? ""))
-    ) {
-      setSertifikatError("Unggah sertifikat baru untuk memperbarui data NIK");
+    if (hasExistingSertifikat && sertifikatFile) {
+      setSertifikatError("Perubahan sertifikat NIK harus melalui admin dinas kebudayaan");
       return;
     }
 
-    if (!(isUpdatingExistingCertificate || !existingSertifikat) && sertifikatError) {
+    if (
+      hasExistingSertifikat &&
+      !sertifikatFile &&
+      ((existingNik && trim(values.nik) !== existingNik) ||
+        (existingTanggalTerbit && values.nikTanggalTerbit !== existingTanggalTerbit) ||
+        (existingTanggalBerlaku && values.nikTanggalBerlakuSampai !== existingTanggalBerlaku))
+    ) {
+      setSertifikatError("Perubahan NIK dan masa berlaku sertifikat harus melalui admin dinas kebudayaan");
+      return;
+    }
+
+    if (hasExistingSertifikat && sertifikatError) {
       setSertifikatError(null);
     }
 
@@ -214,7 +229,7 @@ export default function AjukanFasilitasiFormPage() {
       selectedPaket: values.selectedPaket,
       selectedPaketId: selectedPaket?.paket_id ?? get(existing, "selectedPaketId", ""),
       lembagaId: lembaga?.lembaga_id ?? existing.lembagaId,
-      hasExistingSertifikat: Boolean(lembaga?.sertifikat_nik),
+      hasExistingSertifikat,
     };
     localStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(formData));
 

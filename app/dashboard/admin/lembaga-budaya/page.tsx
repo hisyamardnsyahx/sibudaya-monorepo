@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
-import type { AdminLembaga, Pengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
+import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl, openProtectedFile } from "@/app/lib/file-url";
 
 function SearchIcon() {
@@ -131,7 +131,15 @@ function getLocation(lembaga: AdminLembaga): string {
 }
 
 function getTotalPengajuan(lembaga: AdminLembaga): number {
-  return lembaga.total_pengajuan ?? lembaga.jumlah_pengajuan ?? lembaga._count?.pengajuan ?? lembaga.pengajuan?.length ?? 0;
+  const totalRiwayat = (lembaga.riwayat_pentas?.length ?? 0) + (lembaga.riwayat_hibah?.length ?? 0);
+  return (
+    lembaga.total_pengajuan ??
+    lembaga.jumlah_pengajuan ??
+    lembaga._count?.pengajuan ??
+    (totalRiwayat > 0 ? totalRiwayat : undefined) ??
+    lembaga.pengajuan?.length ??
+    0
+  );
 }
 
 function isActive(lembaga: AdminLembaga): boolean {
@@ -140,8 +148,11 @@ function isActive(lembaga: AdminLembaga): boolean {
   return true;
 }
 
-function getPengajuanList(lembaga: AdminLembaga | null, jenisFasilitasiId: number): Pengajuan[] {
-  return (lembaga?.pengajuan ?? []).filter((item) => item.jenis_fasilitasi_id === jenisFasilitasiId);
+function getPengajuanList(lembaga: AdminLembaga | null, jenisFasilitasiId: number): AdminLembagaRiwayatPengajuan[] {
+  if (!lembaga) return [];
+  if (jenisFasilitasiId === 1 && lembaga.riwayat_pentas) return lembaga.riwayat_pentas;
+  if (jenisFasilitasiId === 2 && lembaga.riwayat_hibah) return lembaga.riwayat_hibah;
+  return (lembaga.pengajuan ?? []).filter((item) => item.jenis_fasilitasi_id === jenisFasilitasiId);
 }
 
 function getStatusLabel(status?: string | null): string {
@@ -167,6 +178,9 @@ function mergeLembagaData(current: AdminLembaga, detail: AdminLembaga): AdminLem
     },
     sertifikat_nik: detail.sertifikat_nik ?? current.sertifikat_nik,
     pengajuan: detail.pengajuan ?? current.pengajuan,
+    riwayat_pentas: detail.riwayat_pentas ?? current.riwayat_pentas,
+    riwayat_hibah: detail.riwayat_hibah ?? current.riwayat_hibah,
+    statistik: detail.statistik ?? current.statistik,
   };
 }
 
@@ -736,8 +750,8 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
   );
 }
 
-function RiwayatPengajuan({ title, rows }: { title: string; rows: Pengajuan[] }) {
-  const approved = rows.filter((item) => item.status === "SELESAI").length;
+function RiwayatPengajuan({ title, rows }: { title: string; rows: AdminLembagaRiwayatPengajuan[] }) {
+  const approved = rows.filter((item) => item.status === "DISETUJUI" || item.status === "SELESAI").length;
   const rejected = rows.filter((item) => item.status === "DITOLAK").length;
 
   return (
@@ -765,7 +779,7 @@ function RiwayatPengajuan({ title, rows }: { title: string; rows: Pengajuan[] })
             {rows.map((row, index) => (
               <div key={row.pengajuan_id} className={`flex h-[60px] items-center ${index < rows.length - 1 ? "border-b border-[rgba(38,43,67,0.08)]" : ""}`}>
                 <div className="w-[300px] px-5">
-                  <p className="truncate text-[14px] font-semibold text-[rgba(38,43,67,0.9)]">{row.judul_kegiatan || row.jenis_kegiatan || "-"}</p>
+                  <p className="truncate text-[14px] font-semibold text-[rgba(38,43,67,0.9)]">{row.nama_kegiatan || row.judul_kegiatan || row.jenis_kegiatan || "-"}</p>
                 </div>
                 <div className="w-[220px] px-5">
                   <p className="text-[14px] text-[rgba(38,43,67,0.7)]">{formatDate(row.tanggal_pengajuan)}</p>
@@ -776,7 +790,7 @@ function RiwayatPengajuan({ title, rows }: { title: string; rows: Pengajuan[] })
                   </span>
                 </div>
                 <div className="w-[220px] px-5">
-                  <p className="truncate text-[14px] text-[rgba(38,43,67,0.7)]">{row.paket_fasilitasi?.nama_paket || "-"}</p>
+                  <p className="truncate text-[14px] text-[rgba(38,43,67,0.7)]">{row.paket_disetujui || row.paket_fasilitasi?.nama_paket || "-"}</p>
                 </div>
                 <div className="flex flex-1 justify-center px-5">
                   <Link href={`/dashboard/admin/status/${row.pengajuan_id}`} className="flex items-center justify-center rounded p-2 text-[#c23513] transition-colors hover:bg-[#f4f5f8]" aria-label="Lihat detail pengajuan">

@@ -12,7 +12,6 @@ import type {
   JenisLembagaMaster,
   AdminJenisFasilitasi,
   Lembaga,
-  CreateLembagaDto,
   UpdateLembagaDto,
   UploadSertifikatDto,
   Pengajuan,
@@ -427,14 +426,6 @@ export const fasilitasiApi = {
 // ─── Lembaga API ─────────────────────────────────────────────────────────────
 
 export const lembagaApi = {
-  /** Buat lembaga baru */
-  create(dto: CreateLembagaDto): Promise<Lembaga> {
-    return apiFetch<Lembaga>("/lembaga", {
-      method: "POST",
-      body: JSON.stringify(dto),
-    });
-  },
-
   /** Ambil lembaga milik user yang login */
   getMe(): Promise<Lembaga> {
     return apiFetch<Lembaga>("/lembaga/profile");
