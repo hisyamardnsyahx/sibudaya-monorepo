@@ -95,6 +95,7 @@ function normalizeDashboardStats(
       dashboardSummary.totalLembagaTerdaftar,
     ) ?? fallbackNikTerdaftar ?? 0,
     kunjunganWeb: pickNumber(
+      statistik.jumlah_kunjungan_web,
       statistik.kunjungan_web,
       statistik.total_kunjungan_web,
       statistik.total_kunjungan,
