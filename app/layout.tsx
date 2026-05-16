@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "./lib/auth-context";
 import { ToastProvider } from "./lib/toast-context";
+import { PageVisitTracker } from "./components/page-visit-tracker";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -24,7 +25,10 @@ export default function RootLayout({
     <html lang="id">
       <body className={`${inter.variable} antialiased`}>
         <ToastProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <PageVisitTracker />
+            {children}
+          </AuthProvider>
         </ToastProvider>
       </body>
     </html>

@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { trim } from "lodash";
+import { get, trim } from "lodash";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -16,12 +16,16 @@ import {
   ErrorText,
   FieldLabel,
   HelperText,
+  SelectField,
   TextAreaField,
   TextInput,
 } from "@/app/dashboard/components/forms/fields";
 import { FormPageHeader } from "@/app/dashboard/components/forms/page-header";
 import { FormStepper, type FormStep } from "@/app/dashboard/components/forms/stepper";
 import { LIST_KABUPATEN, getKecamatanByKabupaten } from "../../../../lib/data-wilayah";
+import { DIY_REGENCIES } from "@/app/lib/diy-wilayah";
+import { fasilitasiApi } from "@/app/lib/api";
+import type { PaketFasilitasi } from "@/app/lib/types";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
 
@@ -31,6 +35,8 @@ type StoredStepTwoFormData = Partial<{
   tanggalMulai: string;
   tanggalSelesai: string;
   alamatLokasi: string;
+  selectedPaket: string;
+  selectedPaketId: string;
   namaPenerima: string;
   email: string;
   nomorHp: string;
@@ -48,6 +54,8 @@ type StepTwoFormValues = {
   tanggalMulai: string;
   tanggalSelesai: string;
   alamatLokasi: string;
+  selectedPaket: string;
+  selectedPaketId: string;
   namaPenerima: string;
   email: string;
   nomorHp: string;
@@ -70,21 +78,25 @@ function getStoredStepTwoFormData(): StoredStepTwoFormData {
   }
 }
 
+const formString = z.string().catch("");
+
 const stepTwoBaseSchema = z.object({
-  namaKegiatan: z.string(),
-  tujuanKegiatan: z.string(),
-  tanggalMulai: z.string(),
-  tanggalSelesai: z.string(),
-  alamatLokasi: z.string(),
-  namaPenerima: z.string(),
-  email: z.string(),
-  nomorHp: z.string(),
-  alamatLengkap: z.string(),
-  provinsi: z.string(),
-  kabupatenKota: z.string(),
-  kecamatan: z.string(),
-  kelurahanDesa: z.string(),
-  kodePos: z.string(),
+  namaKegiatan: formString,
+  tujuanKegiatan: formString,
+  tanggalMulai: formString,
+  tanggalSelesai: formString,
+  alamatLokasi: formString,
+  selectedPaket: formString,
+  selectedPaketId: formString,
+  namaPenerima: formString,
+  email: formString,
+  nomorHp: formString,
+  alamatLengkap: formString,
+  provinsi: formString,
+  kabupatenKota: formString,
+  kecamatan: formString,
+  kelurahanDesa: formString,
+  kodePos: formString,
 });
 
 function createStepTwoSchema(jenisId: number) {
@@ -104,6 +116,23 @@ function createStepTwoSchema(jenisId: number) {
       }
       if (data.tanggalMulai && data.tanggalSelesai && data.tanggalSelesai < data.tanggalMulai) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["tanggalSelesai"], message: "Tanggal selesai harus setelah tanggal mulai" });
+      }
+    } else {
+      if (!data.selectedPaket.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["selectedPaket"], message: "Jenis paket fasilitasi hibah wajib dipilih" });
+      }
+      if (!data.namaPenerima.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["namaPenerima"], message: "Nama penerima wajib diisi" });
+      }
+      if (!data.email.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["email"], message: "Email penerima wajib diisi" });
+      } else if (!z.string().email().safeParse(data.email.trim()).success) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["email"], message: "Format email penerima tidak valid" });
+      }
+      if (!data.nomorHp.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima wajib diisi" });
+      } else if (!/^[0-9+\-\s]{8,20}$/.test(data.nomorHp.trim())) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Format nomor HP penerima tidak valid" });
       }
     }
     if (!data.alamatLengkap.trim()) {
@@ -144,11 +173,25 @@ const stepTwoProgress: FormStep[] = [
   },
 ];
 
+function normalizeRegionName(value: string) {
+  return value.toLowerCase().replace(/^kabupaten\s+|^kota\s+/, "").trim();
+}
+
+function getKelurahanByKabupatenKecamatan(kabupaten: string, kecamatan: string): string[] {
+  const normalizedKabupaten = normalizeRegionName(kabupaten);
+  const normalizedKecamatan = normalizeRegionName(kecamatan);
+  const regency = DIY_REGENCIES.find((item) => normalizeRegionName(item.nama ?? item.id) === normalizedKabupaten);
+  const district = regency?.districts.find((item) => normalizeRegionName(item.nama ?? item.id) === normalizedKecamatan);
+
+  return district?.villages.map((item) => item.nama ?? item.name ?? item.id) ?? [];
+}
+
 export default function AjukanFasilitasiFormStep2Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const jenisId = Number(searchParams.get("jenis") ?? "1");
   const [initialFormData] = useState<StoredStepTwoFormData>(getStoredStepTwoFormData);
+  const [paketList, setPaketList] = useState<PaketFasilitasi[]>([]);
 
   const stepTwoSchema = useMemo(() => createStepTwoSchema(jenisId), [jenisId]);
 
@@ -166,6 +209,8 @@ export default function AjukanFasilitasiFormStep2Page() {
       tanggalMulai: initialFormData.tanggalMulai ?? "",
       tanggalSelesai: initialFormData.tanggalSelesai ?? "",
       alamatLokasi: initialFormData.alamatLokasi ?? "",
+      selectedPaket: initialFormData.selectedPaket ?? "",
+      selectedPaketId: initialFormData.selectedPaketId ?? "",
       namaPenerima: initialFormData.namaPenerima ?? "",
       email: initialFormData.email ?? "",
       nomorHp: initialFormData.nomorHp ?? "",
@@ -180,8 +225,30 @@ export default function AjukanFasilitasiFormStep2Page() {
     reValidateMode: "onChange",
   });
 
+  useEffect(() => {
+    if (jenisId === 1) {
+      setPaketList([]);
+      return;
+    }
+
+    let mounted = true;
+    fasilitasiApi
+      .getPaketByJenis(jenisId)
+      .then((data) => {
+        if (mounted) setPaketList(data);
+      })
+      .catch(() => {
+        if (mounted) setPaketList([]);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [jenisId]);
+
   const saveStep = handleSubmit((values) => {
     const existing = getStoredStepTwoFormData();
+    const selectedPaket = paketList.find((paket) => paket.nama_paket === values.selectedPaket);
     const formData = {
       ...existing,
       ...(jenisId === 1
@@ -193,6 +260,8 @@ export default function AjukanFasilitasiFormStep2Page() {
             alamatLokasi: trim(values.alamatLokasi),
           }
         : {
+            selectedPaket: trim(values.selectedPaket),
+            selectedPaketId: selectedPaket?.paket_id ?? values.selectedPaketId ?? get(existing, "selectedPaketId", ""),
             namaPenerima: trim(values.namaPenerima),
             email: trim(values.email),
             nomorHp: trim(values.nomorHp),
@@ -312,6 +381,95 @@ export default function AjukanFasilitasiFormStep2Page() {
             </>
           )}
 
+          {jenisId !== 1 && (
+            <div className="grid gap-x-5 gap-y-6 md:grid-cols-2">
+              <div>
+                <FieldLabel htmlFor="jenisPaketFasilitasi">Jenis Paket Fasilitasi Hibah</FieldLabel>
+                <Controller
+                  name="selectedPaket"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      id="jenisPaketFasilitasi"
+                      name={field.name}
+                      placeholder="Pilih jenis fasilitasi hibah"
+                      options={paketList.map((p) => p.nama_paket)}
+                      value={field.value}
+                      isError={!!errors.selectedPaket}
+                      onChange={(e) => {
+                        const paket = paketList.find((item) => item.nama_paket === e.target.value);
+                        field.onChange(e.target.value);
+                        setValue("selectedPaketId", paket?.paket_id ?? "");
+                      }}
+                    />
+                  )}
+                />
+                {errors.selectedPaket ? (
+                  <ErrorText>{String(errors.selectedPaket.message)}</ErrorText>
+                ) : (
+                  <HelperText>Pilih paket sarana yang diajukan</HelperText>
+                )}
+              </div>
+              <div>
+                <FieldLabel htmlFor="namaPenerima">Nama Penerima</FieldLabel>
+                <Controller
+                  name="namaPenerima"
+                  control={control}
+                  render={({ field }) => (
+                    <TextInput
+                      id="namaPenerima"
+                      name={field.name}
+                      type="text"
+                      placeholder="Masukan nama penerima"
+                      value={field.value}
+                      isError={!!errors.namaPenerima}
+                      onChange={(e) => field.onChange(e.target.value)}
+                    />
+                  )}
+                />
+                {errors.namaPenerima && <ErrorText>{String(errors.namaPenerima.message)}</ErrorText>}
+              </div>
+              <div>
+                <FieldLabel htmlFor="email">Email Penerima</FieldLabel>
+                <Controller
+                  name="email"
+                  control={control}
+                  render={({ field }) => (
+                    <TextInput
+                      id="email"
+                      name={field.name}
+                      type="email"
+                      placeholder="Masukan email penerima"
+                      value={field.value}
+                      isError={!!errors.email}
+                      onChange={(e) => field.onChange(e.target.value)}
+                    />
+                  )}
+                />
+                {errors.email && <ErrorText>{String(errors.email.message)}</ErrorText>}
+              </div>
+              <div>
+                <FieldLabel htmlFor="nomorHp">Nomor HP Penerima</FieldLabel>
+                <Controller
+                  name="nomorHp"
+                  control={control}
+                  render={({ field }) => (
+                    <TextInput
+                      id="nomorHp"
+                      name={field.name}
+                      type="tel"
+                      placeholder="Masukan nomor HP penerima"
+                      value={field.value}
+                      isError={!!errors.nomorHp}
+                      onChange={(e) => field.onChange(e.target.value)}
+                    />
+                  )}
+                />
+                {errors.nomorHp && <ErrorText>{String(errors.nomorHp.message)}</ErrorText>}
+              </div>
+            </div>
+          )}
+
           <div className="mt-6 border-t border-[rgba(38,43,67,0.1)] pt-6">
             <h3 className="mb-4 text-[16px] font-semibold text-[#262b43]">
               {jenisId === 1 ? "Lokasi Kegiatan" : "Alamat Pengiriman"}
@@ -369,7 +527,8 @@ export default function AjukanFasilitasiFormStep2Page() {
                         value={field.value}
                         onChange={(e) => {
                           field.onChange(e.target.value);
-                          setValue("kecamatan", ""); // reset kecamatan
+                          setValue("kecamatan", "");
+                          setValue("kelurahanDesa", "");
                         }}
                         className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kabupatenKota ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} bg-white px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]`}
                       >
@@ -403,7 +562,10 @@ export default function AjukanFasilitasiFormStep2Page() {
                           id="kecamatan"
                           name={field.name}
                           value={field.value}
-                          onChange={(e) => field.onChange(e.target.value)}
+                          onChange={(e) => {
+                            field.onChange(e.target.value);
+                            setValue("kelurahanDesa", "");
+                          }}
                           disabled={!selectedKab}
                           className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kecamatan ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} ${!selectedKab ? "bg-gray-50 cursor-not-allowed" : "bg-white"} px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]`}
                         >
@@ -429,17 +591,35 @@ export default function AjukanFasilitasiFormStep2Page() {
                 <Controller
                   name="kelurahanDesa"
                   control={control}
-                  render={({ field }) => (
-                    <TextInput
-                      id="kelurahanDesa"
-                      name={field.name}
-                      type="text"
-                      placeholder="Masukan nama Kelurahan/Desa"
-                      value={field.value}
-                      isError={!!errors.kelurahanDesa}
-                      onChange={(e) => field.onChange(e.target.value)}
-                    />
-                  )}
+                  render={({ field }) => {
+                    const selectedKab = watch("kabupatenKota");
+                    const selectedKec = watch("kecamatan");
+                    const kelurahanList =
+                      selectedKab && selectedKec ? getKelurahanByKabupatenKecamatan(selectedKab, selectedKec) : [];
+
+                    return (
+                      <div className="relative">
+                        <select
+                          id="kelurahanDesa"
+                          name={field.name}
+                          value={field.value}
+                          onChange={(e) => field.onChange(e.target.value)}
+                          disabled={!selectedKec}
+                          className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kelurahanDesa ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} ${!selectedKec ? "bg-gray-50 cursor-not-allowed" : "bg-white"} px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]`}
+                        >
+                          <option value="" disabled>Pilih Kelurahan/Desa</option>
+                          {kelurahanList.map((kelurahan: string) => (
+                            <option key={kelurahan} value={kelurahan}>{kelurahan}</option>
+                          ))}
+                        </select>
+                        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-[rgba(38,43,67,0.55)]">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M10 8L14 12L10 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="rotate-90"/>
+                          </svg>
+                        </div>
+                      </div>
+                    );
+                  }}
                 />
                 {errors.kelurahanDesa && <ErrorText>{String(errors.kelurahanDesa.message)}</ErrorText>}
               </div>

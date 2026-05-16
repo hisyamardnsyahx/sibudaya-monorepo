@@ -1,10 +1,10 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { authApi } from "@/app/lib/api";
+import { authApi, lembagaApi } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
-import type { SafeUser, UpdateMyProfileDto } from "@/app/lib/types";
+import type { Lembaga, SafeUser, UpdateMyProfileDto } from "@/app/lib/types";
 
 type ProfileForm = {
   firstName: string;
@@ -22,6 +22,11 @@ const EMPTY_FORM: ProfileForm = {
   address: "",
 };
 
+type ProfileView = SafeUser & {
+  fallback_first_name?: string | null;
+  fallback_last_name?: string | null;
+};
+
 function getApiErrorMessage(error: unknown, fallback: string) {
   const apiErr = error as { message?: string | string[] };
   if (Array.isArray(apiErr?.message)) return apiErr.message.join(". ");
@@ -29,28 +34,45 @@ function getApiErrorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-function toProfileForm(user: SafeUser): ProfileForm {
+function getFirstName(user: ProfileView | null) {
+  return user?.first_name?.trim() || user?.fallback_first_name?.trim() || "";
+}
+
+function getLastName(user: ProfileView | null) {
+  return user?.last_name?.trim() || user?.fallback_last_name?.trim() || "";
+}
+
+function toProfileForm(user: ProfileView): ProfileForm {
   return {
-    firstName: user.first_name ?? "",
-    lastName: user.last_name ?? "",
+    firstName: getFirstName(user),
+    lastName: getLastName(user),
     email: user.email ?? "",
     phone: user.no_telp ?? "",
     address: user.address ?? "",
   };
 }
 
-function getProfileInitial(user: SafeUser | null, fallbackEmail?: string) {
-  const fullName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
+function getProfileInitial(user: ProfileView | null, fallbackEmail?: string) {
+  const fullName = `${getFirstName(user)} ${getLastName(user)}`.trim();
   if (fullName) return fullName.charAt(0).toUpperCase();
   const email = user?.email ?? fallbackEmail ?? "";
   if (email) return email.charAt(0).toUpperCase();
   return "U";
 }
 
+function withLembagaNameFallback(user: SafeUser, lembaga: Lembaga | null): ProfileView {
+  const kepala = lembaga?.kepala_lembaga;
+  return {
+    ...user,
+    fallback_first_name: kepala?.nama_depan ?? lembaga?.kepala_nama_depan ?? null,
+    fallback_last_name: kepala?.nama_belakang ?? lembaga?.kepala_nama_belakang ?? null,
+  };
+}
+
 export default function MyProfilePage() {
   const { showToast } = useToast();
   const { user, refreshUser } = useAuth();
-  const [profile, setProfile] = useState<SafeUser | null>(null);
+  const [profile, setProfile] = useState<ProfileView | null>(null);
   const [editForm, setEditForm] = useState<ProfileForm>(EMPTY_FORM);
 
   const [loading, setLoading] = useState(true);
@@ -63,8 +85,15 @@ export default function MyProfilePage() {
     setLoading(true);
     try {
       const me = await authApi.getMe();
-      setProfile(me);
-      setEditForm(toProfileForm(me));
+      let lembaga: Lembaga | null = null;
+
+      if (me.role === "LEMBAGA") {
+        lembaga = await lembagaApi.getMe().catch(() => null);
+      }
+
+      const profileView = withLembagaNameFallback(me, lembaga);
+      setProfile(profileView);
+      setEditForm(toProfileForm(profileView));
     } catch (err) {
       showToast(getApiErrorMessage(err, "Gagal memuat data profil."), "error");
     } finally {
@@ -78,7 +107,7 @@ export default function MyProfilePage() {
 
   const displayName = useMemo(() => {
     if (!profile) return user?.email ?? "User";
-    const full = `${profile.first_name ?? ""} ${profile.last_name ?? ""}`.trim();
+    const full = `${getFirstName(profile)} ${getLastName(profile)}`.trim();
     return full || profile.email || "User";
   }, [profile, user?.email]);
 
@@ -185,14 +214,14 @@ export default function MyProfilePage() {
                     <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     <path d="M4 21C4 17.6863 7.58172 15 12 15C16.4183 15 20 17.6863 20 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  Nama Depan: {profile.first_name || "-"}
+                  Nama Depan: {getFirstName(profile) || "-"}
                 </p>
                 <p className="flex items-center gap-3">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                     <path d="M4 21C4 17.6863 7.58172 15 12 15C16.4183 15 20 17.6863 20 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  Nama Belakang: {profile.last_name || "-"}
+                  Nama Belakang: {getLastName(profile) || "-"}
                 </p>
                 <p className="flex items-center gap-3">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
