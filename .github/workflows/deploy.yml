@@ -74,9 +74,11 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
 
-            echo "🐳 Building and starting containers..."
-            docker compose down
-            docker compose up -d --build --remove-orphans
+            echo "🐳 Building API image..."
+            docker compose build api
+
+            echo "🚀 Starting containers..."
+            docker compose up -d --remove-orphans
 
             echo "⏳ Waiting for API to be healthy..."
             sleep 10
