@@ -25,8 +25,8 @@ RUN pnpm prisma generate
 # Build NestJS
 RUN pnpm build
 
-# (Prune dihapus agar CLI Prisma dan tsx tetap tersedia untuk run migration & seed di production)
-
+# Keep only production dependencies for the runtime image.
+RUN pnpm prune --prod --ignore-scripts
 
 # ── Stage 3: Production ───────────────────────────────────────────────────────
 FROM node:22-alpine AS production
