@@ -14,8 +14,8 @@
 Frontend (Next.js)                      Backend (NestJS)               Database
        │                                        │                          │
  Setiap page navigation                         │                          │
- (useEffect + pathname)  ── POST /analytics/visit ──────────────> INSERT web_visits
-       │                    body: { path: "/dashboard" }                   │
+ (useEffect + pathname)  ── POST /analytics/visit ──────────────> UPSERT web_visits
+       │                    body: { path, visitor_id }                     │
        │                                        │                          │
  Tidak perlu menunggu                    204 No Content                    │
  response (fire & forget)                       │                          │
@@ -36,15 +36,28 @@ Frontend (Next.js)                      Backend (NestJS)               Database
 import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 
+const VISITOR_ID_STORAGE_KEY = 'sibudaya_visitor_id';
+
+function getVisitorId() {
+  const existing = localStorage.getItem(VISITOR_ID_STORAGE_KEY);
+  if (existing) return existing;
+
+  const visitorId = crypto.randomUUID();
+  localStorage.setItem(VISITOR_ID_STORAGE_KEY, visitorId);
+  return visitorId;
+}
+
 export function usePageTracking() {
   const pathname = usePathname();
 
   useEffect(() => {
+    const visitorId = getVisitorId();
+
     // Fire & forget — jangan await, jangan tampilkan error ke user
     fetch(`${process.env.NEXT_PUBLIC_API_URL}/analytics/visit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: pathname }),
+      body: JSON.stringify({ path: pathname, visitor_id: visitorId }),
     }).catch(() => {
       // Abaikan error jaringan — analytics bukan fitur kritis
     });
