@@ -57,8 +57,7 @@ jobs:
             -o StrictHostKeyChecking=yes
           )
 
-          # timeout 25m: safety net kalau SSH hang di sisi runner,
-          # lebih granular dari timeout-minutes di level job
+          # timeout 25m: safety net kalau SSH hang di sisi runner
           echo "Running deployment..."
           timeout 25m ssh "${SSH_OPTIONS[@]}" "$VPS_USERNAME@$VPS_HOST" 'bash -s' <<'DEPLOY_SCRIPT'
           set -Eeuo pipefail
@@ -87,8 +86,9 @@ jobs:
           export COMPOSE_DOCKER_CLI_BUILD=1
 
           echo "==> Building API image..."
-          # --pull: selalu ambil base image terbaru (security patch, dll)
-          docker compose build --pull --progress=plain api
+          # --pull dihapus: tidak perlu pull base image setiap deploy
+          # cache layer lebih efektif tanpa --pull
+          docker compose build --progress=plain api
 
           echo "==> Starting containers..."
           docker compose up -d --remove-orphans
