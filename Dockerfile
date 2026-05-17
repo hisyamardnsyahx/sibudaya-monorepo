@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-# ── Stage 1: Install dependencies ──────────────────────────────────────────────
+# ── Stage 1: Install all dependencies ─────────────────────────────────────────
 FROM node:22-alpine AS deps
 
 RUN corepack enable && corepack prepare pnpm@10.5.2 --activate
@@ -16,7 +16,23 @@ RUN --mount=type=cache,id=sibudaya-be-pnpm-store,target=/pnpm/store \
     pnpm config set fetch-retry-maxtimeout 120000 && \
     pnpm install --frozen-lockfile --ignore-scripts --prefer-offline
 
-# ── Stage 2: Build ─────────────────────────────────────────────────────────────
+# ── Stage 2: Prune to production deps only ────────────────────────────────────
+# Stage ini hanya bergantung pada package.json + pnpm-lock.yaml
+# Tidak akan rebuild hanya karena perubahan source code
+FROM node:22-alpine AS prod-deps
+
+RUN corepack enable && corepack prepare pnpm@10.5.2 --activate
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml ./
+COPY --from=deps /app/node_modules ./node_modules
+
+RUN --mount=type=cache,id=sibudaya-be-pnpm-store,target=/pnpm/store \
+    pnpm config set store-dir /pnpm/store && \
+    pnpm prune --prod --ignore-scripts
+
+# ── Stage 3: Build ─────────────────────────────────────────────────────────────
 FROM node:22-alpine AS builder
 
 RUN corepack enable && corepack prepare pnpm@10.5.2 --activate
@@ -26,21 +42,15 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# Generate Prisma Client
 RUN pnpm prisma generate
 
-# Build NestJS
 RUN pnpm build
 
-# Keep only production dependencies for the runtime image.
-RUN pnpm prune --prod --ignore-scripts
-
-# ── Stage 3: Production ───────────────────────────────────────────────────────
+# ── Stage 4: Production ────────────────────────────────────────────────────────
 FROM node:22-alpine AS production
 
 RUN apk add --no-cache dumb-init
 
-# Non-root user for security
 RUN addgroup -g 1001 -S nestjs && \
     adduser -S nestjs -u 1001 -G nestjs
 
@@ -53,7 +63,6 @@ COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
 
-# Create uploads directory with correct permissions
 RUN mkdir -p /app/uploads && chown -R nestjs:nestjs /app/uploads
 
 USER nestjs
@@ -63,5 +72,4 @@ ENV PORT=3000
 
 EXPOSE 3000
 
-# Use dumb-init to handle PID 1 signals properly
 CMD ["dumb-init", "node", "dist/main.js"]
