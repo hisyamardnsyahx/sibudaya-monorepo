@@ -709,9 +709,9 @@ export default function LembagaBudayaPage() {
 
 function TableHead({ label, className, centered = false }: { label: string; className: string; centered?: boolean }) {
   return (
-    <div className={`flex items-center p-5 ${className}`}>
-      <p className={`flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)] ${centered ? "text-center" : ""}`}>{label}</p>
-      <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+    <div className={`flex min-w-0 items-center p-2 sm:p-5 ${className}`}>
+      <p className={`min-w-0 flex-1 whitespace-normal text-[12px] font-medium uppercase leading-5 tracking-[0.2px] text-[rgba(38,43,67,0.9)] sm:whitespace-nowrap sm:text-[13px] ${centered ? "text-center" : ""}`}>{label}</p>
+      <div className="h-3.5 w-0.5 shrink-0 bg-[rgba(38,43,67,0.12)]" />
     </div>
   );
 }
@@ -765,34 +765,34 @@ function RiwayatPengajuan({ title, rows }: { title: string; rows: AdminLembagaRi
         <div className="border-b border-[rgba(38,43,67,0.12)] p-5">
           <h3 className="text-[15px] font-semibold text-[rgba(38,43,67,0.9)]">{title}</h3>
         </div>
-        <div className="overflow-x-auto">
-          <div className="min-w-237.5">
-            <div className="flex h-12 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
-              <TableHead className="w-[300px]" label="Nama Kegiatan" />
-              <TableHead className="w-[220px]" label="Tanggal Pengajuan" />
-              <TableHead className="w-[180px]" label="Status" />
-              <TableHead className="w-[220px]" label="Paket Disetujui" />
-              <TableHead className="flex-1" label="Detail" centered />
+        <div className="overflow-hidden">
+          <div className="w-full">
+            <div className="grid h-12 grid-cols-[minmax(0,1.75fr)_minmax(0,1.45fr)_minmax(0,0.85fr)_minmax(0,1.15fr)_88px] border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
+              <TableHead className="min-w-0" label="Nama Kegiatan" />
+              <TableHead className="min-w-0" label="Tanggal Pengajuan" />
+              <TableHead className="min-w-0" label="Status" />
+              <TableHead className="min-w-0" label="Paket Disetujui" />
+              <TableHead className="min-w-0 px-2 sm:px-3" label="Detail" centered />
             </div>
 
             {rows.length === 0 && <EmptyRow text="Belum ada riwayat pengajuan untuk kategori ini." />}
             {rows.map((row, index) => (
-              <div key={row.pengajuan_id} className={`flex h-[60px] items-center ${index < rows.length - 1 ? "border-b border-[rgba(38,43,67,0.08)]" : ""}`}>
-                <div className="w-[300px] px-5">
+              <div key={row.pengajuan_id} className={`grid h-[60px] grid-cols-[minmax(0,1.75fr)_minmax(0,1.45fr)_minmax(0,0.85fr)_minmax(0,1.15fr)_88px] items-center ${index < rows.length - 1 ? "border-b border-[rgba(38,43,67,0.08)]" : ""}`}>
+                <div className="min-w-0 px-2 sm:px-5">
                   <p className="truncate text-[14px] font-semibold text-[rgba(38,43,67,0.9)]">{row.nama_kegiatan || row.judul_kegiatan || row.jenis_kegiatan || "-"}</p>
                 </div>
-                <div className="w-[220px] px-5">
-                  <p className="text-[14px] text-[rgba(38,43,67,0.7)]">{formatDate(row.tanggal_pengajuan)}</p>
+                <div className="min-w-0 px-2 sm:px-5">
+                  <p className="truncate text-[14px] text-[rgba(38,43,67,0.7)]">{formatDate(row.tanggal_pengajuan)}</p>
                 </div>
-                <div className="w-[180px] px-5">
-                  <span className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-[12px] font-medium ${row.status === "DITOLAK" ? "bg-[#ffebee] text-[#f44336]" : "bg-[#e8f5e9] text-[#4caf50]"}`}>
+                <div className="min-w-0 px-2 sm:px-5">
+                  <span className={`inline-flex max-w-full items-center justify-center truncate rounded-full px-3 py-1 text-[12px] font-medium ${row.status === "DITOLAK" ? "bg-[#ffebee] text-[#f44336]" : "bg-[#e8f5e9] text-[#4caf50]"}`}>
                     {getStatusLabel(row.status)}
                   </span>
                 </div>
-                <div className="w-[220px] px-5">
+                <div className="min-w-0 px-2 sm:px-5">
                   <p className="truncate text-[14px] text-[rgba(38,43,67,0.7)]">{row.paket_disetujui || row.paket_fasilitasi?.nama_paket || "-"}</p>
                 </div>
-                <div className="flex flex-1 justify-center px-5">
+                <div className="flex min-w-0 justify-center px-1 sm:px-2">
                   <Link href={`/dashboard/admin/status/${row.pengajuan_id}`} className="flex items-center justify-center rounded p-2 text-[#c23513] transition-colors hover:bg-[#f4f5f8]" aria-label="Lihat detail pengajuan">
                     <ArrowUpRightIcon />
                   </Link>
