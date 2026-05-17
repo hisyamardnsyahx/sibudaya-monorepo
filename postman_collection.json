@@ -97,7 +97,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"path\": \"/dashboard\"\n}"
+              "raw": "{\n  \"path\": \"/dashboard\",\n  \"visitor_id\": \"7d6a1d62-3f47-4a80-a76c-d60a9ed35e4f\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/analytics/visit",
