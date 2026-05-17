@@ -11,7 +11,8 @@ export class AnalyticsController {
 
   /**
    * Endpoint publik (tanpa auth) yang dipanggil Frontend setiap kali
-   * user berpindah halaman (page navigation).
+   * user berpindah halaman (page navigation). Backend menghitung satu
+   * kunjungan unik per visitor_id per hari.
    *
    * Cara pakai di Frontend (Next.js):
    *   // hooks/usePageTracking.ts
@@ -24,7 +25,7 @@ export class AnalyticsController {
    *       fetch(`${process.env.NEXT_PUBLIC_API_URL}/analytics/visit`, {
    *         method: 'POST',
    *         headers: { 'Content-Type': 'application/json' },
-   *         body: JSON.stringify({ path: pathname }),
+   *         body: JSON.stringify({ path: pathname, visitor_id: visitorId }),
    *       }).catch(() => {}); // fire & forget, abaikan error
    *     }, [pathname]);
    *   }
@@ -52,6 +53,7 @@ export class AnalyticsController {
       dto.path ?? req.path,
       ipAddress,
       userAgent,
+      dto.visitor_id,
     );
     // Return 204 No Content — Frontend tidak perlu menunggu response
   }

@@ -933,6 +933,17 @@ Dokumen ini merangkum endpoint yang tersedia dan contoh response JSON sukses ber
 
 #### POST /api/v1/analytics/visit
 
+**Request Body:**
+
+```json
+{
+  "path": "/dashboard/admin",
+  "visitor_id": "7d6a1d62-3f47-4a80-a76c-d60a9ed35e4f"
+}
+```
+
+`visitor_id` bersifat opsional untuk kompatibilitas client lama. Jika tidak dikirim, backend memakai fallback dari IP dan user agent.
+
 ```
 (Mengembalikan 204 No Content)
 ```
