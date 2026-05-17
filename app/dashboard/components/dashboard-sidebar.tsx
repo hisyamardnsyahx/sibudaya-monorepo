@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useState, useCallback } from "react";
 import { useAuth } from "@/app/lib/auth-context";
+import { getDashboardNavItems, type DashboardNavIcon } from "./dashboard-nav-items";
 
 // ─── Sidebar Context (mobile drawer state) ─────────────────────────
 
@@ -113,7 +114,7 @@ function NavItem({
   href: string;
   label: string;
   active: boolean;
-  icon: "home" | "apply" | "settings" | "history" | "users";
+  icon: DashboardNavIcon;
   onClick?: () => void;
 }) {
   const renderIcon = () => {
@@ -151,18 +152,7 @@ export function DashboardSidebar() {
   const pathname = usePathname();
   const { isOpen, close } = useSidebar();
   const { user } = useAuth();
-  const isAdminRole = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-  const isSuperAdmin = user?.role === "SUPER_ADMIN";
-  const isAdminDashboard = isAdminRole;
-  const homeHref = isAdminDashboard ? "/dashboard/admin" : "/dashboard";
-  const isBeranda = isAdminDashboard
-    ? pathname === "/dashboard/admin" || pathname.startsWith("/dashboard/admin/status")
-    : pathname === "/dashboard" || pathname.startsWith("/dashboard/status");
-  const isAjukan = pathname.startsWith("/dashboard/ajukan-fasilitasi");
-  const isPengaturan = pathname.startsWith("/dashboard/admin/pengaturan-fasilitasi");
-  const isLembagaBudaya = pathname.startsWith("/dashboard/admin/lembaga-budaya");
-  const isRiwayatFasilitasi = pathname.startsWith("/dashboard/admin/riwayat-fasilitasi");
-  const isPengaturanAkun = pathname.startsWith("/dashboard/admin/pengaturan-akun");
+  const navItems = getDashboardNavItems(pathname, user?.role);
 
   const sidebarContent = (
     <>
@@ -178,49 +168,16 @@ export function DashboardSidebar() {
       </div>
 
       <nav className="flex flex-col gap-3 px-5 pt-5">
-        <NavItem href={homeHref} label="Beranda" active={isBeranda} icon="home" onClick={close} />
-        {!isAdminDashboard ? (
+        {navItems.map((item) => (
           <NavItem
-            href="/dashboard/ajukan-fasilitasi"
-            label="Ajukan Fasilitasi"
-            active={isAjukan}
-            icon="apply"
+            key={item.href}
+            href={item.href}
+            label={item.label}
+            active={item.isActive}
+            icon={item.icon}
             onClick={close}
           />
-        ) : (
-          <>
-            <NavItem
-              href="/dashboard/admin/pengaturan-fasilitasi"
-              label="Pengaturan Fasilitasi"
-              active={isPengaturan}
-              icon="settings"
-              onClick={close}
-            />
-            <NavItem
-              href="/dashboard/admin/lembaga-budaya"
-              label="Lembaga Budaya"
-              active={isLembagaBudaya}
-              icon="users"
-              onClick={close}
-            />
-            <NavItem
-              href="/dashboard/admin/riwayat-fasilitasi"
-              label="Riwayat Fasilitasi"
-              active={isRiwayatFasilitasi}
-              icon="history"
-              onClick={close}
-            />
-            {isSuperAdmin && (
-              <NavItem
-                href="/dashboard/admin/pengaturan-akun"
-                label="Manajemen Pengguna"
-                active={isPengaturanAkun}
-                icon="users"
-                onClick={close}
-              />
-            )}
-          </>
-        )}
+        ))}
       </nav>
     </>
   );

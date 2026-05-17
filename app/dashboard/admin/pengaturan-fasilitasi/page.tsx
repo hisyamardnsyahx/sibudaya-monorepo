@@ -200,7 +200,7 @@ function ConfirmSaveDialog({
       ref={dialogRef}
       onCancel={onClose}
       onClick={handleBackdropClick}
-      className="m-auto max-w-[500px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-[500px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
     >
       <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
         {/* Header */}
@@ -218,7 +218,7 @@ function ConfirmSaveDialog({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-4 px-5 pb-5">
+        <div className="flex flex-col-reverse gap-3 px-5 pb-5 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
           <button
             type="button"
             onClick={onClose}
@@ -279,7 +279,7 @@ function ConfirmCancelDialog({
       ref={dialogRef}
       onCancel={onClose}
       onClick={handleBackdropClick}
-      className="m-auto max-w-[500px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-[500px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
     >
       <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
         {/* Header */}
@@ -297,7 +297,7 @@ function ConfirmCancelDialog({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-4 px-5 pb-5">
+        <div className="flex flex-col-reverse gap-3 px-5 pb-5 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
           <button
             type="button"
             onClick={onClose}
@@ -397,7 +397,7 @@ function UploadFileDialog({
       ref={dialogRef}
       onCancel={onClose}
       onClick={handleBackdropClick}
-      className="m-auto w-full max-w-[500px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-[500px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
     >
       <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
         {/* Header */}
@@ -523,7 +523,7 @@ function AddJenisDialog({
       ref={dialogRef}
       onCancel={handleClose}
       onClick={handleBackdropClick}
-      className="m-auto w-full max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
     >
       <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
         <form onSubmit={handleSubmit}>
@@ -561,7 +561,7 @@ function AddJenisDialog({
             ) : null}
           </div>
 
-          <div className="flex items-center justify-end gap-4 px-5 pb-5">
+          <div className="flex flex-col-reverse gap-3 px-5 pb-5 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
             <button
               type="button"
               onClick={handleClose}
@@ -643,7 +643,7 @@ function JenisLembagaDialog({
       ref={dialogRef}
       onCancel={handleClose}
       onClick={handleBackdropClick}
-      className="m-auto w-full max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
     >
       <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
         <form onSubmit={handleSubmit}>
@@ -663,7 +663,7 @@ function JenisLembagaDialog({
               />
             </label>
           </div>
-          <div className="flex items-center justify-end gap-4 px-5 pb-5">
+          <div className="flex flex-col-reverse gap-3 px-5 pb-5 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
             <button
               type="button"
               onClick={handleClose}
@@ -731,7 +731,7 @@ function EditJenisFasilitasiDialog({
       ref={dialogRef}
       onCancel={onClose}
       onClick={handleBackdropClick}
-      className="m-auto w-full max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
     >
       <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
         <form onSubmit={handleSubmit}>
@@ -762,7 +762,7 @@ function EditJenisFasilitasiDialog({
               />
             </label>
           </div>
-          <div className="flex items-center justify-end gap-4 px-5 pb-5">
+          <div className="flex flex-col-reverse gap-3 px-5 pb-5 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
             <button
               type="button"
               onClick={onClose}
@@ -859,7 +859,7 @@ function KuotaPengajuanDialog({
       ref={dialogRef}
       onCancel={handleClose}
       onClick={handleBackdropClick}
-      className="m-auto w-full max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
     >
       <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
         <form onSubmit={handleSubmit}>
@@ -900,7 +900,7 @@ function KuotaPengajuanDialog({
             </label>
           </div>
 
-          <div className="flex items-center justify-end gap-4 px-5 pb-5">
+          <div className="flex flex-col-reverse gap-3 px-5 pb-5 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
             <button
               type="button"
               onClick={handleClose}
@@ -979,7 +979,7 @@ function SettingsTabs({
   onTabChange: (tab: TabId) => void;
 }) {
   return (
-    <div className="flex w-full items-center gap-3">
+    <div className="flex w-max min-w-full items-stretch gap-2 sm:w-full sm:gap-3">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (
@@ -987,7 +987,7 @@ function SettingsTabs({
             key={tab.id}
             type="button"
             onClick={() => onTabChange(tab.id)}
-            className={`flex items-center gap-2 rounded-lg border px-4 py-2 text-[15px] font-medium leading-[22px] transition-colors ${
+            className={`flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-4 py-2 text-[15px] font-medium leading-[22px] transition-colors ${
               isActive
                 ? "border-[#c23513] bg-[#c23513] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]"
                 : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
@@ -1021,15 +1021,47 @@ function JenisLembagaTable({
         <button
           type="button"
           onClick={onAdd}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10] sm:w-auto"
         >
           <PlusIcon />
           <span>Tambah Jenis</span>
         </button>
       </div>
 
+      <div className="space-y-3 px-4 pb-4 md:hidden">
+        {items.length === 0 ? (
+          <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">
+            Belum ada jenis lembaga.
+          </div>
+        ) : (
+          items.map((item, index) => (
+            <article key={item.jenis_lembaga_id} className="rounded-lg border border-[rgba(38,43,67,0.10)] p-4">
+              <p className="break-words text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">{item.nama}</p>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onEdit(index)}
+                  className="inline-flex items-center justify-center gap-[6px] rounded-[6px] border border-[#fdb528] px-3 py-2 text-[13px] font-medium leading-[18px] text-[#fdb528] transition-colors hover:bg-[rgba(253,181,40,0.08)]"
+                >
+                  <PencilIcon />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(index)}
+                  className="inline-flex items-center justify-center gap-[6px] rounded-[6px] border border-[#ff4d49] px-3 py-2 text-[13px] font-medium leading-[18px] text-[#ff4d49] transition-colors hover:bg-[rgba(255,77,73,0.08)]"
+                >
+                  <DeleteIcon />
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+
       {/* Table header */}
-      <div className="overflow-x-auto">
+      <div className="hidden overflow-x-auto md:block">
         <div className="min-w-[480px]">
       <div className="flex items-center">
         <div className="flex flex-1 items-center bg-[#f5f5f7] p-5">
@@ -1471,30 +1503,31 @@ function DocumentCard({
 
   return (
     <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]">
-      <div className="flex items-center justify-between p-5">
+      <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
         <h3 className="text-[18px] font-medium leading-7 text-[#c23513]">{title}</h3>
         <button
           type="button"
           onClick={onUbah}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10] sm:w-auto"
         >
           <SwapIcon />
           <span>{actionLabel}</span>
         </button>
       </div>
       <div className="px-5 pb-5">
-        <div className="inline-flex items-center gap-[10px] rounded-lg bg-[rgba(38,43,67,0.06)] px-[10px] py-[5px]">
+        <div className="inline-flex max-w-full items-center gap-[10px] rounded-lg bg-[rgba(38,43,67,0.06)] px-[10px] py-[5px]">
           <PdfIcon />
           {fileUrl ? (
             <button
               type="button"
               onClick={() => onPreview?.(fileUrl, filename)}
-              className="text-[15px] font-medium leading-[22px] text-[#c23513] underline-offset-2 hover:underline"
+              className="min-w-0 truncate text-left text-[15px] font-medium leading-[22px] text-[#c23513] underline-offset-2 hover:underline"
+              title={filename}
             >
               {filename}
             </button>
           ) : (
-            <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.7)]">{filename}</p>
+            <p className="min-w-0 truncate text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.7)]" title={filename}>{filename}</p>
           )}
         </div>
       </div>
@@ -1580,14 +1613,53 @@ function CombinedFasilitasiTable({
         <button
           type="button"
           onClick={onAdd}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10] sm:w-auto"
         >
           <PlusIcon />
           <span>Tambah Jenis</span>
         </button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="space-y-3 px-4 pb-4 md:hidden">
+        {items.length === 0 ? (
+          <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">
+            Belum ada jenis fasilitasi.
+          </div>
+        ) : (
+          items.map((item, index) => (
+            <article key={`${item.paketId}-${index}`} className="rounded-lg border border-[rgba(38,43,67,0.10)] p-4">
+              <p className="break-words text-[15px] font-semibold leading-[22px] text-[rgba(38,43,67,0.9)]">{item.jenis}</p>
+              <div className="mt-3 grid grid-cols-1 gap-2 text-[13px] leading-5 text-[rgba(38,43,67,0.68)]">
+                <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Total Diajukan:</span> {item.totalDiajukan} Pengajuan</p>
+                <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Kuota Pengajuan:</span> {item.kuotaPengajuan} Pengajuan</p>
+                {showDanaPembinaan ? (
+                  <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Dana Pengajuan:</span> {item.danaPengajuan}</p>
+                ) : null}
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onEdit(index)}
+                  className="inline-flex items-center justify-center gap-[6px] rounded-lg border border-[#fdb528] px-3 py-2 text-[12px] font-medium leading-[18px] text-[#fdb528] transition-colors hover:bg-[rgba(253,181,40,0.08)]"
+                >
+                  <PencilIcon />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDelete(index)}
+                  className="inline-flex items-center justify-center gap-[6px] rounded-lg border border-[#ff4d49] px-3 py-2 text-[12px] font-medium leading-[18px] text-[#ff4d49] transition-colors hover:bg-[rgba(255,77,73,0.08)]"
+                >
+                  <DeleteIcon />
+                  <span>Hapus</span>
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+
+      <div className="hidden overflow-x-auto md:block">
         <div className={showDanaPembinaan ? "min-w-[800px]" : "min-w-[600px]"}>
           <div className="flex items-center">
             <div className="flex flex-[1.5] items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
@@ -1737,7 +1809,7 @@ function CombinedFasilitasiDialog({
       ref={dialogRef}
       onCancel={handleClose}
       onClick={handleBackdropClick}
-      className="m-auto w-full max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
+      className="m-auto w-[calc(100%-2rem)] max-w-[560px] rounded-[10px] bg-transparent p-0 backdrop:bg-black/50"
     >
       <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_8px_26px_0_rgba(38,43,67,0.18)]">
         <form onSubmit={handleSubmit}>
@@ -1779,7 +1851,7 @@ function CombinedFasilitasiDialog({
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-4 px-5 pb-5">
+          <div className="flex flex-col-reverse gap-3 px-5 pb-5 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
             <button
               type="button"
               onClick={handleClose}

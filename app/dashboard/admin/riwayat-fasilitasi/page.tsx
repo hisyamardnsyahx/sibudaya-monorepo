@@ -266,7 +266,7 @@ export default function RiwayatFasilitasiPage() {
         </div>
 
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div className="flex items-center gap-3 overflow-x-auto pb-1">
+          <div className="flex w-full items-center gap-3 overflow-x-auto pb-1 sm:w-auto">
             <button
               type="button"
               onClick={() => setActiveTab("pentas")}
@@ -292,7 +292,7 @@ export default function RiwayatFasilitasiPage() {
             type="button"
             onClick={exportCsv}
             disabled={filteredRows.length === 0}
-            className="flex shrink-0 items-center gap-2 rounded-lg border border-transparent bg-[#f1e4de] px-4 py-2 font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-[#f1e4de] px-4 py-2 font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             <ExportIcon />
             <span>Export Tabel</span>
@@ -352,11 +352,11 @@ export default function RiwayatFasilitasiPage() {
                 className="flex-1 bg-transparent text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none placeholder:text-[rgba(38,43,67,0.4)]"
               />
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
               <button
                 type="button"
                 onClick={() => setSortOrder((value) => (value === "desc" ? "asc" : "desc"))}
-                className="flex items-center justify-center gap-2.5 rounded-[10px] border border-[#c23513] px-6.5 py-2 transition-colors hover:bg-[rgba(194,53,19,0.04)]"
+                className="flex w-full items-center justify-center gap-2.5 rounded-[10px] border border-[#c23513] px-6.5 py-2 transition-colors hover:bg-[rgba(194,53,19,0.04)] sm:w-auto"
               >
                 <span className="text-[17px] font-medium capitalize leading-6.5 text-[#c23513]">{sortOrder === "desc" ? "Terbaru" : "Terlama"}</span>
                 <span className={`${sortOrder === "asc" ? "rotate-180" : ""} transition-transform`}><ArrowUpDownIcon /></span>
@@ -364,7 +364,7 @@ export default function RiwayatFasilitasiPage() {
               <select
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value as "all" | RiwayatStatus)}
-                className="h-11 rounded-[10px] bg-[#c23513] px-4 text-[15px] font-medium text-white outline-none"
+                className="h-11 w-full rounded-[10px] bg-[#c23513] px-4 text-[15px] font-medium text-white outline-none sm:w-auto"
                 aria-label="Filter status riwayat"
               >
                 <option value="all">Semua Status</option>
@@ -376,8 +376,42 @@ export default function RiwayatFasilitasiPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <div className="min-w-237.5">
+          <div className="space-y-3 px-4 pb-4 md:hidden">
+            {isLoading ? (
+              <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">Memuat riwayat fasilitasi...</div>
+            ) : errorMessage ? (
+              <div className="rounded-lg border border-[rgba(255,77,73,0.16)] px-4 py-5 text-center text-[14px] text-[#ff4d49]">{errorMessage}</div>
+            ) : filteredRows.length === 0 ? (
+              <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">Belum ada riwayat fasilitasi untuk filter ini.</div>
+            ) : (
+              filteredRows.map((row) => {
+                const status = statusStyles[row.status];
+                return (
+                  <article key={row.id} className="rounded-lg border border-[rgba(38,43,67,0.10)] p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="break-words text-[15px] font-semibold leading-5 text-[rgba(38,43,67,0.9)]">{row.kegiatan}</p>
+                        <p className="mt-1 text-[13px] leading-5 text-[rgba(38,43,67,0.55)]">{row.tanggal}</p>
+                      </div>
+                      <span className={`inline-flex shrink-0 items-center justify-center rounded-full px-2 py-0.5 text-[13px] font-medium leading-5 ${status.className}`}>
+                        {status.label}
+                      </span>
+                    </div>
+                    <p className="mt-3 break-words text-[13px] leading-5 text-[rgba(38,43,67,0.68)]">
+                      <span className="font-medium text-[rgba(38,43,67,0.9)]">Paket Disetujui:</span> {row.paket}
+                    </p>
+                    <Link href={`/dashboard/admin/status/${row.id}`} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#c23513] px-4 py-2 text-[13px] font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.04)]" aria-label={`Lihat detail ${row.kegiatan}`}>
+                      Lihat detail
+                      <ArrowUpRightIcon />
+                    </Link>
+                  </article>
+                );
+              })
+            )}
+          </div>
+
+          <div className="hidden overflow-x-auto md:block">
+            <div className="min-w-[840px] lg:min-w-237.5">
               <div className="flex h-16 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
                 {["NAMA KEGIATAN", "TANGGAL PENGAJUAN", "STATUS", "PAKET DISETUJUI", "DETAIL"].map((heading, index) => (
                   <div key={heading} className={`flex items-center p-5 ${index === 0 ? "w-[250px]" : index === 2 ? "w-[165px]" : index === 4 ? "w-[120px]" : "min-w-0 flex-1"}`}>

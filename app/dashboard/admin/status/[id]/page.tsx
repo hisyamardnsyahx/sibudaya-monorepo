@@ -442,11 +442,11 @@ function StatusBadgeControl({
 
 function PdfFileChip({ filename }: { filename: string }) {
   return (
-    <div className="inline-flex items-center gap-[10px] rounded-[8px] bg-[rgba(38,43,67,0.06)] px-[10px] py-[5px]">
+    <div className="inline-flex max-w-full items-center gap-[10px] rounded-[8px] bg-[rgba(38,43,67,0.06)] px-[10px] py-[5px]">
       <span className="inline-flex h-5 min-w-4 items-center justify-center rounded-[3px] bg-[#d61010] px-[2px] text-[8px] font-bold leading-none text-white">
         PDF
       </span>
-      <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.7)]">{filename}</p>
+      <p className="min-w-0 truncate text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.7)]" title={filename}>{filename}</p>
     </div>
   );
 }
@@ -1560,10 +1560,10 @@ export default function AdminStatusDetailPage() {
           </div>
 
           <div id="ringkasan-pengajuan" className="mt-4 overflow-hidden rounded-[10px] bg-white shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
-            <div className="overflow-x-auto">
-              <div className="min-w-[920px]">
+            <div className="hidden overflow-x-auto md:block">
+              <div className="min-w-[820px]">
                 {/* Table Header */}
-                <div className="grid grid-cols-[360px_minmax(200px,1fr)_minmax(200px,1fr)_165px] border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
+                <div className="grid grid-cols-[minmax(260px,1.35fr)_minmax(180px,1fr)_minmax(180px,1fr)_150px] border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
                   {["NAMA KEGIATAN", "KATEGORI", "TANGGAL PENGAJUAN", "STATUS"].map((heading, index) => (
                     <div key={heading} className={`px-5 py-5 ${index < 3 ? "border-r border-[rgba(38,43,67,0.12)]" : ""}`}>
                       <p className="text-[13px] font-medium leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">{heading}</p>
@@ -1572,9 +1572,9 @@ export default function AdminStatusDetailPage() {
                 </div>
 
                 {/* Table Row */}
-                <div className="grid h-[54px] grid-cols-[360px_minmax(200px,1fr)_minmax(200px,1fr)_165px] border-b border-[rgba(38,43,67,0.12)]">
+                <div className="grid min-h-[54px] grid-cols-[minmax(260px,1.35fr)_minmax(180px,1fr)_minmax(180px,1fr)_150px] border-b border-[rgba(38,43,67,0.12)]">
                   <div className="flex items-center px-5">
-                    <p className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">{namaKegiatan}</p>
+                    <p className="break-words text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">{namaKegiatan}</p>
                   </div>
                   <div className="flex items-center gap-3 px-5">
                     <span className="flex size-[30px] items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)]">
@@ -1589,9 +1589,39 @@ export default function AdminStatusDetailPage() {
                     <StatusChip status={overallStatus} />
                   </div>
                 </div>
+              </div>
+            </div>
 
-                {/* Timeline Section */}
-                <div className="px-5 py-4">
+            <div className="grid gap-3 border-b border-[rgba(38,43,67,0.12)] p-4 md:hidden">
+              <div>
+                <p className="text-[11px] font-medium uppercase tracking-[0.2px] text-[rgba(38,43,67,0.45)]">Nama Kegiatan</p>
+                <p className="mt-1 break-words text-[15px] font-semibold leading-[22px] text-[rgba(38,43,67,0.9)]">{namaKegiatan}</p>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.2px] text-[rgba(38,43,67,0.45)]">Kategori</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)]">
+                      <Image src="/figma/shopping-bag-3-line.png" alt="" width={18} height={18} aria-hidden="true" className="size-[18px]" />
+                    </span>
+                    <p className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)]">{kategori}</p>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.2px] text-[rgba(38,43,67,0.45)]">Tanggal Pengajuan</p>
+                  <p className="mt-1 text-[15px] leading-[22px] text-[rgba(38,43,67,0.7)]">{tanggalPengajuan}</p>
+                </div>
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.2px] text-[rgba(38,43,67,0.45)]">Status</p>
+                  <div className="mt-1">
+                    <StatusChip status={overallStatus} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Timeline Section */}
+            <div className="px-4 py-4 sm:px-5">
                   <div className="space-y-6">
                     {timeline.map((step, index) => (
                       <div key={step.title} className="grid grid-cols-[32px_minmax(0,1fr)] gap-3 md:grid-cols-[160px_32px_minmax(0,1fr)] md:gap-5">
@@ -1730,8 +1760,6 @@ export default function AdminStatusDetailPage() {
                   </div>
                 </div>
               </div>
-            </div>
-          </div>
         </section>
       </div>
     </section>
