@@ -260,5 +260,10 @@ model web_visits {
   path       String?  @db.VarChar(500)
   ip_address String?  @db.VarChar(45)
   user_agent String?  @db.VarChar(500)
+  visitor_id String   @db.VarChar(128)
+  visit_date DateTime @db.Date
   visited_at DateTime @default(now())
+
+  @@unique([visitor_id, visit_date])
+  @@index([visit_date])
 }

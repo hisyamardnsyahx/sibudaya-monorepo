@@ -105,7 +105,11 @@ Setiap tahap dalam proses pengajuan memiliki tabel pencatatan sendiri untuk menj
 Digunakan untuk fitur analitik internal.
 - `id` (Int, PK): Auto increment.
 - `path` (String): Halaman yang dikunjungi (misal `/dashboard`).
+- `visitor_id` (String): ID anonim browser untuk menghitung kunjungan unik.
+- `visit_date` (Date): Tanggal bucket kunjungan unik harian.
 - `visited_at` (DateTime): Waktu kunjungan.
+
+Constraint unik: kombinasi `visitor_id` + `visit_date`, sehingga perpindahan halaman oleh browser yang sama pada hari yang sama tidak menambah hitungan kunjungan.
 
 #### Tabel Wilayah (`reg_provinsi`, `reg_kabupaten`, `reg_kecamatan`, `reg_kelurahan`)
 Data master wilayah (hirarki 4 tingkat) khusus untuk Daerah Istimewa Yogyakarta (DIY) guna validasi alamat.
