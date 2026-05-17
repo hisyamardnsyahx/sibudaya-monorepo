@@ -33,7 +33,6 @@ jobs:
           printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/deploy_key"
           chmod 600 "$HOME/.ssh/deploy_key"
 
-          # -T 10: timeout agar tidak hang kalau VPS tidak responsif
           ssh-keyscan -T 10 -p "$VPS_PORT" -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts"
           chmod 644 "$HOME/.ssh/known_hosts"
 
@@ -57,15 +56,27 @@ jobs:
             -o StrictHostKeyChecking=yes
           )
 
-          # timeout 25m: safety net kalau SSH hang di sisi runner
           echo "Running deployment..."
           timeout 25m ssh "${SSH_OPTIONS[@]}" "$VPS_USERNAME@$VPS_HOST" 'bash -s' <<'DEPLOY_SCRIPT'
           set -Eeuo pipefail
 
-          # flock: cegah concurrent deploy di VPS
-          # concurrency GitHub Actions hanya proteksi di runner, bukan di VPS
-          exec 9>/tmp/sibudaya-deploy.lock
-          flock -n 9 || { echo "Another deployment is already running on VPS"; exit 1; }
+          LOCK_FILE="/tmp/sibudaya-deploy.lock"
+
+          # Self-healing lock: cek apakah proses lama masih hidup
+          if [ -f "$LOCK_FILE" ]; then
+            OLD_PID="$(cat "$LOCK_FILE")"
+            if kill -0 "$OLD_PID" 2>/dev/null; then
+              echo "Deploy sedang berjalan (PID: $OLD_PID), aborting"
+              exit 1
+            else
+              echo "Lock lama (PID: $OLD_PID) sudah tidak aktif, melanjutkan..."
+              rm -f "$LOCK_FILE"
+            fi
+          fi
+
+          # Tulis PID dan pastikan lockfile selalu dihapus saat exit
+          echo "$$" > "$LOCK_FILE"
+          trap 'rm -f "$LOCK_FILE"' EXIT
 
           APP_DIR="$HOME/sibudaya-be"
           cd "$APP_DIR"
@@ -86,8 +97,6 @@ jobs:
           export COMPOSE_DOCKER_CLI_BUILD=1
 
           echo "==> Building API image..."
-          # --pull dihapus: tidak perlu pull base image setiap deploy
-          # cache layer lebih efektif tanpa --pull
           docker compose build --progress=plain api
 
           echo "==> Starting containers..."
