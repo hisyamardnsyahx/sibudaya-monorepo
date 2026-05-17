@@ -1,95 +1,123 @@
 name: Deploy to VPS
 
 on:
-  push:
+  workflow_run:
+    workflows: ['CI']
     branches: [main]
-  workflow_dispatch:            # Allow manual trigger from GitHub UI
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
 
 jobs:
-  # ── Job 1: CI (Build & Test) ──────────────────────────────────────────────
-  ci:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    env:
-      NODE_ENV: test
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/sibudaya_test
-      JWT_SECRET: test-jwt-secret-ci
-      JWT_REFRESH_SECRET: test-jwt-refresh-secret-ci
-      FRONTEND_URL: http://localhost:3001
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Generate Prisma client
-        run: pnpm prisma generate
-
-      - name: Typecheck
-        run: pnpm tsc --noEmit
-
-      - name: Unit tests
-        run: pnpm test --runInBand
-
-      - name: Build
-        run: pnpm build
-
-  # ── Job 2: Deploy to VPS ──────────────────────────────────────────────────
   deploy:
     runs-on: ubuntu-latest
-    needs: ci                   # Only deploy if CI passes
-    if: github.ref == 'refs/heads/main'
-    timeout-minutes: 45
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    timeout-minutes: 30
 
     steps:
+      - name: Configure SSH
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+
+          # -T 10: timeout agar tidak hang kalau VPS tidak responsif
+          ssh-keyscan -T 10 -p "$VPS_PORT" -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USERNAME }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
-          script_stop: true
-          command_timeout: 40m
-          script: |
-            set -e
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_USERNAME: ${{ secrets.VPS_USERNAME }}
+        run: |
+          set -euo pipefail
 
-            APP_DIR="$HOME/sibudaya-be"
+          SSH_OPTIONS=(
+            -i "$HOME/.ssh/deploy_key"
+            -p "$VPS_PORT"
+            -o BatchMode=yes
+            -o ConnectionAttempts=3
+            -o ConnectTimeout=20
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=4
+            -o StrictHostKeyChecking=yes
+          )
 
-            echo "📦 Pulling latest changes..."
-            cd "$APP_DIR"
-            git fetch origin main
-            git reset --hard origin/main
+          # timeout 25m: safety net kalau SSH hang di sisi runner,
+          # lebih granular dari timeout-minutes di level job
+          echo "Running deployment..."
+          timeout 25m ssh "${SSH_OPTIONS[@]}" "$VPS_USERNAME@$VPS_HOST" 'bash -s' <<'DEPLOY_SCRIPT'
+          set -Eeuo pipefail
 
-            echo "🐳 Building API image..."
-            docker compose build api
+          # flock: cegah concurrent deploy di VPS
+          # concurrency GitHub Actions hanya proteksi di runner, bukan di VPS
+          exec 9>/tmp/sibudaya-deploy.lock
+          flock -n 9 || { echo "Another deployment is already running on VPS"; exit 1; }
 
-            echo "🚀 Starting containers..."
-            docker compose up -d --remove-orphans
+          APP_DIR="$HOME/sibudaya-be"
+          cd "$APP_DIR"
 
-            echo "⏳ Waiting for API to be healthy..."
-            sleep 10
+          echo "==> Pulling latest changes..."
+          OLD_SHA="$(git rev-parse HEAD 2>/dev/null || echo 'none')"
+          git fetch --depth=1 origin main
+          git reset --hard origin/main
+          NEW_SHA="$(git rev-parse HEAD)"
 
-            echo "🗃️ Running database migrations..."
-            docker compose exec -T api npx prisma migrate deploy
+          if [ "$OLD_SHA" = "$NEW_SHA" ]; then
+            echo "Already up-to-date at $NEW_SHA"
+          else
+            echo "Updated: ${OLD_SHA} -> $NEW_SHA"
+          fi
 
-            # NOTE: Seed tidak dijalankan di sini karena data wilayah sangat besar.
-            # Jalankan manual sekali saja: docker compose exec api npx prisma db seed
+          export DOCKER_BUILDKIT=1
+          export COMPOSE_DOCKER_CLI_BUILD=1
 
-            echo "🧹 Pruning old Docker images..."
-            docker image prune -f
+          echo "==> Building API image..."
+          # --pull: selalu ambil base image terbaru (security patch, dll)
+          docker compose build --pull --progress=plain api
 
-            echo "✅ Deployment complete!"
+          echo "==> Starting containers..."
+          docker compose up -d --remove-orphans
+
+          echo "==> Waiting for API container to run..."
+          for attempt in $(seq 1 30); do
+            STATUS="$(docker inspect -f '{{.State.Running}}' sibudaya-api 2>/dev/null || true)"
+            if [ "$STATUS" = "true" ]; then
+              echo "API container is running (attempt $attempt)"
+              break
+            fi
+            if [ "$attempt" = "30" ]; then
+              echo "ERROR: API container did not start in time"
+              docker compose ps
+              docker compose logs --tail=100 api
+              exit 1
+            fi
+            sleep 2
+          done
+
+          echo "==> Running database migrations..."
+          docker compose exec -T api npx prisma migrate deploy
+
+          echo "==> Final container status..."
+          docker compose ps
+          docker compose logs --tail=30 api
+
+          echo "==> Pruning unused Docker images..."
+          docker image prune -f
+
+          echo "==> Deployment complete! Running: $NEW_SHA"
+          DEPLOY_SCRIPT
