@@ -18,21 +18,25 @@ import { PrismaService } from '../../prisma/prisma.service';
 type FileCategory =
   | 'proposal'
   | 'sertifikat'
+  | 'ktp'
   | 'surat'
   | 'laporan'
   | 'pencairan'
   | 'pengiriman'
   | 'penolakan'
+  | 'avatars'
   | 'template';
 
 const FILE_CATEGORIES: FileCategory[] = [
   'proposal',
   'sertifikat',
+  'ktp',
   'surat',
   'laporan',
   'pencairan',
   'pengiriman',
   'penolakan',
+  'avatars',
   'template',
 ];
 
@@ -126,9 +130,37 @@ export class UploadController {
         return count > 0;
       }
       case 'sertifikat': {
-        const count = await this.prisma.sertifikat_nik.count({
+        const [sertifikatNikCount, lembagaSertifikatCount, kepalaKtpCount] =
+          await Promise.all([
+            this.prisma.sertifikat_nik.count({
+              where: {
+                file_path: { endsWith: suffix },
+                lembaga_budaya: { user_id: user.user_id },
+              },
+            }),
+            this.prisma.lembaga_budaya.count({
+              where: {
+                sertifikat_file: { endsWith: suffix },
+                user_id: user.user_id,
+              },
+            }),
+            this.prisma.kepala_lembaga.count({
+              where: {
+                file_ktp: { endsWith: suffix },
+                lembaga_budaya: { user_id: user.user_id },
+              },
+            }),
+          ]);
+        return (
+          sertifikatNikCount > 0 ||
+          lembagaSertifikatCount > 0 ||
+          kepalaKtpCount > 0
+        );
+      }
+      case 'ktp': {
+        const count = await this.prisma.kepala_lembaga.count({
           where: {
-            file_path: { endsWith: suffix },
+            file_ktp: { endsWith: suffix },
             lembaga_budaya: { user_id: user.user_id },
           },
         });
@@ -187,6 +219,15 @@ export class UploadController {
         });
         return count > 0;
       }
+      case 'avatars': {
+        const count = await this.prisma.users.count({
+          where: {
+            avatar_file: { endsWith: suffix },
+            user_id: user.user_id,
+          },
+        });
+        return count > 0;
+      }
       default:
         return false;
     }
@@ -207,6 +248,18 @@ export class UploadController {
         return (
           (await this.prisma.sertifikat_nik.count({
             where: { file_path: { endsWith: suffix } },
+          })) > 0 ||
+          (await this.prisma.lembaga_budaya.count({
+            where: { sertifikat_file: { endsWith: suffix } },
+          })) > 0 ||
+          (await this.prisma.kepala_lembaga.count({
+            where: { file_ktp: { endsWith: suffix } },
+          })) > 0
+        );
+      case 'ktp':
+        return (
+          (await this.prisma.kepala_lembaga.count({
+            where: { file_ktp: { endsWith: suffix } },
           })) > 0
         );
       case 'surat':
@@ -237,6 +290,12 @@ export class UploadController {
         return (
           (await this.prisma.pengajuan.count({
             where: { surat_penolakan_file: { endsWith: suffix } },
+          })) > 0
+        );
+      case 'avatars':
+        return (
+          (await this.prisma.users.count({
+            where: { avatar_file: { endsWith: suffix } },
           })) > 0
         );
       default:
