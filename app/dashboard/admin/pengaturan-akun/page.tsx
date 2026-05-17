@@ -347,14 +347,77 @@ export default function PengaturanAkunPage() {
                     resetCreateForm();
                     setShowCreateModal(true);
                   }}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-[#c23513] px-6 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-[#a62c10]"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#c23513] px-6 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-[#a62c10] sm:w-auto"
                 >
                   + Tambahkan Admin
                 </button>
               </div>
 
-              <div className="overflow-x-auto">
-                <div className="min-w-150">
+              <div className="space-y-3 px-4 pb-4 md:hidden">
+                {loading && (
+                  <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">
+                    Memuat daftar akun...
+                  </div>
+                )}
+
+                {!loading && filteredAccounts.length === 0 && (
+                  <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">
+                    Belum ada akun admin.
+                  </div>
+                )}
+
+                {!loading && filteredAccounts.map((account) => (
+                  <article key={account.id} className="rounded-lg border border-[rgba(38,43,67,0.10)] bg-white p-4">
+                    <button type="button" onClick={() => openDetailView(account)} className="flex w-full items-start gap-3 text-left">
+                      {account.profileImage ? (
+                        <Image
+                          src={account.profileImage}
+                          alt={`Foto profil ${account.firstName} ${account.lastName}`}
+                          width={44}
+                          height={44}
+                          className="size-11 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)] text-[16px] font-semibold text-[#c23513]">
+                          {getInitials(account.firstName, account.lastName)}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className="block break-words text-[15px] font-semibold leading-5 text-[rgba(38,43,67,0.9)]">
+                          {account.firstName} {account.lastName}
+                        </span>
+                        <span className="mt-1 block break-words text-[13px] leading-5 text-[rgba(38,43,67,0.5)]">
+                          {account.email}
+                        </span>
+                      </span>
+                    </button>
+                    <div className="mt-4 grid grid-cols-[1fr_auto] gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openDetailView(account)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#fdb528] px-3 py-2 text-white transition-colors hover:bg-[#e09b1a]"
+                      >
+                        <PencilIcon />
+                        <span className="text-[13px] font-medium">Detail</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(account.id);
+                          setShowDeleteModal(true);
+                        }}
+                        className="inline-flex items-center justify-center rounded-md bg-[#ff4d49] px-3 py-2 text-white transition-colors hover:bg-[#d93c39]"
+                        aria-label={`Hapus ${account.firstName} ${account.lastName}`}
+                      >
+                        <DeleteIcon />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
+                <div className="min-w-[560px]">
                   <div className="flex h-16 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
                     <div className="flex items-center p-5 flex-1 min-w-0">
                       <p className="flex-1 text-[13px] font-medium uppercase leading-6 tracking-[0.2px] text-[rgba(38,43,67,0.9)]">USERNAME</p>
@@ -455,8 +518,8 @@ export default function PengaturanAkunPage() {
 
             {/* Header Profile Card */}
             <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-6">
+              <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
                   {selectedAccount.profileImage ? (
                     <Image
                       src={selectedAccount.profileImage}
@@ -471,11 +534,11 @@ export default function PengaturanAkunPage() {
                     </span>
                   )}
                   
-                  <div className="flex flex-col gap-2">
-                    <h2 className="text-[26px] font-semibold leading-8 text-[rgba(38,43,67,0.9)]">
+                  <div className="min-w-0 flex flex-col gap-2">
+                    <h2 className="break-words text-[24px] font-semibold leading-8 text-[rgba(38,43,67,0.9)] sm:text-[26px]">
                       {selectedAccount.firstName} {selectedAccount.lastName}
                     </h2>
-                    <div className="flex items-center gap-6 text-[15px] text-[rgba(38,43,67,0.7)]">
+                    <div className="flex flex-col gap-1 text-[15px] text-[rgba(38,43,67,0.7)] lg:flex-row lg:gap-6">
                       <p>
                         <span className="font-medium text-[rgba(38,43,67,0.9)]">Email:</span> {selectedAccount.email}
                       </p>
@@ -488,7 +551,7 @@ export default function PengaturanAkunPage() {
 
                 <button
                   type="button"
-                  className="flex items-center gap-2 rounded-lg bg-[#f1e4de] px-4 py-2.5 text-[14px] font-medium text-[#c23513] transition hover:bg-[#e9d2c8]"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#f1e4de] px-4 py-2.5 text-[14px] font-medium text-[#c23513] transition hover:bg-[#e9d2c8] sm:w-auto"
                 >
                   <CameraIcon /> Upload New Photo
                 </button>
@@ -496,10 +559,10 @@ export default function PengaturanAkunPage() {
             </section>
 
             {/* Tabs */}
-            <div className="flex gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:gap-4">
               <button
                 onClick={() => setActiveTab("informasi")}
-                className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[15px] font-medium transition-colors ${
+                className={`flex min-w-0 items-center justify-center gap-2 rounded-lg border px-5 py-2.5 text-[15px] font-medium transition-colors ${
                   activeTab === "informasi"
                     ? "border-[#c23513] bg-[#c23513] text-white"
                     : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
@@ -509,7 +572,7 @@ export default function PengaturanAkunPage() {
               </button>
               <button
                 onClick={() => setActiveTab("keamanan")}
-                className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[15px] font-medium transition-colors ${
+                className={`flex min-w-0 items-center justify-center gap-2 rounded-lg border px-5 py-2.5 text-[15px] font-medium transition-colors ${
                   activeTab === "keamanan"
                     ? "border-[#c23513] bg-[#c23513] text-white"
                     : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
@@ -521,7 +584,7 @@ export default function PengaturanAkunPage() {
 
             {/* Tab Content */}
             {activeTab === "informasi" && (
-              <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+              <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-6">
                 <form onSubmit={handleEdit} className="flex flex-col gap-6">
                   <p className="text-[14px] font-medium text-[rgba(38,43,67,0.4)]">Data Admin</p>
                   
@@ -589,11 +652,11 @@ export default function PengaturanAkunPage() {
 
                   {editError && <p className="text-[13px] text-[#c23513]">{editError}</p>}
 
-                  <div className="flex justify-end pt-2">
+                  <div className="flex pt-2 sm:justify-end">
                     <button
                       type="submit"
                       disabled={submittingEdit}
-                      className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="w-full rounded-lg bg-[#c23513] px-6 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
                       {submittingEdit ? "Menyimpan..." : "Edit Informasi Akun"}
                     </button>
@@ -604,7 +667,7 @@ export default function PengaturanAkunPage() {
 
             {activeTab === "keamanan" && (
               <div className="flex flex-col gap-4">
-                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-6">
                   <form onSubmit={handleResetPassword} className="flex flex-col gap-6">
                     <div>
                       <h3 className="text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Reset Password Admin</h3>
@@ -615,11 +678,11 @@ export default function PengaturanAkunPage() {
 
                     {resetError && <p className="text-[13px] text-[#c23513]">{resetError}</p>}
 
-                    <div className="flex justify-start gap-3 pt-2">
+                    <div className="flex gap-3 pt-2">
                       <button
                         type="submit"
                         disabled={submittingReset}
-                        className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                        className="w-full rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                       >
                         {submittingReset ? "Mereset..." : "Reset Password"}
                       </button>
@@ -627,12 +690,12 @@ export default function PengaturanAkunPage() {
                   </form>
                 </section>
 
-                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-6">
                   <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Delete Account</h3>
                   <button
                     type="button"
                     onClick={() => setShowDeleteModal(true)}
-                    className="rounded-lg bg-[#ff4d49] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#d93c39]"
+                    className="w-full rounded-lg bg-[#ff4d49] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#d93c39] sm:w-auto"
                   >
                     Hapus Akun
                   </button>
@@ -644,13 +707,13 @@ export default function PengaturanAkunPage() {
       </div>
 
       {showCreateModal && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(17,24,39,0.45)] px-4">
-          <div className="w-full max-w-107.5 rounded-xl bg-white p-5 shadow-2xl">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(17,24,39,0.45)] px-4 py-6">
+          <div className="max-h-[90vh] w-full max-w-107.5 overflow-y-auto rounded-xl bg-white p-5 shadow-2xl">
             <h2 className="text-[24px] font-semibold text-[#262b43]">Registrasi Akun Admin</h2>
             <p className="mt-1 text-[13px] text-[#6d788d]">Buat akun untuk admin pengajuan</p>
 
             <form className="mt-4 space-y-3" onSubmit={handleCreate}>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   type="text"
                   value={createForm.firstName}
@@ -667,7 +730,7 @@ export default function PengaturanAkunPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
                   type="email"
                   value={createForm.email}
@@ -710,7 +773,7 @@ export default function PengaturanAkunPage() {
 
               {error && <p className="text-[12px] text-[#c23513]">{error}</p>}
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                 <button
                   type="button"
                   onClick={() => {
@@ -735,13 +798,13 @@ export default function PengaturanAkunPage() {
       )}
 
       {showDeleteModal && selectedAccount && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(17,24,39,0.45)] px-4">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(17,24,39,0.45)] px-4 py-6">
           <div className="w-full max-w-105 rounded-xl bg-white p-5 shadow-2xl">
             <h2 className="text-[24px] font-semibold text-[#262b43]">Hapus Akun?</h2>
             <p className="mt-1 text-[13px] text-[#6d788d]">
               Akun {selectedAccount.firstName} {selectedAccount.lastName} akan dihapus secara permanen.
             </p>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setShowDeleteModal(false)}

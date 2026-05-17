@@ -501,14 +501,64 @@ export default function LembagaBudayaPage() {
                 <button
                   type="button"
                   onClick={() => setSortAsc((value) => !value)}
-                  className="flex h-12 items-center justify-center gap-2.5 rounded-lg border border-[#c23513] px-5 transition-colors hover:bg-[rgba(194,53,19,0.04)]"
+                  className="flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-[#c23513] px-5 transition-colors hover:bg-[rgba(194,53,19,0.04)] sm:w-auto"
                 >
                   <span className="text-[15px] font-medium leading-6 text-[#c23513]">{sortAsc ? "A-Z" : "Z-A"}</span>
                 </button>
               </div>
 
-              <div className="overflow-x-auto">
-                <div className="min-w-237.5">
+              <div className="space-y-3 px-4 pb-4 md:hidden">
+                {isLoading && (
+                  <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">
+                    Memuat data lembaga budaya...
+                  </div>
+                )}
+                {!isLoading && filteredLembaga.length === 0 && (
+                  <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">
+                    Tidak ada lembaga budaya yang sesuai.
+                  </div>
+                )}
+                {!isLoading &&
+                  filteredLembaga.map((row) => (
+                    <article key={row.lembaga_id} className="rounded-lg border border-[rgba(38,43,67,0.10)] bg-white p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)] text-[15px] font-semibold text-[#c23513]">
+                          {initials(row.nama_lembaga)}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words text-[15px] font-semibold leading-5 text-[rgba(38,43,67,0.9)]">{row.nama_lembaga}</p>
+                          <p className="mt-1 break-words text-[13px] leading-5 text-[rgba(38,43,67,0.45)]">{row.nik_lembaga || "-"}</p>
+                        </div>
+                        <StatusPill active={isActive(row)} />
+                      </div>
+                      <div className="mt-4 grid grid-cols-1 gap-3 text-[13px] leading-5 text-[rgba(38,43,67,0.68)]">
+                        <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Lokasi:</span> {getLocation(row)}</p>
+                        <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Total Pengajuan:</span> {getTotalPengajuan(row)} Pengajuan</p>
+                      </div>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => void openDetailView(row)}
+                          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-md bg-[#fdb528] px-3 py-2 text-white transition-colors hover:bg-[#e09b1a]"
+                        >
+                          <PencilIcon />
+                          <span className="text-[13px] font-medium">Detail</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(row)}
+                          className="inline-flex items-center justify-center rounded-md bg-[#ff4d49] px-3 py-2 text-white transition-colors hover:bg-[#d93c39]"
+                          aria-label={`Hapus ${row.nama_lembaga}`}
+                        >
+                          <DeleteIcon />
+                        </button>
+                      </div>
+                    </article>
+                  ))}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
+                <div className="min-w-[840px] lg:min-w-237.5">
                   <div className="flex h-12 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
                     <TableHead className="w-[320px]" label="Nama Lembaga" />
                     <TableHead className="flex-1" label="Lokasi" centered />
@@ -584,12 +634,12 @@ export default function LembagaBudayaPage() {
 
             <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
               <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-                <div className="flex items-center gap-6">
+                <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
                   <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513]">
                     {avatarPath ? <ProtectedImage path={avatarPath} alt="" className="h-full w-full object-cover" /> : initials(selectedLembaga.nama_lembaga)}
                   </div>
                   <div className="flex min-w-0 flex-col gap-2">
-                    <h2 className="truncate text-[26px] font-semibold leading-8 text-[rgba(38,43,67,0.9)]">{selectedLembaga.nama_lembaga}</h2>
+                    <h2 className="break-words text-[24px] font-semibold leading-8 text-[rgba(38,43,67,0.9)] sm:text-[26px]">{selectedLembaga.nama_lembaga}</h2>
                     <div className="flex flex-col gap-1 text-[15px] text-[rgba(38,43,67,0.7)] lg:flex-row lg:gap-6">
                       <p><span className="font-medium text-[rgba(38,43,67,0.9)]">NIK Lembaga:</span> {selectedLembaga.nik_lembaga || "-"}</p>
                       <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Email:</span> {selectedLembaga.email || "-"}</p>
@@ -601,7 +651,7 @@ export default function LembagaBudayaPage() {
                   type="button"
                   onClick={() => avatarInputRef.current?.click()}
                   disabled={isSaving}
-                  className="flex items-center justify-center gap-2 rounded-lg bg-[#f1e4de] px-4 py-2.5 text-[14px] font-medium text-[#c23513] transition hover:bg-[#e9d2c8] disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#f1e4de] px-4 py-2.5 text-[14px] font-medium text-[#c23513] transition hover:bg-[#e9d2c8] disabled:opacity-60 sm:w-auto"
                 >
                   <CameraIcon /> Upload Avatar
                 </button>
@@ -609,7 +659,7 @@ export default function LembagaBudayaPage() {
               </div>
             </section>
 
-            <div className="flex flex-wrap gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-4">
               <TabButton active={activeTab === "informasi"} onClick={() => setActiveTab("informasi")} icon={<UserProfileIcon />} label="Informasi Akun" />
               <TabButton active={activeTab === "keamanan"} onClick={() => setActiveTab("keamanan")} icon={<LockIcon />} label="Keamanan Akun" />
               <TabButton active={activeTab === "pentas"} onClick={() => setActiveTab("pentas")} icon={<DocumentListIcon />} label="Riwayat Pengajuan Pentas" />
@@ -617,7 +667,7 @@ export default function LembagaBudayaPage() {
             </div>
 
             {activeTab === "informasi" && (
-              <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-8 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+              <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                 <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Lembaga</p>
                 <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <TextField label="Nama Lembaga" value={form.nama_lembaga} onChange={(value) => updateField("nama_lembaga", value)} />
@@ -642,7 +692,7 @@ export default function LembagaBudayaPage() {
                   <TextField label="Nomor HP" value={form.no_hp} onChange={(value) => updateField("no_hp", value)} />
                 </div>
 
-                <div className="flex justify-end gap-3 pt-4">
+                <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
                   <button type="button" onClick={() => setForm(buildForm(selectedLembaga))} className="rounded-lg bg-[#ffebee] px-6 py-2.5 text-[14px] font-medium text-[#ff4d49] transition-colors hover:bg-[#ffcdd2]">
                     Batal
                   </button>
@@ -655,13 +705,13 @@ export default function LembagaBudayaPage() {
 
             {activeTab === "keamanan" && (
               <div className="flex flex-col gap-4">
-                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-8 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                   <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Reset Password</h3>
                   <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
                     <TextField label="Password Baru" type="password" value={resetForm.password} onChange={(value) => setResetForm((current) => ({ ...current, password: value }))} />
                     <TextField label="Konfirmasi Password Baru" type="password" value={resetForm.confirm_password} onChange={(value) => setResetForm((current) => ({ ...current, confirm_password: value }))} />
                   </div>
-                  <div className="flex justify-start gap-3">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:justify-start">
                     <button type="button" onClick={() => void resetPassword()} disabled={isSaving} className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:opacity-60">
                       Simpan Password
                     </button>
@@ -670,7 +720,7 @@ export default function LembagaBudayaPage() {
                     </button>
                   </div>
                 </section>
-                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-8 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                   <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Hapus Akun</h3>
                   <button type="button" onClick={() => setDeleteTarget(selectedLembaga)} className="rounded-lg bg-[#ff4d49] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#d93c39]">
                     Hapus Akun
@@ -741,7 +791,7 @@ function TabButton({ active, onClick, icon, label }: { active: boolean; onClick:
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-2 rounded-lg border px-5 py-2.5 text-[14px] font-medium transition-colors ${
+      className={`flex min-w-0 items-center justify-center gap-2 rounded-lg border px-5 py-2.5 text-[14px] font-medium transition-colors ${
         active ? "border-[#c23513] bg-[#c23513] text-white" : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
       }`}
     >
@@ -765,7 +815,36 @@ function RiwayatPengajuan({ title, rows }: { title: string; rows: AdminLembagaRi
         <div className="border-b border-[rgba(38,43,67,0.12)] p-5">
           <h3 className="text-[15px] font-semibold text-[rgba(38,43,67,0.9)]">{title}</h3>
         </div>
-        <div className="overflow-hidden">
+        <div className="space-y-3 p-4 md:hidden">
+          {rows.length === 0 && (
+            <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">
+              Belum ada riwayat pengajuan untuk kategori ini.
+            </div>
+          )}
+          {rows.map((row) => (
+            <article key={row.pengajuan_id} className="rounded-lg border border-[rgba(38,43,67,0.10)] p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="break-words text-[14px] font-semibold leading-5 text-[rgba(38,43,67,0.9)]">
+                    {row.nama_kegiatan || row.judul_kegiatan || row.jenis_kegiatan || "-"}
+                  </p>
+                  <p className="mt-1 text-[13px] leading-5 text-[rgba(38,43,67,0.55)]">{formatDate(row.tanggal_pengajuan)}</p>
+                </div>
+                <span className={`inline-flex shrink-0 items-center justify-center rounded-full px-3 py-1 text-[12px] font-medium ${row.status === "DITOLAK" ? "bg-[#ffebee] text-[#f44336]" : "bg-[#e8f5e9] text-[#4caf50]"}`}>
+                  {getStatusLabel(row.status)}
+                </span>
+              </div>
+              <p className="mt-3 break-words text-[13px] leading-5 text-[rgba(38,43,67,0.68)]">
+                <span className="font-medium text-[rgba(38,43,67,0.9)]">Paket Disetujui:</span> {row.paket_disetujui || row.paket_fasilitasi?.nama_paket || "-"}
+              </p>
+              <Link href={`/dashboard/admin/status/${row.pengajuan_id}`} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[#c23513] px-4 py-2 text-[13px] font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.04)]">
+                Lihat detail
+                <ArrowUpRightIcon />
+              </Link>
+            </article>
+          ))}
+        </div>
+        <div className="hidden overflow-hidden md:block">
           <div className="w-full">
             <div className="grid h-12 grid-cols-[minmax(0,1.75fr)_minmax(0,1.45fr)_minmax(0,0.85fr)_minmax(0,1.15fr)_88px] border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
               <TableHead className="min-w-0" label="Nama Kegiatan" />

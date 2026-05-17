@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, type ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
 import { notifikasiApi } from "@/app/lib/api";
 import type { Notifikasi } from "@/app/lib/types";
+import { getDashboardNavItems, type DashboardNavIcon } from "./dashboard-nav-items";
 
 function BellIcon() {
   return (
@@ -97,6 +98,36 @@ function MobileSettingsIcon({ active }: { active: boolean }) {
   );
 }
 
+function MobileHistoryIcon({ active }: { active: boolean }) {
+  const color = active ? "currentColor" : "#c23513";
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 8V12L15 15" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function MobileUsersIcon({ active }: { active: boolean }) {
+  const color = active ? "currentColor" : "#c23513";
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M17 21V19C17 16.7909 15.2091 15 13 15H5C2.79086 15 1 16.7909 1 19V21" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M9 11C11.2091 11 13 9.20914 13 7C13 4.79086 11.2091 3 9 3C6.79086 3 5 4.79086 5 7C5 9.20914 6.79086 11 9 11Z" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M23 21V19C22.9993 17.1771 21.765 15.5857 20 15.13" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M16 3.13C17.7699 3.58317 19.0078 5.17799 19.0078 7.005C19.0078 8.83201 17.7699 10.4268 16 10.88" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const mobileNavIcons: Record<DashboardNavIcon, ComponentType<{ active: boolean }>> = {
+  home: MobileHomeIcon,
+  apply: MobileApplyIcon,
+  settings: MobileSettingsIcon,
+  history: MobileHistoryIcon,
+  users: MobileUsersIcon,
+};
+
 function UserAvatar({
   email,
   firstName,
@@ -125,6 +156,7 @@ export function DashboardTopbar() {
   const [showMenu, setShowMenu] = useState(false);
   const [showMobileMenu, setShowMobileMenu] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const mobileNotifRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
@@ -133,55 +165,13 @@ export function DashboardTopbar() {
   const fullName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
   const emailName = user?.email ? user.email.split("@")[0] : "";
   const displayName = fullName || (emailName ? emailName.charAt(0).toUpperCase() + emailName.slice(1) : "User");
-  const isAdminRole = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
-  const isSuperAdmin = user?.role === "SUPER_ADMIN";
-  const homeHref = isAdminRole ? "/dashboard/admin" : "/dashboard";
   const roleLabel =
     user?.role === "SUPER_ADMIN"
       ? "Super Admin"
       : user?.role === "ADMIN"
         ? "Admin"
         : "User";
-
-  const mobileNavItems = isAdminRole
-    ? [
-        {
-          href: "/dashboard/admin",
-          label: "Beranda",
-          isActive: pathname === "/dashboard/admin" || pathname.startsWith("/dashboard/admin/status"),
-          icon: MobileHomeIcon,
-        },
-        {
-          href: "/dashboard/admin/pengaturan-fasilitasi",
-          label: "Pengaturan Fasilitasi",
-          isActive: pathname.startsWith("/dashboard/admin/pengaturan-fasilitasi"),
-          icon: MobileSettingsIcon,
-        },
-        ...(isSuperAdmin
-          ? [
-              {
-                href: "/dashboard/admin/pengaturan-akun",
-                label: "Pengaturan Akun",
-                isActive: pathname.startsWith("/dashboard/admin/pengaturan-akun"),
-                icon: MobileSettingsIcon,
-              },
-            ]
-          : []),
-      ]
-    : [
-        {
-          href: "/dashboard",
-          label: "Beranda",
-          isActive: pathname === "/dashboard" || pathname.startsWith("/dashboard/status"),
-          icon: MobileHomeIcon,
-        },
-        {
-          href: "/dashboard/ajukan-fasilitasi",
-          label: "Ajukan Fasilitasi",
-          isActive: pathname.startsWith("/dashboard/ajukan-fasilitasi"),
-          icon: MobileApplyIcon,
-        },
-      ];
+  const mobileNavItems = getDashboardNavItems(pathname, user?.role);
 
   const unreadCount = Array.isArray(notifications)
     ? notifications.filter((n) => !n.status_baca).length
@@ -224,17 +214,22 @@ export function DashboardTopbar() {
   // Click-outside untuk tutup dropdown
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const clickedNotification =
+        Boolean(notifRef.current?.contains(target)) ||
+        Boolean(mobileNotifRef.current?.contains(target));
+
+      if (!clickedNotification) {
         setShowNotifications(false);
       }
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      if (menuRef.current && !menuRef.current.contains(target)) {
         setShowMenu(false);
       }
       if (
         mobileMenuRef.current &&
-        !mobileMenuRef.current.contains(e.target as Node) &&
+        !mobileMenuRef.current.contains(target) &&
         mobileMenuToggleRef.current &&
-        !mobileMenuToggleRef.current.contains(e.target as Node)
+        !mobileMenuToggleRef.current.contains(target)
       ) {
         setShowMobileMenu(false);
       }
@@ -257,23 +252,86 @@ export function DashboardTopbar() {
           />
         </div>
 
-        <button
-          ref={mobileMenuToggleRef}
-          type="button"
-          onClick={() => {
-            setShowMobileMenu((current) => !current);
-            setShowNotifications(false);
-            setShowMenu(false);
-          }}
-          className="flex size-10 items-center justify-center rounded-lg text-[rgba(38,43,67,0.9)] lg:hidden"
-          aria-label="Buka menu"
-          aria-expanded={showMobileMenu}
-          aria-controls="mobile-dashboard-menu"
-        >
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M3 4H21V6H3V4ZM3 11H21V13H3V11ZM3 18H21V20H3V18Z" fill="currentColor" />
-          </svg>
-        </button>
+        <div className="flex items-center gap-1 lg:hidden">
+          <div ref={mobileNotifRef} className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                setShowNotifications((value) => !value);
+                setShowMobileMenu(false);
+                setShowMenu(false);
+              }}
+              className="relative flex size-10 items-center justify-center rounded-lg text-[rgba(38,43,67,0.9)]"
+              aria-label="Notifikasi"
+              aria-expanded={showNotifications}
+            >
+              <BellIcon />
+              {unreadCount > 0 ? (
+                <span className="absolute right-2 top-2 size-1.75 rounded-full bg-[#cc3e15]" />
+              ) : null}
+            </button>
+
+            {showNotifications ? (
+              <div className="fixed inset-x-4 top-16 z-30 flex max-h-[calc(100dvh-5rem)] flex-col overflow-hidden rounded-[14px] border border-[rgba(38,43,67,0.12)] bg-white shadow-[0_18px_48px_-20px_rgba(22,35,71,0.45)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+8px)] sm:w-105 sm:max-h-120">
+                <div className="flex items-center justify-between px-5 py-4">
+                  <h3 className="text-[18px] font-semibold text-[#3c4358]">Notifications</h3>
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-[999px] bg-[#f1ddd8] px-3 py-1 text-[14px] font-medium text-[#cc3e15]">
+                      {unreadCount} New
+                    </span>
+                    <button type="button" onClick={handleMarkAllAsRead} className="text-[#4a5066]">
+                      <InboxIcon />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                  {notifications.length === 0 ? (
+                    <div className="border-t border-[rgba(60,67,88,0.14)] px-5 py-8 text-center">
+                      <p className="text-[14px] text-[#646b7d]">Tidak ada notifikasi</p>
+                    </div>
+                  ) : notifications.map((item) => (
+                    <button
+                      type="button"
+                      key={item.notifikasi_id}
+                      className="w-full border-t border-[rgba(60,67,88,0.14)] px-5 py-4 text-left"
+                      onClick={() => handleMarkAsRead(item.notifikasi_id)}
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <h4 className="text-[16px] font-semibold leading-7 text-[#3c4358]">{item.judul}</h4>
+                        {!item.status_baca ? <span className="mt-2 size-3 rounded-full bg-[#cc3e15]" /> : null}
+                      </div>
+                      <p className="mt-1 max-w-85 text-[14px] leading-6 text-[#646b7d]">
+                        {item.pesan}
+                      </p>
+                      <p className="mt-2 text-[14px] text-[#a0a6b5]">
+                        {new Date(item.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
+                      </p>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <button
+            ref={mobileMenuToggleRef}
+            type="button"
+            onClick={() => {
+              setShowMobileMenu((current) => !current);
+              setShowNotifications(false);
+              setShowMenu(false);
+            }}
+            className="flex size-10 items-center justify-center rounded-lg text-[rgba(38,43,67,0.9)]"
+            aria-label="Buka menu"
+            aria-expanded={showMobileMenu}
+            aria-controls="mobile-dashboard-menu"
+          >
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M3 4H21V6H3V4ZM3 11H21V13H3V11ZM3 18H21V20H3V18Z" fill="currentColor" />
+            </svg>
+          </button>
+        </div>
 
         <div className="hidden items-center gap-3 lg:ml-auto lg:flex">
           {/* Notifikasi */}
@@ -422,7 +480,12 @@ export function DashboardTopbar() {
       {showMobileMenu ? (
         <div className="absolute right-0 top-full z-30 mt-2 w-85 max-w-[calc(100vw-2rem)] overflow-hidden rounded-[14px] border border-[rgba(38,43,67,0.12)] bg-[#f9f9fb] shadow-[0_18px_48px_-20px_rgba(22,35,71,0.45)] lg:hidden">
           <div id="mobile-dashboard-menu" ref={mobileMenuRef} className="flex flex-col">
-            <div className="flex items-center gap-3 border-b border-[rgba(38,43,67,0.12)] bg-white px-4 py-3.5">
+            <Link
+              href="/dashboard/my-profile"
+              className="flex items-center gap-3 border-b border-[rgba(38,43,67,0.12)] bg-white px-4 py-3.5 text-left transition-colors hover:bg-[rgba(194,53,19,0.04)]"
+              onClick={() => setShowMobileMenu(false)}
+              aria-label="Buka profil saya"
+            >
               {user ? (
                 <UserAvatar email={user.email} firstName={user.first_name} lastName={user.last_name} />
               ) : (
@@ -435,24 +498,24 @@ export function DashboardTopbar() {
                 />
               )}
               <div className="min-w-0">
-                <p className="truncate text-[32,43,67,0.9)] text-[31,43,67,0.9)] text-[20,43,67,0.9)] text-[17,43,67,0.9)] text-[16,43,67,0.9)] text-[14px] font-semibold leading-5.5 text-[#3c4358]">
+                <p className="truncate text-[14px] font-semibold leading-5.5 text-[#3c4358]">
                   {displayName}
                 </p>
-                <p className="text-[31,43,67,0.9)] text-[16,43,67,0.9)] text-[14,43,67,0.9)] text-[13px] leading-5 text-[#8a90a5]">
+                <p className="text-[13px] leading-5 text-[#8a90a5]">
                   {roleLabel}
                 </p>
               </div>
-            </div>
+            </Link>
 
             <div className="space-y-2 bg-[#f9f9fb] p-4">
               {mobileNavItems.map((item) => {
-                const Icon = item.icon;
+                const Icon = mobileNavIcons[item.icon];
 
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={`flex h-11 items-center justify-center gap-2 rounded-[10px] px-4 text-[32,43,67,0.9)] text-[16,43,67,0.9)] text-[14px] font-medium leading-6 transition-colors ${
+                    className={`flex h-11 items-center justify-center gap-2 rounded-[10px] px-4 text-[14px] font-medium leading-6 transition-colors ${
                       item.isActive
                         ? "bg-[#c23513] text-white"
                         : "bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.06)]"

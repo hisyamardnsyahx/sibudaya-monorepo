@@ -66,7 +66,7 @@ export default function RegisterPage() {
   const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const InputClass = "w-full h-[46px] border border-gray-200 rounded-[8px] px-4 text-[14px] text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#c23513] focus:ring-1 focus:ring-[#c23513] bg-white transition-shadow";
+  const InputClass = "min-w-0 w-full h-11 sm:h-[46px] border border-gray-200 rounded-[8px] px-4 text-[13px] sm:text-[14px] text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#c23513] focus:ring-1 focus:ring-[#c23513] bg-white transition-shadow";
   const DisabledSelectClass = "disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed";
   const bankOptions = useMemo(
     () =>
@@ -221,8 +221,8 @@ export default function RegisterPage() {
 
   if (verificationEmail) {
     return (
-      <main className="flex min-h-screen bg-white font-sans">
-        <div className="hidden lg:block w-[32%] max-w-[420px] min-w-[320px] relative overflow-hidden bg-white">
+      <main className="flex min-h-screen overflow-x-hidden bg-white font-sans">
+        <div className="relative hidden min-h-screen w-[32%] min-w-[320px] max-w-[420px] overflow-hidden bg-white lg:block">
           <Image
             src="/figma/gambar tugu form.png"
             alt="Tugu Jogja"
@@ -232,7 +232,7 @@ export default function RegisterPage() {
           />
         </div>
 
-        <div className="flex flex-1 items-center justify-center px-6 py-10 sm:px-10 lg:px-16 xl:px-24">
+        <div className="flex min-w-0 flex-1 items-center justify-center px-4 py-8 sm:px-10 lg:px-16 xl:px-24">
           <div className="w-full max-w-[520px] text-center">
             <h1 className="text-[22px] font-semibold leading-8 text-[#4A4B57]">
               Verifikasi email anda
@@ -259,9 +259,9 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="flex h-screen bg-white font-sans overflow-hidden">
+    <div className="flex min-h-screen overflow-x-hidden bg-white font-sans">
       {/* Left Sidebar */}
-      <div className="hidden lg:block w-[32%] max-w-[420px] min-w-[320px] relative overflow-hidden bg-white">
+      <div className="relative hidden min-h-screen w-[32%] min-w-[320px] max-w-[420px] overflow-hidden bg-white lg:block">
         <Image 
           src="/figma/gambar tugu form.png" 
           alt="Tugu Jogja" 
@@ -272,12 +272,12 @@ export default function RegisterPage() {
       </div>
 
       {/* Right Content */}
-      <div className="flex-1 flex flex-col py-8 px-6 sm:px-10 lg:px-16 xl:px-24 overflow-y-auto">
-        <div className="w-full max-w-[680px] mx-auto my-auto flex flex-col justify-center min-h-full">
+      <div className="flex min-w-0 flex-1 flex-col px-4 py-6 sm:px-8 sm:py-8 lg:h-screen lg:overflow-y-auto lg:px-16 xl:px-24">
+        <div className="mx-auto flex w-full max-w-[680px] flex-col lg:min-h-full lg:justify-center">
           {/* Stepper */}
-          <div className="flex flex-wrap items-center justify-between mb-10">
+          <div className="mb-8 grid grid-cols-[minmax(0,1fr)_24px_minmax(0,1fr)_24px_minmax(0,1fr)] items-start gap-2 sm:mb-10 sm:flex sm:items-center sm:justify-between sm:gap-0">
             {/* Step 1 */}
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
               <div className={`w-[20px] h-[20px] rounded-full flex items-center justify-center shrink-0 ${step > 1 ? 'bg-[#c23513] text-white' : 'border-[2px] border-[#c23513] bg-white'}`}>
                 {step > 1 ? (
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -285,17 +285,17 @@ export default function RegisterPage() {
                   <div className="w-2 h-2 rounded-full bg-[#c23513]" />
                 )}
               </div>
-              <span className={`text-[20px] font-medium ${step >= 1 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>01</span>
-              <div className="flex flex-col">
-                <span className={`text-[13px] font-bold leading-none ${step >= 1 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>Data Lembaga</span>
-                <span className="text-[11px] text-gray-400 mt-0.5">Account Details</span>
+              <span className={`text-[16px] font-medium sm:text-[20px] ${step >= 1 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>01</span>
+              <div className="flex min-w-0 flex-col">
+                <span className={`break-words text-[11px] font-bold leading-3 sm:text-[13px] sm:leading-none ${step >= 1 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>Data Lembaga</span>
+                <span className="mt-0.5 hidden text-[11px] text-gray-400 sm:block">Account Details</span>
               </div>
             </div>
 
-            <div className={`flex-1 h-[2px] mx-4 lg:mx-6 max-w-[100px] ${step > 1 ? 'bg-[#c23513]' : 'bg-[#fadcd6]'}`} />
+            <div className={`mt-[9px] h-[2px] min-w-0 sm:mt-0 sm:mx-4 sm:max-w-[100px] sm:flex-1 lg:mx-6 ${step > 1 ? 'bg-[#c23513]' : 'bg-[#fadcd6]'}`} />
 
             {/* Step 2 */}
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
               <div className={`w-[20px] h-[20px] rounded-full flex items-center justify-center shrink-0 ${step > 2 ? 'bg-[#c23513] text-white' : step === 2 ? 'border-[2px] border-[#c23513] bg-white' : 'border-[2px] border-[#fadcd6]'}`}>
                 {step > 2 ? (
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -303,40 +303,40 @@ export default function RegisterPage() {
                   <div className="w-2 h-2 rounded-full bg-[#c23513]" />
                 ) : null}
               </div>
-              <span className={`text-[20px] font-medium ${step >= 2 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>02</span>
-              <div className="flex flex-col">
-                <span className={`text-[13px] font-bold leading-none ${step >= 2 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>Data Kepala Lembaga</span>
-                <span className="text-[11px] text-gray-400 mt-0.5">Enter Information</span>
+              <span className={`text-[16px] font-medium sm:text-[20px] ${step >= 2 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>02</span>
+              <div className="flex min-w-0 flex-col">
+                <span className={`break-words text-[11px] font-bold leading-3 sm:text-[13px] sm:leading-none ${step >= 2 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>Data Kepala Lembaga</span>
+                <span className="mt-0.5 hidden text-[11px] text-gray-400 sm:block">Enter Information</span>
               </div>
             </div>
 
-            <div className={`flex-1 h-[2px] mx-4 lg:mx-6 max-w-[100px] ${step > 2 ? 'bg-[#c23513]' : 'bg-[#fadcd6]'}`} />
+            <div className={`mt-[9px] h-[2px] min-w-0 sm:mt-0 sm:mx-4 sm:max-w-[100px] sm:flex-1 lg:mx-6 ${step > 2 ? 'bg-[#c23513]' : 'bg-[#fadcd6]'}`} />
 
             {/* Step 3 */}
-            <div className="flex items-center gap-3">
+            <div className="flex min-w-0 items-start gap-2 sm:items-center sm:gap-3">
               <div className={`w-[20px] h-[20px] rounded-full flex items-center justify-center shrink-0 ${step === 3 ? 'border-[2px] border-[#c23513] bg-white' : 'border-[2px] border-[#fadcd6]'}`}>
                 {step === 3 && <div className="w-2 h-2 rounded-full bg-[#c23513]" />}
               </div>
-              <span className={`text-[20px] font-medium ${step >= 3 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>03</span>
-              <div className="flex flex-col">
-                <span className={`text-[13px] font-bold leading-none ${step >= 3 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>Informasi Akun</span>
-                <span className="text-[11px] text-gray-400 mt-0.5">Payment Details</span>
+              <span className={`text-[16px] font-medium sm:text-[20px] ${step >= 3 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>03</span>
+              <div className="flex min-w-0 flex-col">
+                <span className={`break-words text-[11px] font-bold leading-3 sm:text-[13px] sm:leading-none ${step >= 3 ? 'text-[#4A4B57]' : 'text-gray-400'}`}>Informasi Akun</span>
+                <span className="mt-0.5 hidden text-[11px] text-gray-400 sm:block">Payment Details</span>
               </div>
             </div>
           </div>
 
           {/* Form Content */}
           <div className="w-full">
-            <h1 className="text-[24px] font-semibold text-[#4A4B57] leading-tight mb-1.5">
+            <h1 className="mb-1.5 text-[22px] font-semibold leading-tight text-[#4A4B57] sm:text-[24px]">
               {step === 1 && "Account Information"}
               {step === 2 && "Data Kepala Lembaga"}
               {step === 3 && "Informasi Akun"}
             </h1>
-            <p className="text-[#8B8D97] text-[14px] mb-8">Enter Your Account Details</p>
+            <p className="mb-6 text-[13px] text-[#8B8D97] sm:mb-8 sm:text-[14px]">Enter Your Account Details</p>
 
             <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
               {step === 1 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
                   <input type="text" placeholder="Nama Lembaga" required className={InputClass} value={form.nama_lembaga} onChange={(e) => updateField("nama_lembaga", e.target.value)} />
                   <input type="text" placeholder="Nomor Induk Kebudayaan" required className={InputClass} value={form.nik_lembaga} onChange={(e) => updateField("nik_lembaga", e.target.value)} />
                   
@@ -355,9 +355,9 @@ export default function RegisterPage() {
                     />
                   </div>
                   
-                  <label className="w-full h-[46px] bg-[#c23513] text-white rounded-[8px] flex cursor-pointer items-center justify-center gap-2 text-[14px] font-medium hover:bg-[#a62c10] transition-colors shadow-sm">
-                    {sertifikatFile ? sertifikatFile.name : "Unggah Sertifikat NIK"}
-                    <UploadIcon className="w-[18px] h-[18px]" />
+                  <label className="flex h-11 min-w-0 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#c23513] px-4 text-center text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#a62c10] sm:h-[46px] sm:text-[14px]">
+                    <span className="min-w-0 truncate">{sertifikatFile ? sertifikatFile.name : "Unggah Sertifikat NIK"}</span>
+                    <UploadIcon className="h-[18px] w-[18px] shrink-0" />
                     <input type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" className="hidden" onChange={handleFile(setSertifikatFile)} />
                   </label>
 
@@ -416,22 +416,22 @@ export default function RegisterPage() {
               )}
 
               {step === 2 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
                   <input type="text" placeholder="Nama Depan" required className={InputClass} value={form.kepala_nama_depan} onChange={(e) => updateField("kepala_nama_depan", e.target.value)} />
                   <input type="text" placeholder="Nama Belakang" required className={InputClass} value={form.kepala_nama_belakang} onChange={(e) => updateField("kepala_nama_belakang", e.target.value)} />
                   
                   <input type="text" placeholder="NIK KTP" required className={InputClass} value={form.kepala_nik_ktp} onChange={(e) => updateField("kepala_nik_ktp", e.target.value)} />
                   
-                  <label className="w-full h-[46px] bg-[#c23513] text-white rounded-[8px] flex cursor-pointer items-center justify-center gap-2 text-[14px] font-medium hover:bg-[#a62c10] transition-colors shadow-sm">
-                    {ktpFile ? ktpFile.name : "Unggah Foto KTP"}
-                    <UploadIcon className="w-[18px] h-[18px]" />
+                  <label className="flex h-11 min-w-0 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#c23513] px-4 text-center text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#a62c10] sm:h-[46px] sm:text-[14px]">
+                    <span className="min-w-0 truncate">{ktpFile ? ktpFile.name : "Unggah Foto KTP"}</span>
+                    <UploadIcon className="h-[18px] w-[18px] shrink-0" />
                     <input type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" className="hidden" onChange={handleFile(setKtpFile)} />
                   </label>
                 </div>
               )}
 
               {step === 3 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-5">
+                <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
                   <input type="email" placeholder="Email Aktif" required className={InputClass} value={form.email} onChange={(e) => updateField("email", e.target.value)} />
                   <input type="tel" placeholder="Nomor Hp. Aktif" required className={InputClass} value={form.no_hp} onChange={(e) => updateField("no_hp", e.target.value)} />
                   
@@ -442,11 +442,11 @@ export default function RegisterPage() {
 
               {error ? <p className="text-[13px] font-medium text-[#c23513]">{error}</p> : null}
 
-              <div className="flex justify-between items-center pt-8">
+              <div className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between sm:pt-8">
                 <button 
                   type="button" 
                   onClick={() => step > 1 ? setStep(step - 1) : router.back()} 
-                  className="px-6 h-[44px] border border-gray-200 rounded-[8px] text-gray-500 text-[14px] font-medium flex items-center gap-2 hover:bg-gray-50 transition-colors"
+                  className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[8px] border border-gray-200 px-6 text-[14px] font-medium text-gray-500 transition-colors hover:bg-gray-50 sm:w-auto"
                 >
                   <ArrowLeftIcon className="w-4 h-4" />
                   Kembali
@@ -456,7 +456,7 @@ export default function RegisterPage() {
                   type="button" 
                   onClick={goToNextStep}
                   disabled={submitting}
-                  className="px-8 h-[44px] bg-[#c23513] text-white rounded-[8px] text-[14px] font-medium flex items-center gap-2 hover:bg-[#a62c10] transition-colors shadow-sm"
+                  className="flex h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#c23513] px-8 text-[14px] font-medium text-white shadow-sm transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
                 >
                   {step === 3 ? (submitting ? "Mendaftar..." : "Daftar") : "Selanjutnya"}
                   {step !== 3 && <ArrowRightIcon className="w-4 h-4" />}
