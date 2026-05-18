@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
-import { fetchProtectedFileObjectUrl, openProtectedFile } from "@/app/lib/file-url";
+import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
 
 function SearchIcon() {
   return (
@@ -89,6 +89,11 @@ type TabKey = "informasi" | "keamanan" | "pentas" | "hibah";
 
 type FormState = Required<UpdateAdminLembagaInformasiDto>;
 
+type FilePreviewState = {
+  title: string;
+  url: string;
+};
+
 const emptyForm: FormState = {
   nama_lembaga: "",
   nik_lembaga: "",
@@ -158,6 +163,22 @@ function getPengajuanList(lembaga: AdminLembaga | null, jenisFasilitasiId: numbe
 function getStatusLabel(status?: string | null): string {
   if (!status) return "-";
   return status.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function getFilePreviewTitle(path: string, fallback: string): string {
+  const filename = path.split(/[\\/]/).pop()?.split("?")[0];
+  if (!filename) return fallback;
+  try {
+    return decodeURIComponent(filename);
+  } catch {
+    return filename;
+  }
+}
+
+function releaseFilePreview(preview: FilePreviewState | null) {
+  if (preview?.url.startsWith("blob:")) {
+    URL.revokeObjectURL(preview.url);
+  }
 }
 
 function fieldValue(lembaga: AdminLembaga, key: keyof FormState): string {
@@ -230,11 +251,13 @@ function FileField({
   label,
   currentPath,
   accept = "application/pdf,image/*",
+  onPreview,
   onChange,
 }: {
   label: string;
   currentPath?: string | null;
   accept?: string;
+  onPreview: (path: string, fallbackTitle: string) => Promise<void>;
   onChange: (file: File | null) => void;
 }) {
   const [fileName, setFileName] = useState("");
@@ -255,7 +278,7 @@ function FileField({
               setIsOpening(true);
               setOpenError("");
               try {
-                await openProtectedFile(currentPath);
+                await onPreview(currentPath, label);
               } catch (error) {
                 setOpenError(getApiErrorMessage(error, "Gagal membuka file tersimpan."));
               } finally {
@@ -284,6 +307,34 @@ function FileField({
         </label>
       </div>
       {openError ? <p className="mt-1 text-[12px] text-red-600">{openError}</p> : null}
+    </div>
+  );
+}
+
+function FilePreviewModal({ preview, onClose }: { preview: FilePreviewState | null; onClose: () => void }) {
+  if (!preview) return null;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 px-4 py-6">
+      <div className="flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.28)]">
+        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-[rgba(38,43,67,0.12)] px-5">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold text-[rgba(38,43,67,0.9)]">Preview PDF</p>
+            <p className="truncate text-[12px] text-[rgba(38,43,67,0.55)]">{preview.title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[22px] leading-none text-[rgba(38,43,67,0.65)] transition-colors hover:bg-[rgba(38,43,67,0.08)]"
+            aria-label="Tutup preview"
+          >
+            ×
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 bg-[rgba(38,43,67,0.04)]">
+          <iframe src={preview.url} title={preview.title} className="h-full w-full border-0 bg-white" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -333,6 +384,7 @@ export default function LembagaBudayaPage() {
   const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [resetForm, setResetForm] = useState({ password: "", confirm_password: "" });
   const [deleteTarget, setDeleteTarget] = useState<AdminLembaga | null>(null);
+  const [filePreview, setFilePreview] = useState<FilePreviewState | null>(null);
 
   const loadLembaga = async () => {
     setIsLoading(true);
@@ -353,6 +405,10 @@ export default function LembagaBudayaPage() {
   useEffect(() => {
     void loadLembaga();
   }, []);
+
+  useEffect(() => {
+    return () => releaseFilePreview(filePreview);
+  }, [filePreview]);
 
   const filteredLembaga = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -391,6 +447,18 @@ export default function LembagaBudayaPage() {
   const closeDetailView = () => {
     setSelectedLembaga(null);
     setResetForm({ password: "", confirm_password: "" });
+  };
+
+  const openFilePreview = async (path: string, fallbackTitle: string) => {
+    const objectUrl = await fetchProtectedFileObjectUrl(path);
+    setFilePreview({
+      title: getFilePreviewTitle(path, fallbackTitle),
+      url: objectUrl,
+    });
+  };
+
+  const closeFilePreview = () => {
+    setFilePreview(null);
   };
 
   const updateField = (key: keyof FormState, value: string) => {
@@ -675,7 +743,7 @@ export default function LembagaBudayaPage() {
                   <TextField label="Jenis Kesenian" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
                   <TextField label="Tanggal Berlaku" type="date" value={form.masa_berlaku_sampai} onChange={(value) => updateField("masa_berlaku_sampai", value)} />
                   <TextField label="Alamat" value={form.alamat} onChange={(value) => updateField("alamat", value)} />
-                  <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path ?? selectedLembaga.sertifikat_file} onChange={setSertifikatFile} />
+                  <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path ?? selectedLembaga.sertifikat_file} onPreview={openFilePreview} onChange={setSertifikatFile} />
                 </div>
 
                 <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Kepala Lembaga</p>
@@ -683,7 +751,7 @@ export default function LembagaBudayaPage() {
                   <TextField label="Nama Depan" value={form.kepala_nama_depan} onChange={(value) => updateField("kepala_nama_depan", value)} />
                   <TextField label="Nama Belakang" value={form.kepala_nama_belakang} onChange={(value) => updateField("kepala_nama_belakang", value)} />
                   <TextField label="NIK KTP" value={form.kepala_nik_ktp} onChange={(value) => updateField("kepala_nik_ktp", value)} />
-                  <FileField label="Foto KTP" currentPath={selectedLembaga.kepala_file_ktp || selectedLembaga.file_ktp} onChange={setKtpFile} />
+                  <FileField label="Foto KTP" currentPath={selectedLembaga.kepala_file_ktp || selectedLembaga.file_ktp} onPreview={openFilePreview} onChange={setKtpFile} />
                 </div>
 
                 <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Informasi Akun</p>
@@ -753,6 +821,7 @@ export default function LembagaBudayaPage() {
           </div>
         </div>
       )}
+      <FilePreviewModal preview={filePreview} onClose={closeFilePreview} />
     </section>
   );
 }
