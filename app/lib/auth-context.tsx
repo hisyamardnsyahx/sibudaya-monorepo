@@ -24,7 +24,6 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (dto: LoginDto) => Promise<void>;
   register: (dto: RegisterDto) => Promise<void>;
-  loginWithGoogle: () => void;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -87,11 +86,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [router],
   );
 
-  // Google OAuth
-  const loginWithGoogle = useCallback(() => {
-    window.location.href = authApi.getGoogleOAuthUrl();
-  }, []);
-
   // Logout
   const logout = useCallback(() => {
     void authApi.logout().catch(() => undefined).finally(() => {
@@ -109,7 +103,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: !!user,
         login,
         register,
-        loginWithGoogle,
         logout,
         refreshUser,
       }}
