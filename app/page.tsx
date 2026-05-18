@@ -1,12 +1,13 @@
 import Image from "next/image";
 import { HomeActions } from "@/app/components/home/home-actions";
+import { withBasePath } from "@/app/lib/base-path";
 
 export default function App() {
   return (
     <main className="relative min-h-screen overflow-hidden">
       {/* Background Image */}
       <Image
-        src="/background.png"
+        src={withBasePath("/background.png")}
         alt=""
         fill
         className="object-cover object-center"
@@ -24,7 +25,7 @@ export default function App() {
       <section className="relative z-10 mx-auto flex min-h-screen w-full max-w-360 flex-col px-6 py-8 md:px-12 md:pb-20 lg:px-35.5">
         <div className="mx-auto flex w-fit items-center gap-5">
           <Image
-            src="/figma/logo-jogja-istimewa-1.png"
+            src={withBasePath("/figma/logo-jogja-istimewa-1.png")}
             alt="Logo Jogja Istimewa"
             width={111}
             height={45}
@@ -33,7 +34,7 @@ export default function App() {
           />
           <div className="flex h-8.75 w-auto items-center justify-center text-sm font-bold text-gray-500 md:h-[44.58px]">
             <Image
-              src="/figma/logo-diy-1.png"
+              src={withBasePath("/figma/logo-diy-1.png")}
               alt="Logo DIY"
               width={111}
               height={45}
@@ -43,7 +44,7 @@ export default function App() {
           </div>
           <div className="flex h-8.75 w-auto items-center justify-center text-sm font-bold text-gray-500 md:h-[44.58px]">
             <Image
-              src="/figma/logo-dana-keistimewaan.png"
+              src={withBasePath("/figma/logo-dana-keistimewaan.png")}
               alt="Logo Dana Keistimewaan"
               width={111}
               height={45}

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { pengajuanApi, fasilitasiApi } from "@/app/lib/api";
+import { withBasePath } from "@/app/lib/base-path";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
 import { pdfUploadValidation, validateUploadFile } from "@/app/lib/file-validation";
 import { useToast } from "@/app/lib/toast-context";
@@ -560,7 +561,7 @@ export default function UserStatusDetailPage() {
                   </div>
                   <div className="flex items-center gap-3 px-5">
                     <span className="flex size-[30px] items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)]">
-                      <Image src="/figma/shopping-bag-3-line.png" alt="" width={18} height={18} aria-hidden="true" className="size-[18px]" />
+                      <Image src={withBasePath("/figma/shopping-bag-3-line.png")} alt="" width={18} height={18} aria-hidden="true" className="size-[18px]" />
                     </span>
                     <p className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)]">{kategori}</p>
                   </div>
@@ -584,7 +585,7 @@ export default function UserStatusDetailPage() {
                   <p className="text-[11px] font-medium uppercase tracking-[0.2px] text-[rgba(38,43,67,0.45)]">Kategori</p>
                   <div className="mt-1 flex items-center gap-2">
                     <span className="flex size-[30px] shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)]">
-                      <Image src="/figma/shopping-bag-3-line.png" alt="" width={18} height={18} aria-hidden="true" className="size-[18px]" />
+                      <Image src={withBasePath("/figma/shopping-bag-3-line.png")} alt="" width={18} height={18} aria-hidden="true" className="size-[18px]" />
                     </span>
                     <p className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)]">{kategori}</p>
                   </div>

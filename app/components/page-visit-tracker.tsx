@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
+import { withBasePath } from "@/app/lib/base-path";
 
-const VISIT_ENDPOINT = "/api/v1/analytics/visit";
+const VISIT_ENDPOINT = withBasePath("/api/v1/analytics/visit");
 const VISITOR_ID_STORAGE_KEY = "sibudaya_visitor_id";
 
 function createVisitorId() {

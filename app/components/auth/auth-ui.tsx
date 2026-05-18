@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, forwardRef } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode } from "react";
+import { withBasePath } from "@/app/lib/base-path";
 
 const authInputBaseClass =
   "h-12 w-full rounded-[8px] border border-[rgba(38,43,67,0.22)] bg-white px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none placeholder:text-[rgba(38,43,67,0.4)] focus:border-[#c23513]";
@@ -35,7 +36,7 @@ export function AuthLogo() {
   return (
     <div className="relative mx-auto h-10.5 w-46.25">
       <Image
-        src="/figma/logo-diy-1.png"
+        src={withBasePath("/figma/logo-diy-1.png")}
         alt="Logo Dinas Kebudayaan DIY"
         fill
         priority
