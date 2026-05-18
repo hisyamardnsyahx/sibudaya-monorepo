@@ -285,9 +285,10 @@ function FileField({
                 setIsOpening(false);
               }
             }}
-            className="truncate text-[13px] font-medium text-[#c23513] hover:underline"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#c23513] bg-[rgba(194,53,19,0.06)] px-3 py-1.5 text-[12px] font-semibold text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isOpening ? "Membuka file..." : "Lihat file tersimpan"}
+            <DocumentListIcon />
+            <span className="min-w-0 truncate">{isOpening ? "Membuka..." : "Preview"}</span>
           </button>
         ) : (
           <span className="text-[13px] text-[rgba(38,43,67,0.45)]">Belum ada file</span>
