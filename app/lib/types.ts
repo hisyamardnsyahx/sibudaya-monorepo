@@ -4,7 +4,7 @@ export interface SafeUser {
   user_id: string;
   email: string;
   role: "USER" | "LEMBAGA" | "ADMIN" | "SUPER_ADMIN";
-  provider?: "LOCAL" | "GOOGLE";
+  provider?: "LOCAL";
   login_type?: string;
   nik_lembaga?: string | null;
   created_at: string;
@@ -477,7 +477,7 @@ export interface AdminAccount {
   no_telp: string | null;
   address: string | null;
   role: "ADMIN";
-  provider: "LOCAL" | "GOOGLE";
+  provider: "LOCAL";
   created_at: string;
 }
 

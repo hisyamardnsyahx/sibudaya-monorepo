@@ -1,18 +1,16 @@
-# Layanan Fasilitasi Lembaga Budaya DIY (Frontend)
+# Layanan Fasilitasi Lembaga Budaya DIY
 
-Frontend aplikasi pengajuan fasilitasi kegiatan dan sarana prasarana untuk lembaga budaya DIY, dibangun dengan Next.js App Router.
+Frontend web untuk layanan pengajuan fasilitasi kegiatan dan sarana prasarana lembaga budaya DIY. Aplikasi dibangun dengan Next.js App Router dan terhubung ke backend Sibudaya melalui API proxy internal.
 
-## Ringkasan
+## Ringkasan Fitur
 
-Proyek ini mencakup:
-
-- Landing page layanan fasilitasi.
-- Autentikasi user (login, register, reset password, Google OAuth callback).
-- Dashboard pengguna untuk pengajuan dan pelacakan status.
-- Dashboard admin untuk monitoring status dan pengaturan fasilitasi.
-- Komponen UI berbasis Tailwind CSS dengan desain sesuai mockup Figma.
-
-Sebagian besar alur dashboard sudah terhubung ke backend. Jika backend tidak tersedia, beberapa halaman menampilkan state error/fallback terkontrol.
+- Landing page layanan fasilitasi lembaga budaya DIY.
+- Login, register, verifikasi email, lupa password, dan reset password.
+- Dashboard user untuk melihat ringkasan pengajuan, mengajukan fasilitasi, memantau status, dan mengelola profil.
+- Dashboard admin untuk monitoring pengajuan, detail status, riwayat fasilitasi, lembaga budaya, pengaturan akun, dan pengaturan fasilitasi.
+- Form pengajuan 3 langkah dengan penyimpanan draft sementara di browser.
+- Preview file terlindungi melalui request terautentikasi, bukan akses langsung ke folder upload.
+- Tracking kunjungan web melalui endpoint analytics backend.
 
 ## Tech Stack
 
@@ -20,296 +18,307 @@ Sebagian besar alur dashboard sudah terhubung ke backend. Jika backend tidak ter
 - React `19.2.3`
 - TypeScript `5`
 - Tailwind CSS `4`
-- ESLint `9` + `eslint-config-next`
+- React Hook Form + Zod
+- Zustand
+- ESLint `9`
+- Playwright untuk e2e test
 
 ## Prasyarat
 
-- Node.js `>= 20` (disarankan LTS terbaru)
-- npm atau pnpm
+- Node.js `>= 20`
+- pnpm atau npm
+- Backend Sibudaya aktif dan bisa diakses dari frontend
 
-## Instalasi & Menjalankan Proyek
+## Instalasi
 
-1. Install dependency:
+Install dependency:
+
+```bash
+pnpm install
+```
+
+Alternatif jika memakai npm:
 
 ```bash
 npm install
 ```
 
-2. Buat `.env.local` di root proyek:
+## Environment Variables
+
+Buat file `.env.local` di root proyek.
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
+INTERNAL_API_URL=http://localhost:3001/api/v1
+NEXT_PUBLIC_API_PROXY_BASE=/api/v1
 NEXT_PUBLIC_AUTH_USE_API=true
 ```
 
-3. Jalankan development server:
+| Variable | Wajib | Default | Fungsi |
+|---|---:|---|---|
+| `NEXT_PUBLIC_API_URL` | Ya | `http://103.247.8.141/api/v1` | Base URL backend untuk request server-side dan fallback proxy. |
+| `INTERNAL_API_URL` | Tidak | kosong | Base URL internal yang dicoba lebih dulu oleh `proxy.ts` saat validasi session server-side. |
+| `NEXT_PUBLIC_API_PROXY_BASE` | Tidak | `/api/v1` | Base URL API yang dipakai browser. Request diteruskan oleh route handler Next.js. |
+| `NEXT_PUBLIC_AUTH_USE_API` | Tidak | `true` | Jika `false`, sebagian flow auth memakai mode lokal untuk development. |
+
+Catatan: `next.config.ts` menetapkan `basePath` aplikasi ke `/sibudaya`. Helper `withBasePath()` akan menambahkan prefix ini untuk route internal dan proxy API di browser.
+
+## Base Path
+
+Project ini menggunakan base path tetap:
+
+```text
+/sibudaya
+```
+
+Konfigurasi ada di `next.config.ts`:
+
+```ts
+const APP_BASE_PATH = "/sibudaya";
+```
+
+Dampaknya:
+
+- URL aplikasi lokal adalah `http://localhost:3000/sibudaya`.
+- Route internal seperti `/login` diakses browser sebagai `/sibudaya/login`.
+- API proxy browser seperti `/api/v1/auth/login` diakses sebagai `/sibudaya/api/v1/auth/login`.
+- Helper `app/lib/base-path.ts` dipakai untuk menambahkan base path saat membuat URL manual.
+
+## Menjalankan Development Server
+
+```bash
+pnpm run dev
+```
+
+Akses aplikasi di:
+
+```text
+http://localhost:3000/sibudaya
+```
+
+Jika memakai npm:
 
 ```bash
 npm run dev
 ```
 
-4. Akses aplikasi di:
-
-```text
-http://localhost:3000
-```
-
 ## Scripts
 
-- `npm run dev` menjalankan app di port `3000`
-- `npm run build` build production
-- `npm run start` menjalankan build production di port `3000`
-- `npm run lint` linting
+| Script | Fungsi |
+|---|---|
+| `pnpm run dev` | Menjalankan Next.js dev server di port `3000`. |
+| `pnpm run build` | Membuat production build. |
+| `pnpm run start` | Menjalankan production server di port `3000`. |
+| `pnpm run lint` | Menjalankan ESLint. |
+| `pnpm run test:e2e` | Menjalankan Playwright test. |
+| `pnpm run test:e2e:headed` | Menjalankan Playwright test dengan browser terlihat. |
+| `pnpm run test:e2e:ui` | Membuka Playwright UI mode. |
 
-## Environment Variables
-
-| Variable | Wajib | Default di kode | Fungsi |
-|---|---|---|---|
-| `NEXT_PUBLIC_API_URL` | Ya (disarankan) | `http://localhost:3001/api/v1` di `app/lib/api.ts` | Base URL backend API |
-| `NEXT_PUBLIC_AUTH_USE_API` | Tidak | `"true"` | Menentukan auth via backend API atau mode lokal |
-
-### Catatan penting fallback URL
-
-Fallback `NEXT_PUBLIC_API_URL` di frontend saat ini adalah `http://localhost:3001/api/v1`.
-Untuk mencegah perilaku tidak konsisten antar environment, tetap disarankan set `NEXT_PUBLIC_API_URL` secara eksplisit di `.env.local`.
-
-## Struktur Direktori
+## Struktur Direktori Utama
 
 ```text
 app/
+  api/
+    v1/[...path]/route.ts          # proxy API utama untuk browser
+    backend/[...path]/route.ts     # proxy API kompatibilitas
+  auth/
+    reset-password/                # alias route reset password
+    verify-email/                  # alias route verifikasi email
   components/
-    auth/                  # komponen UI reusable untuk auth
-    home/                  # action landing page
-  lib/
-    api.ts                 # API client + token handling
-    auth-context.tsx       # AuthProvider + useAuth
-    auth-guard.tsx         # proteksi route dashboard (client-side)
-    types.ts               # type auth & error
-  auth/google/callback/    # callback OAuth Google
-  login/ register/ reset-password/
+    auth/                          # komponen layout auth
+    home/                          # komponen landing page
+    page-visit-tracker.tsx         # tracker kunjungan web
   dashboard/
-    components/
-      dashboard-sidebar.tsx
-      dashboard-topbar.tsx
-      forms/               # reusable fields/button/stepper untuk form pengajuan
-    admin/                 # halaman admin + pengaturan
-    ajukan-fasilitasi/     # wizard pengajuan 3 langkah
-    status/                # status pengajuan user
-public/figma/              # aset gambar/icon dari desain
-proxy.ts                   # security headers + matcher route
+    admin/                         # dashboard dan halaman admin
+    ajukan-fasilitasi/             # wizard pengajuan fasilitasi
+    components/                    # sidebar, topbar, forms, status UI
+    my-profile/                    # profil user/lembaga
+    status/                        # detail/status pengajuan user
+  lib/
+    api.ts                         # API client, auth, admin, lembaga, pengajuan
+    api-config.ts                  # konfigurasi base URL API
+    auth-context.tsx               # AuthProvider + useAuth
+    auth-guard.tsx                 # guard role di sisi client
+    base-path.ts                   # helper basePath /sibudaya
+    diy-wilayah.ts                 # data wilayah DIY
+    file-url.ts                    # helper URL/file terlindungi
+proxy.ts                           # validasi route dashboard + security headers
+public/figma/                      # asset visual dari desain
+tests/                             # Playwright e2e tests
 ```
 
-## Arsitektur Singkat
+## Arsitektur API
 
-1. `RootLayout` membungkus aplikasi dengan `AuthProvider`.
-2. Session auth utama menggunakan HttpOnly cookie (`access_token`, `refresh_token`) dari backend.
-3. Route dashboard divalidasi server-side di `proxy.ts` melalui pengecekan `/auth/me`.
-4. `apiFetch` otomatis:
-- menambahkan header `Authorization` jika access token tersedia
-- mencoba refresh token sekali saat respons `401`
-- retry request setelah refresh berhasil
+Browser tidak langsung memakai URL backend eksternal. Request browser diarahkan ke route internal:
 
-## Alur Autentikasi
+```text
+/sibudaya/api/v1/*
+```
 
-### Login email/password
+Route handler `app/api/v1/[...path]/route.ts` meneruskan request ke backend dari `getPrimaryApiBase()`. Untuk server-side, urutan kandidat base URL ada di `app/lib/api-config.ts`:
 
-- Halaman: `/login`
-- Validasi dasar di client (field wajib diisi)
-- Memanggil `authApi.login`
-- Jika sukses:
-- set user ke context
-- redirect berdasarkan role:
-  - `ADMIN` / `SUPER_ADMIN` -> `/dashboard/admin`
-  - `USER` -> `/dashboard`
+1. `INTERNAL_API_URL` jika diminta oleh caller.
+2. `NEXT_PUBLIC_API_URL`.
+3. Default `http://103.247.8.141/api/v1`.
 
-### Register
+`apiFetch` di `app/lib/api.ts` menangani parsing response, cookie/token, retry refresh token saat `401`, dan normalisasi error.
 
-- Halaman: `/register`
-- Validasi dasar:
-- email wajib
-- password minimal 8 karakter
-- konfirmasi password harus cocok
-- Jika sukses: auto login dan redirect ke `/dashboard`
+## Autentikasi
 
-### Google OAuth
-
-- Tombol login Google redirect ke `${NEXT_PUBLIC_API_URL}/auth/google`
-- Callback halaman: `/auth/google/callback`
-- Backend callback akan set HttpOnly cookie lalu redirect ke callback frontend
-- Frontend memanggil `refreshUser()` lalu redirect ke `/dashboard`
-
-### Reset Password
-
-- Halaman: `/reset-password`
-- 2 tahap:
-  1. Request token reset (`/auth/forgot-password`)
-  2. Submit password baru (`/auth/reset-password`)
-- Jika `NEXT_PUBLIC_AUTH_USE_API=false`, flow berjalan dalam mode lokal (tanpa request backend auth reset).
-
-## Integrasi API (Auth)
-
-Endpoint yang digunakan frontend:
+Endpoint auth yang dipakai frontend:
 
 - `POST /auth/login`
 - `POST /auth/register`
-- `GET /auth/google` (redirect OAuth)
+- `POST /auth/verify-email`
 - `GET /auth/me`
 - `POST /auth/refresh`
 - `POST /auth/logout`
 - `POST /auth/forgot-password`
 - `POST /auth/reset-password`
 
-Kontrak token:
+Alur utama:
 
-- Request refresh mengirim `{ refresh_token }`
-- Respons refresh diharapkan mengandung `access_token`
-- Respons login/register diharapkan mengandung:
-- `access_token`
-- `refresh_token`
-- `user` (`user_id`, `email`, `role`, `provider`, `created_at`)
+- Login sukses mengarahkan admin/superadmin ke `/dashboard/admin`, dan user ke `/dashboard`.
+- Register mengirim data lembaga dan kepala lembaga ke backend, lalu menampilkan alur verifikasi email.
+- Verifikasi email tersedia di `/verify-email` dan `/auth/verify-email`.
+- Reset password tersedia di `/reset-password` dan `/auth/reset-password`.
+- Session dashboard divalidasi server-side oleh `proxy.ts` dengan cookie `access_token`; jika perlu, refresh memakai `refresh_token`.
 
-## Daftar Route
+## Route Aplikasi
 
-### Public
+Public:
 
-- `/` landing page
+- `/`
 - `/login`
 - `/register`
+- `/verify-email`
+- `/auth/verify-email`
 - `/reset-password`
-- `/auth/google/callback`
+- `/auth/reset-password`
 
-### User dashboard
+User dashboard:
 
-- `/dashboard` ringkasan pengajuan
-- `/dashboard/ajukan-fasilitasi` pilih jenis fasilitasi
-- `/dashboard/ajukan-fasilitasi/form` langkah 1
-- `/dashboard/ajukan-fasilitasi/form/step-2` langkah 2
-- `/dashboard/ajukan-fasilitasi/form/step-3` langkah 3
-- `/dashboard/status/dalam-proses`
-- `/dashboard/status/survey-lapangan`
+- `/dashboard`
+- `/dashboard/my-profile`
+- `/dashboard/ajukan-fasilitasi`
+- `/dashboard/ajukan-fasilitasi/form`
+- `/dashboard/ajukan-fasilitasi/form/step-2`
+- `/dashboard/ajukan-fasilitasi/form/step-3`
+- `/dashboard/status/[id]`
 - `/dashboard/status/selesai`
 
-### Admin dashboard
+Admin dashboard:
 
-- `/dashboard/admin` status pengajuan + filter + statistik
-- `/dashboard/admin/status/dalam-proses` timeline interaktif (ubah status per tahap)
-- `/dashboard/admin/status/survey-lapangan` timeline interaktif (ubah status per tahap)
-- `/dashboard/admin/pengaturan-fasilitasi` tab pengaturan general/pentas/hibah
+- `/dashboard/admin`
+- `/dashboard/admin/status/[id]`
+- `/dashboard/admin/lembaga-budaya`
+- `/dashboard/admin/riwayat-fasilitasi`
+- `/dashboard/admin/pengaturan-fasilitasi`
+- `/dashboard/admin/pengaturan-akun`
 
-## Detail Fitur Per Halaman
+Semua route di atas berjalan di bawah base path `/sibudaya` saat diakses dari browser.
+
+## Fitur Penting
 
 ### Dashboard User
 
-- Menampilkan 2 kartu utama: panduan dan ajukan fasilitasi.
-- Menampilkan tabel status pengajuan.
-- Data status pengajuan diambil dari backend.
+- Menampilkan ringkasan status pengajuan.
+- Menampilkan CTA pengajuan fasilitasi.
+- Mengambil data awal dari server wrapper lalu meneruskan ke client component untuk interaksi.
+- Menyediakan akses profil dan notifikasi dari layout dashboard.
 
-### Form Pengajuan (3 langkah)
+### Form Pengajuan
 
-- Langkah 1: identitas lembaga + NIK + paket fasilitasi.
-- Langkah 2: detail kegiatan (nama, tujuan, tanggal, alamat kegiatan).
-- Langkah 3: administrasi & dokumen (rekening, dana, proposal, alamat).
-- Data draft antarlangkah disimpan sementara di browser, lalu submit final dikirim ke backend pada langkah 3.
+- Step 1: identitas lembaga, NIK, paket/jenis fasilitasi.
+- Step 2: detail kegiatan dan alamat kegiatan.
+- Step 3: rekening, dana, proposal, dokumen, dan submit final.
+- Draft antarlangkah disimpan lewat store browser agar data tidak hilang saat berpindah step.
 
 ### Dashboard Admin
 
-- Search berdasarkan nama kegiatan.
-- Sort tanggal (`Terbaru` asc/desc).
-- Filter:
-- jenis (`sapras` / `pentas`)
-- status (`all`, `selesai`, `dalam_proses`, `perlu_tindakan`, `ditolak`)
-- rentang tanggal (`startDate`, `endDate`)
-- Statistik ringkas menggunakan endpoint dashboard backend.
+- Monitoring pengajuan dan statistik dashboard.
+- Detail status pengajuan dengan timeline dan aksi status.
+- Riwayat fasilitasi.
+- Daftar/detail lembaga budaya.
+- Pengaturan fasilitasi dan akun admin.
 
-### Status Admin (Dalam Proses / Survey Lapangan)
+### File Terlindungi
 
-- Timeline tahap pengajuan dengan status:
-- `completed`
-- `in_progress`
-- `locked`
-- Setiap tahap memiliki dropdown status.
-- Perubahan status, penolakan, dan upload berkas dipersist ke backend.
+Frontend tidak mengandalkan akses langsung `/uploads/...`. File yang butuh otorisasi dibuka melalui helper di `app/lib/file-url.ts` agar request membawa session/token yang benar.
 
-### Pengaturan Fasilitasi Admin
+### Analytics Kunjungan Web
 
-- Terdiri dari 3 tab:
-- `General` (jenis lembaga)
-- `Pentas` (jenis fasilitasi, kuota, dokumen contoh)
-- `Sarana Prasarana` (jenis, kuota, dokumen contoh)
-- Fitur CRUD via dialog:
-- tambah/edit/hapus item
-- unggah file contoh
-- konfirmasi simpan / batal
-- Seluruh perubahan dipersist ke backend.
+`app/components/page-visit-tracker.tsx` mengirim event ke:
 
-## Middleware & Keamanan
+```text
+/api/v1/analytics/visit
+```
 
-`middleware.ts` saat ini:
+Payload minimal:
 
-- Menambahkan header:
-- `X-Frame-Options: DENY`
-- `X-Content-Type-Options: nosniff`
-- Matcher route:
-- `/dashboard/:path*`
-- `/login`
-- `/register`
-- `/reset-password`
+```json
+{
+  "path": "/dashboard",
+  "visitor_id": "generated-client-id"
+}
+```
 
-Catatan: proteksi route kini menggunakan kombinasi validasi server-side di `middleware.ts` dan guard role di sisi client untuk UX redirect.
+Tracker memakai `navigator.sendBeacon()` jika tersedia, lalu fallback ke `fetch(..., { keepalive: true })`.
 
-## Konvensi Kode
+## Build Production
 
-- Path alias: `@/* -> ./*` (lihat `tsconfig.json`)
-- Styling: Tailwind utility classes
-- Font utama: Inter via `next/font/google`
-- Komponen client ditandai `"use client"` pada file yang membutuhkan state/effect/browser API
+```bash
+pnpm run build
+pnpm run start
+```
 
-## Known Limitations
+Production tetap diakses dengan base path:
 
-- Endpoint file sekarang diproteksi lewat route backend `/files/:category/:filename`; akses langsung `/uploads/...` tidak lagi digunakan oleh frontend.
+```text
+http://localhost:3000/sibudaya
+```
 
 ## Troubleshooting
 
-### Tidak bisa login meski backend hidup
+### Halaman dashboard kembali ke login
 
 Periksa:
 
-- `NEXT_PUBLIC_API_URL` mengarah ke backend yang benar
-- CORS backend mengizinkan origin frontend (`http://localhost:3000`)
-- endpoint auth backend sesuai kontrak di atas
+- Cookie `access_token` dan `refresh_token` tersedia dari backend.
+- `NEXT_PUBLIC_API_URL` atau `INTERNAL_API_URL` mengarah ke backend yang benar.
+- Endpoint `GET /auth/me` mengembalikan user yang valid.
+- Endpoint `POST /auth/refresh` mengembalikan `access_token` saat access token kedaluwarsa.
 
-### Login selalu mode lokal
+### Request API browser gagal
 
-Pastikan:
+Periksa:
 
-```env
-NEXT_PUBLIC_AUTH_USE_API=true
+- Browser memanggil `/sibudaya/api/v1/...`, bukan langsung ke host backend.
+- `NEXT_PUBLIC_API_PROXY_BASE` tetap `/api/v1` kecuali memang ada kebutuhan khusus.
+- Route handler proxy tidak menerima error `502` dari backend target.
+
+### Verifikasi email atau reset password 404
+
+Pastikan URL frontend memakai base path:
+
+```text
+http://localhost:3000/sibudaya/verify-email
+http://localhost:3000/sibudaya/reset-password
 ```
 
-### Callback Google gagal
+### File sertifikat, KTP, atau proposal tidak bisa dibuka
 
-Periksa nilai `FRONTEND_URL` di backend agar mengarah ke domain frontend yang benar.
+Periksa:
 
-## Build & Deploy
+- Frontend memakai helper file terlindungi, bukan link `/uploads/...`.
+- Backend `/files/:category/:filename` mengizinkan user/admin yang sedang login.
+- Token/session masih valid saat request file dilakukan.
 
-1. Set environment variable production:
+## Konvensi Kode
 
-- `NEXT_PUBLIC_API_URL`
-- `NEXT_PUBLIC_AUTH_USE_API` (opsional, default `true`)
-
-2. Build:
-
-```bash
-npm run build
-```
-
-3. Run:
-
-```bash
-npm run start
-```
-
-## Rekomendasi Pengembangan Lanjutan
-
-- Tambah test otomatis (unit/integration/e2e) untuk alur auth dan form pengajuan.
-- Terapkan validasi schema form (misalnya Zod) agar validasi konsisten.
+- Path alias: `@/*` mengarah ke root proyek.
+- Komponen interaktif memakai `"use client"`.
+- Styling memakai Tailwind utility classes.
+- Font utama memakai Inter dari `next/font/google`.
+- Untuk route/link internal, gunakan helper base path jika URL dibangun manual.
+- Jaga contract API tetap mengikuti backend dan `postman_collection.json` saat ada perubahan endpoint.
