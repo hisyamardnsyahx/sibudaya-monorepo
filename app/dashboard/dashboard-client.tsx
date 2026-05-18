@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getAccessToken } from "@/app/lib/api";
+import { withBasePath } from "@/app/lib/base-path";
 import { buildProtectedFileUrl } from "@/app/lib/file-url";
 import { useToast } from "@/app/lib/toast-context";
 import type { Pengajuan } from "@/app/lib/types";
@@ -96,11 +97,11 @@ const statusStyles: Record<
 
 const categoryIcons: Record<SubmissionCategory, { src: string; alt: string }> = {
   Pentas: {
-    src: "/figma/icon-ticket.svg",
+    src: withBasePath("/figma/icon-ticket.svg"),
     alt: "Ikon kategori pentas",
   },
   Hibah: {
-    src: "/figma/shopping-bag-3-line.png",
+    src: withBasePath("/figma/shopping-bag-3-line.png"),
     alt: "Ikon kategori hibah",
   },
 };

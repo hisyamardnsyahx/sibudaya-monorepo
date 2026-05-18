@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { StatusChip, type TimelineStatus } from "@/app/dashboard/components/status/timeline-ui";
+import { withBasePath } from "@/app/lib/base-path";
 
 type SubmissionSummaryTableProps = {
   namaKegiatan: string;
@@ -34,7 +35,7 @@ export function SubmissionSummaryTable({
         </div>
         <div className="flex items-center gap-3 px-5">
           <span className="flex size-[30px] items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)]">
-            <Image src="/figma/shopping-bag-3-line.png" alt="" width={18} height={18} aria-hidden="true" className="size-[18px]" />
+            <Image src={withBasePath("/figma/shopping-bag-3-line.png")} alt="" width={18} height={18} aria-hidden="true" className="size-[18px]" />
           </span>
           <p className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)]">{kategori}</p>
         </div>

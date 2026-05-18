@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useState, useCallback } from "react";
 import { useAuth } from "@/app/lib/auth-context";
+import { withBasePath } from "@/app/lib/base-path";
 import { getDashboardNavItems, type DashboardNavIcon } from "./dashboard-nav-items";
 
 // ─── Sidebar Context (mobile drawer state) ─────────────────────────
@@ -60,7 +61,7 @@ function HomeIcon({ active }: { active: boolean }) {
 function ApplyIcon({ active }: { active: boolean }) {
   return (
     <Image
-      src="/figma/Masked Icon.png"
+      src={withBasePath("/figma/Masked Icon.png")}
       alt=""
       width={14}
       height={16}
@@ -158,7 +159,7 @@ export function DashboardSidebar() {
     <>
       <div className="px-5 py-5">
         <Image
-          src="/figma/logo-diy-1.png"
+          src={withBasePath("/figma/logo-diy-1.png")}
           alt="Dinas Kebudayaan Daerah Istimewa Yogyakarta"
           width={149}
           height={42}

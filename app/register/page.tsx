@@ -4,6 +4,7 @@ import { useMemo, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { authApi } from "@/app/lib/api";
+import { withBasePath } from "@/app/lib/base-path";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById } from "@/app/lib/diy-wilayah";
 import type { RegionItem, RegisterDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
@@ -224,7 +225,7 @@ export default function RegisterPage() {
       <main className="flex min-h-screen overflow-x-hidden bg-white font-sans">
         <div className="relative hidden min-h-screen w-[32%] min-w-[320px] max-w-[420px] overflow-hidden bg-white lg:block">
           <Image
-            src="/figma/gambar tugu form.png"
+            src={withBasePath("/figma/gambar tugu form.png")}
             alt="Tugu Jogja"
             fill
             className="object-contain object-left-bottom"
@@ -263,7 +264,7 @@ export default function RegisterPage() {
       {/* Left Sidebar */}
       <div className="relative hidden min-h-screen w-[32%] min-w-[320px] max-w-[420px] overflow-hidden bg-white lg:block">
         <Image 
-          src="/figma/gambar tugu form.png" 
+          src={withBasePath("/figma/gambar tugu form.png")}
           alt="Tugu Jogja" 
           fill
           className="object-contain object-left-bottom"

@@ -11,6 +11,7 @@ import {
   AuthPrimaryButton,
 } from "@/app/components/auth/auth-ui";
 import { authApi } from "@/app/lib/api";
+import { withBasePath } from "@/app/lib/base-path";
 import { useToast } from "@/app/lib/toast-context";
 
 type VerificationState = "loading" | "success" | "error";
@@ -71,7 +72,7 @@ function VerifyEmailContent() {
     <main className="flex min-h-screen bg-white font-sans">
       <div className="hidden lg:block w-[32%] max-w-[420px] min-w-[320px] relative overflow-hidden bg-white">
         <Image
-          src="/figma/gambar tugu form.png"
+          src={withBasePath("/figma/gambar tugu form.png")}
           alt="Tugu Jogja"
           fill
           className="object-contain object-left-bottom"

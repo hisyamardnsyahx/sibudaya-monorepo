@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { adminLembagaApi, adminPengajuanApi } from "@/app/lib/api";
+import { withBasePath } from "@/app/lib/base-path";
 import type { AdminDashboardSummary, FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
 
 type SubmissionStatus = "selesai" | "perlu_tindakan" | "dalam_proses" | "ditolak";
@@ -230,11 +231,11 @@ const statusStyles: Record<
 
 const categoryIcons: Record<Submission["category"], { src: string; alt: string }> = {
   "Fasilitasi Pentas": {
-    src: "/figma/icon-ticket.svg",
+    src: withBasePath("/figma/icon-ticket.svg"),
     alt: "Ikon kategori pentas",
   },
   "Fasilitasi Hibah": {
-    src: "/figma/shopping-bag-3-line.png",
+    src: withBasePath("/figma/shopping-bag-3-line.png"),
     alt: "Ikon kategori hibah",
   },
 };

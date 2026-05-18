@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { map } from "lodash";
 import { fasilitasiApi } from "@/app/lib/api";
+import { withBasePath } from "@/app/lib/base-path";
 import type { JenisFasilitasi } from "@/app/lib/types";
 
 const STATIC_PENTAS_ITEMS = ["Pembinaan Sanggar", "Pentas Seni"];
@@ -48,7 +49,7 @@ function FacilityCard({
         <ul className="space-y-4">
           {items.map((item) => (
             <li key={item} className="flex items-center gap-[10px]">
-              <Image src="/figma/icon-circle.svg" alt="" width={12} height={12} aria-hidden="true" />
+              <Image src={withBasePath("/figma/icon-circle.svg")} alt="" width={12} height={12} aria-hidden="true" />
               <span className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.7)]">{item}</span>
             </li>
           ))}
@@ -70,7 +71,7 @@ function FacilityCard({
 function mapJenisToCard(j: JenisFasilitasi): FacilityCardProps {
   const isPentas = j.jenis_fasilitasi_id === 1;
   return {
-    icon: isPentas ? "/figma/icon-bag.svg" : "/figma/icon-ticket.svg",
+    icon: isPentas ? withBasePath("/figma/icon-bag.svg") : withBasePath("/figma/icon-ticket.svg"),
     iconWidth: isPentas ? 84 : 96,
     iconHeight: isPentas ? 84 : 86,
     title: j.nama,

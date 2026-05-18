@@ -40,6 +40,7 @@ import type {
   RegionItem,
 } from "./types";
 import { getApiBaseCandidates } from "./api-config";
+import { withBasePath } from "./base-path";
 
 // ─── Base URL ────────────────────────────────────────────────────────────────
 
@@ -355,7 +356,7 @@ export const authApi = {
 
   /** Ambil URL redirect Google OAuth */
   getGoogleOAuthUrl(): string {
-    return "/api/v1/auth/google";
+    return withBasePath("/api/v1/auth/google");
   },
 
   /** Ambil data user yang sedang login */

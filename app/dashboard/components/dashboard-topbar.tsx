@@ -6,6 +6,7 @@ import { useState, useRef, useEffect, useCallback, type ComponentType } from "re
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
 import { notifikasiApi } from "@/app/lib/api";
+import { withBasePath } from "@/app/lib/base-path";
 import type { Notifikasi } from "@/app/lib/types";
 import { getDashboardNavItems, type DashboardNavIcon } from "./dashboard-nav-items";
 
@@ -148,6 +149,11 @@ function UserAvatar({
   );
 }
 
+function normalizeNotificationsResponse(response: Notifikasi[] | { data?: unknown }): Notifikasi[] {
+  if (Array.isArray(response)) return response;
+  return Array.isArray(response.data) ? response.data : [];
+}
+
 export function DashboardTopbar() {
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -179,15 +185,7 @@ export function DashboardTopbar() {
 
   const fetchNotifications = useCallback(() => {
     notifikasiApi.getAll()
-      .then((res) => {
-        if (Array.isArray(res)) {
-          setNotifications(res);
-        } else if (res && typeof res === "object" && "data" in res && Array.isArray((res as any).data)) {
-          setNotifications((res as any).data);
-        } else {
-          setNotifications([]);
-        }
-      })
+      .then((res) => setNotifications(normalizeNotificationsResponse(res)))
       .catch(() => setNotifications([]));
   }, []);
 
@@ -243,7 +241,7 @@ export function DashboardTopbar() {
       <div className="relative flex h-full items-center justify-between gap-3">
         <div className="flex items-center gap-3 lg:hidden">
           <Image
-            src="/figma/logo-diy-1.png"
+            src={withBasePath("/figma/logo-diy-1.png")}
             alt="Dinas Kebudayaan Daerah Istimewa Yogyakarta"
             width={149}
             height={42}
@@ -409,7 +407,7 @@ export function DashboardTopbar() {
               <UserAvatar email={user.email} firstName={user.first_name} lastName={user.last_name} />
             ) : (
               <Image
-                src="/figma/avatar-profile.jpg"
+                src={withBasePath("/figma/avatar-profile.jpg")}
                 alt="Foto profil"
                 width={40}
                 height={40}
@@ -426,7 +424,7 @@ export function DashboardTopbar() {
                     <UserAvatar email={user.email} firstName={user.first_name} lastName={user.last_name} />
                   ) : (
                     <Image
-                      src="/figma/avatar-profile.jpg"
+                      src={withBasePath("/figma/avatar-profile.jpg")}
                       alt="Foto profil"
                       width={40}
                       height={40}
@@ -490,7 +488,7 @@ export function DashboardTopbar() {
                 <UserAvatar email={user.email} firstName={user.first_name} lastName={user.last_name} />
               ) : (
                 <Image
-                  src="/figma/avatar-profile.jpg"
+                  src={withBasePath("/figma/avatar-profile.jpg")}
                   alt="Foto profil"
                   width={40}
                   height={40}

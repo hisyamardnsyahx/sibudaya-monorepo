@@ -1,5 +1,6 @@
 import { getPrimaryApiBase } from "./api-config";
 import { getAccessToken } from "./api";
+import { withBasePath } from "./base-path";
 
 export function buildProtectedFileUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
@@ -22,7 +23,7 @@ export function buildProtectedFileUrl(path: string): string {
 }
 
 export async function fetchProtectedFileObjectUrl(path: string): Promise<string> {
-  const url = /^https?:\/\//i.test(path) || path.startsWith("/api/") ? path : buildProtectedFileUrl(path);
+  const url = /^https?:\/\//i.test(path) ? path : path.startsWith("/api/") ? withBasePath(path) : buildProtectedFileUrl(path);
   const token = getAccessToken();
   const response = await fetch(url, {
     credentials: "include",
