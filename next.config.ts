@@ -5,6 +5,7 @@ const APP_BASE_PATH = "/sibudaya";
 
 const nextConfig: NextConfig = {
   basePath: APP_BASE_PATH,
+  output: "standalone",
   async redirects() {
     return [
       {
