@@ -61,3 +61,10 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # User uploads
 /uploads/**/*
 !/uploads/.gitkeep
+
+# AI-related files
+gemini.md
+context.md
+.gemini/
+brain/
+.github/instructions/
