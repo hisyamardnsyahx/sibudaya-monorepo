@@ -26,7 +26,9 @@ Frontend web untuk layanan pengajuan fasilitasi kegiatan dan sarana prasarana le
 ## Prasyarat
 
 - Node.js `>= 20`
-- pnpm atau npm
+- Node.js lokal yang dipakai saat konfigurasi Docker ini dibuat: `v22.22.2`
+- pnpm `10.11.0` atau npm `10.9.7`
+- Docker Desktop atau Docker Engine jika ingin menjalankan lewat container
 - Backend Sibudaya aktif dan bisa diakses dari frontend
 
 ## Instalasi
@@ -277,6 +279,49 @@ Production tetap diakses dengan base path:
 ```text
 http://localhost:3000/sibudaya
 ```
+
+## Docker
+
+Dockerfile project ini memakai image `node:22-alpine`, pnpm `10.11.0`, dan output standalone Next.js. Konfigurasi standalone ada di `next.config.ts`:
+
+```ts
+output: "standalone";
+```
+
+Build image:
+
+```powershell
+docker build `
+  --build-arg NEXT_PUBLIC_API_URL=http://103.247.8.141/api/v1 `
+  --build-arg NEXT_PUBLIC_API_PROXY_BASE=/api/v1 `
+  --build-arg NEXT_PUBLIC_AUTH_USE_API=true `
+  -t sibudaya-frontend .
+```
+
+Jalankan container:
+
+```powershell
+docker run --rm `
+  --name sibudaya-frontend `
+  -p 3000:3000 `
+  -e NEXT_PUBLIC_API_URL=http://103.247.8.141/api/v1 `
+  -e INTERNAL_API_URL=http://103.247.8.141/api/v1 `
+  -e NEXT_PUBLIC_API_PROXY_BASE=/api/v1 `
+  -e NEXT_PUBLIC_AUTH_USE_API=true `
+  sibudaya-frontend
+```
+
+Akses aplikasi:
+
+```text
+http://localhost:3000/sibudaya
+```
+
+Catatan penting:
+
+- Variabel `NEXT_PUBLIC_*` dibaca saat build Next.js, jadi ubah `--build-arg` dan build ulang image jika target backend browser berubah.
+- `INTERNAL_API_URL` dibaca saat runtime oleh server/proxy Next.js, jadi bisa diganti lewat `docker run -e`.
+- File `.env.local` tidak disalin ke image karena sudah dikecualikan oleh `.dockerignore`.
 
 ## Troubleshooting
 
