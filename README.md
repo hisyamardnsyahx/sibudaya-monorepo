@@ -1,80 +1,112 @@
-# Sibudaya Frontend — Layanan Fasilitasi Lembaga Budaya DIY
+<div align="center">
 
-Frontend web untuk layanan pengajuan fasilitasi kegiatan serta sarana dan prasarana lembaga budaya DIY. Aplikasi dibangun menggunakan **Next.js App Router** dan berkomunikasi dengan backend Sibudaya melalui **API proxy internal** agar request browser tidak langsung menuju backend eksternal.
+# Sibudaya Frontend
 
-## Table of Contents
+### Layanan Fasilitasi Lembaga Budaya DIY
 
-- [Overview](#overview)
-- [Key Features](#key-features)
-- [Tech Stack](#tech-stack)
-- [Prerequisites](#prerequisites)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [Base Path](#base-path)
-- [Available Scripts](#available-scripts)
-- [Project Structure](#project-structure)
-- [Application Routes](#application-routes)
-- [Architecture](#architecture)
-- [Authentication Flow](#authentication-flow)
-- [Protected File Access](#protected-file-access)
-- [Analytics Tracking](#analytics-tracking)
-- [Testing](#testing)
-- [Production Build](#production-build)
-- [Docker Deployment](#docker-deployment)
-- [Troubleshooting](#troubleshooting)
-- [Code Conventions](#code-conventions)
+Frontend web untuk pengajuan fasilitasi kegiatan dan sarana prasarana lembaga budaya DIY. Aplikasi dibangun dengan **Next.js App Router**, **TypeScript**, **Tailwind CSS**, dan terhubung ke backend Sibudaya melalui **API proxy internal**.
+
+<br />
+
+<img src="https://img.shields.io/badge/Next.js-16.1.6-black?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js" />
+<img src="https://img.shields.io/badge/React-19.2.3-61DAFB?style=for-the-badge&logo=react&logoColor=111111" alt="React" />
+<img src="https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+<img src="https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
+
+<br />
+
+<img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js" />
+<img src="https://img.shields.io/badge/pnpm-10.11.0-F69220?style=flat-square&logo=pnpm&logoColor=white" alt="pnpm" />
+<img src="https://img.shields.io/badge/ESLint-9-4B32C3?style=flat-square&logo=eslint&logoColor=white" alt="ESLint" />
+<img src="https://img.shields.io/badge/Playwright-E2E-45BA4B?style=flat-square&logo=playwright&logoColor=white" alt="Playwright" />
+<img src="https://img.shields.io/badge/Docker-Ready-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+<img src="https://img.shields.io/badge/Base_Path-%2Fsibudaya-8B5CF6?style=flat-square" alt="Base Path" />
+
+<br />
+<br />
+
+<a href="#overview"><strong>Overview</strong></a> ·
+<a href="#features"><strong>Features</strong></a> ·
+<a href="#tech-stack"><strong>Tech Stack</strong></a> ·
+<a href="#quick-start"><strong>Quick Start</strong></a> ·
+<a href="#architecture"><strong>Architecture</strong></a> ·
+<a href="#security-guidelines"><strong>Security</strong></a> ·
+<a href="#troubleshooting"><strong>Troubleshooting</strong></a>
+
+</div>
+
+---
 
 ## Overview
 
-Sibudaya Frontend menyediakan antarmuka untuk dua kelompok pengguna utama:
+**Sibudaya Frontend** adalah aplikasi web untuk mendukung layanan fasilitasi lembaga budaya DIY. Aplikasi ini menyediakan alur pengajuan fasilitasi, monitoring status, manajemen profil lembaga, serta dashboard admin untuk pengelolaan data dan proses verifikasi.
 
-1. **User lembaga budaya**  
-   Mengajukan fasilitasi, memantau status pengajuan, melengkapi data lembaga, dan mengelola profil.
+Aplikasi menggunakan base path tetap:
 
-2. **Admin atau superadmin**  
-   Memantau pengajuan, mengelola status fasilitasi, melihat riwayat, mengelola data lembaga budaya, serta melakukan konfigurasi akun dan pengaturan fasilitasi.
+```text
+/sibudaya
+```
 
-Aplikasi berjalan dengan base path tetap `/sibudaya`, sehingga seluruh route aplikasi dan API proxy harus diakses melalui prefix tersebut ketika dijalankan dari browser.
+URL lokal aplikasi:
 
-## Key Features
+```text
+http://localhost:3000/sibudaya
+```
 
-- Landing page layanan fasilitasi lembaga budaya DIY.
-- Login, register, verifikasi email, lupa password, dan reset password.
-- Dashboard user untuk ringkasan pengajuan, pengajuan fasilitasi, monitoring status, dan profil.
-- Dashboard admin untuk monitoring pengajuan, detail status, riwayat fasilitasi, data lembaga budaya, pengaturan akun, dan pengaturan fasilitasi.
-- Wizard pengajuan 3 langkah dengan draft sementara di browser.
-- Preview file terlindungi melalui request terautentikasi.
-- Tracking kunjungan web melalui endpoint analytics backend.
-- API proxy internal agar browser tidak langsung mengakses backend eksternal.
+---
+
+## Features
+
+<table>
+  <tr>
+    <td width="50%">
+      <h3>User Lembaga Budaya</h3>
+      <ul>
+        <li>Registrasi dan verifikasi email.</li>
+        <li>Login, lupa password, dan reset password.</li>
+        <li>Dashboard ringkasan pengajuan.</li>
+        <li>Wizard pengajuan fasilitasi 3 langkah.</li>
+        <li>Draft pengajuan tersimpan sementara di browser.</li>
+        <li>Monitoring status dan detail pengajuan.</li>
+        <li>Manajemen profil lembaga budaya.</li>
+      </ul>
+    </td>
+    <td width="50%">
+      <h3>Admin dan Superadmin</h3>
+      <ul>
+        <li>Monitoring statistik pengajuan.</li>
+        <li>Detail status dan timeline fasilitasi.</li>
+        <li>Riwayat fasilitasi.</li>
+        <li>Manajemen data lembaga budaya.</li>
+        <li>Pengaturan fasilitasi.</li>
+        <li>Pengaturan akun admin.</li>
+        <li>Akses file terlindungi melalui request terautentikasi.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
 
 ## Tech Stack
 
-| Category | Technology |
+| Layer | Technology |
 |---|---|
-| Framework | Next.js `16.1.6` App Router |
-| UI Library | React `19.2.3` |
-| Language | TypeScript `5` |
-| Styling | Tailwind CSS `4` |
-| Form Validation | React Hook Form, Zod |
-| State Management | Zustand |
-| Linting | ESLint `9` |
-| E2E Testing | Playwright |
-| Runtime | Node.js `>= 20` |
-| Package Manager | pnpm `10.11.0` or npm `10.9.7` |
-| Container | Docker, Next.js standalone output |
+| Framework | **Next.js `16.1.6` App Router** |
+| UI Library | **React `19.2.3`** |
+| Language | **TypeScript `5`** |
+| Styling | **Tailwind CSS `4`** |
+| Form and Validation | **React Hook Form**, **Zod** |
+| State Management | **Zustand** |
+| Linting | **ESLint `9`** |
+| E2E Testing | **Playwright** |
+| Runtime | **Node.js `>= 20`** |
+| Package Manager | **pnpm `10.11.0`** or **npm `10.9.7`** |
+| Containerization | **Docker**, **Next.js standalone output** |
 
-## Prerequisites
+---
 
-Pastikan environment lokal sudah memiliki:
-
-- Node.js `>= 20`.
-- pnpm `10.11.0` atau npm `10.9.7`.
-- Docker Desktop atau Docker Engine jika ingin menjalankan aplikasi melalui container.
-- Backend Sibudaya aktif dan dapat diakses dari frontend.
-
-> Catatan: konfigurasi Docker terakhir dibuat menggunakan Node.js lokal `v22.22.2`.
-
-## Getting Started
+## Quick Start
 
 ### 1. Clone repository
 
@@ -85,27 +117,27 @@ cd <project-directory>
 
 ### 2. Install dependencies
 
-Disarankan menggunakan pnpm:
+Rekomendasi package manager:
 
 ```bash
 pnpm install
 ```
 
-Alternatif menggunakan npm:
+Alternatif:
 
 ```bash
 npm install
 ```
 
-### 3. Configure environment variables
+### 3. Configure environment
 
-Buat file `.env.local` di root project:
+Buat file `.env.local` di root project.
 
 ```bash
 cp .env.example .env.local
 ```
 
-Jika file `.env.example` belum tersedia, gunakan template berikut:
+Jika `.env.example` belum tersedia, buat `.env.local` secara manual:
 
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
@@ -114,56 +146,57 @@ NEXT_PUBLIC_API_PROXY_BASE=/api/v1
 NEXT_PUBLIC_AUTH_USE_API=true
 ```
 
-### 4. Run development server
+### 4. Run development mode
 
 ```bash
 pnpm run dev
 ```
 
-Akses aplikasi melalui:
+Buka aplikasi:
 
 ```text
 http://localhost:3000/sibudaya
 ```
 
-Jika menggunakan npm:
-
-```bash
-npm run dev
-```
+---
 
 ## Environment Variables
 
-| Variable | Required | Default | Description |
-|---|---:|---|---|
-| `NEXT_PUBLIC_API_URL` | Yes | `http://103.247.8.141/api/v1` | Base URL backend untuk request server-side dan fallback proxy. Karena memakai prefix `NEXT_PUBLIC_`, nilai ini akan ikut masuk ke bundle browser saat build. |
-| `INTERNAL_API_URL` | No | Empty | Base URL internal yang diprioritaskan oleh `proxy.ts` saat validasi session server-side. Cocok digunakan untuk komunikasi antar-service di Docker atau VPS. |
-| `NEXT_PUBLIC_API_PROXY_BASE` | No | `/api/v1` | Base URL API yang digunakan browser. Request akan diteruskan oleh route handler Next.js. |
-| `NEXT_PUBLIC_AUTH_USE_API` | No | `true` | Jika `false`, sebagian flow auth dapat memakai mode lokal untuk kebutuhan development. |
+| Variable | Required | Example | Description |
+|---|:---:|---|---|
+| `NEXT_PUBLIC_API_URL` | Yes | `http://localhost:3001/api/v1` | Base URL backend untuk request server-side dan fallback proxy. Karena memakai prefix `NEXT_PUBLIC_`, nilai ini dapat terbaca di bundle browser saat build. |
+| `INTERNAL_API_URL` | No | `http://localhost:3001/api/v1` | Base URL yang diprioritaskan oleh `proxy.ts` saat validasi session di runtime Next.js. |
+| `NEXT_PUBLIC_API_PROXY_BASE` | No | `/api/v1` | Base URL API yang dipakai browser. Request diteruskan oleh route handler Next.js. |
+| `NEXT_PUBLIC_AUTH_USE_API` | No | `true` | Jika `false`, sebagian flow auth dapat memakai mode lokal untuk development. |
 
-### Environment best practices
+### Environment rules
 
-- Jangan commit file `.env.local` ke repository.
-- Simpan nilai production di secret manager, environment VPS, atau konfigurasi deployment platform.
+- Jangan commit file `.env.local`, `.env`, atau file environment lain yang berisi nilai asli.
+- Jangan simpan username, password, token, secret key, private key, atau credentials admin di repository.
+- Gunakan `.env.example` hanya untuk placeholder, bukan nilai sensitif.
 - Gunakan `NEXT_PUBLIC_*` hanya untuk nilai yang aman terlihat di browser.
-- Jika target backend browser berubah, rebuild aplikasi karena variable `NEXT_PUBLIC_*` dibaca saat build.
-- Untuk runtime server/proxy, gunakan `INTERNAL_API_URL` agar target backend dapat diganti tanpa rebuild image.
+- Rebuild aplikasi jika nilai `NEXT_PUBLIC_*` berubah.
+
+Contoh `.env.example` yang aman untuk repository:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
+INTERNAL_API_URL=http://localhost:3001/api/v1
+NEXT_PUBLIC_API_PROXY_BASE=/api/v1
+NEXT_PUBLIC_AUTH_USE_API=true
+```
+
+---
 
 ## Base Path
 
-Project menggunakan base path tetap:
-
-```text
-/sibudaya
-```
-
-Konfigurasi berada di `next.config.ts`:
+Project memakai base path tetap di `next.config.ts`:
 
 ```ts
 const APP_BASE_PATH = "/sibudaya";
 ```
 
-Dampaknya:
+Dampak ke routing:
 
 | Internal Route | Browser URL |
 |---|---|
@@ -172,19 +205,31 @@ Dampaknya:
 | `/dashboard` | `/sibudaya/dashboard` |
 | `/api/v1/auth/login` | `/sibudaya/api/v1/auth/login` |
 
-Gunakan helper `app/lib/base-path.ts` ketika membuat URL manual agar route tetap konsisten dengan base path aplikasi.
+Gunakan helper `app/lib/base-path.ts` ketika membuat URL manual agar route tetap konsisten.
+
+---
 
 ## Available Scripts
 
-| Script | Description |
+| Command | Description |
 |---|---|
-| `pnpm run dev` | Menjalankan Next.js development server di port `3000`. |
-| `pnpm run build` | Membuat production build. |
-| `pnpm run start` | Menjalankan production server di port `3000`. |
+| `pnpm run dev` | Menjalankan Next.js development mode di port `3000`. |
+| `pnpm run build` | Membuat build aplikasi. |
+| `pnpm run start` | Menjalankan hasil build di port `3000`. |
 | `pnpm run lint` | Menjalankan ESLint. |
 | `pnpm run test:e2e` | Menjalankan Playwright end-to-end test. |
 | `pnpm run test:e2e:headed` | Menjalankan Playwright test dengan browser terlihat. |
 | `pnpm run test:e2e:ui` | Membuka Playwright UI mode. |
+
+Recommended validation sebelum merge:
+
+```bash
+pnpm run lint
+pnpm run build
+pnpm run test:e2e
+```
+
+---
 
 ## Project Structure
 
@@ -214,16 +259,18 @@ app/
     base-path.ts                   # /sibudaya base path helper
     diy-wilayah.ts                 # DIY region data
     file-url.ts                    # Protected file URL helper
-proxy.ts                           # Dashboard route validation and security headers
+proxy.ts                           # Dashboard validation and security headers
 public/figma/                      # Visual assets from design
- tests/                            # Playwright e2e tests
+tests/                             # Playwright e2e tests
 ```
+
+---
 
 ## Application Routes
 
-Semua route berikut diakses menggunakan prefix `/sibudaya` dari browser.
+Semua route berikut diakses melalui prefix `/sibudaya` saat dibuka dari browser.
 
-### Public routes
+### Public Routes
 
 | Route | Description |
 |---|---|
@@ -235,7 +282,7 @@ Semua route berikut diakses menggunakan prefix `/sibudaya` dari browser.
 | `/reset-password` | Reset password. |
 | `/auth/reset-password` | Alias reset password. |
 
-### User dashboard routes
+### User Dashboard Routes
 
 | Route | Description |
 |---|---|
@@ -248,7 +295,7 @@ Semua route berikut diakses menggunakan prefix `/sibudaya` dari browser.
 | `/dashboard/status/[id]` | Detail status pengajuan user. |
 | `/dashboard/status/selesai` | Halaman status selesai. |
 
-### Admin dashboard routes
+### Admin Dashboard Routes
 
 | Route | Description |
 |---|---|
@@ -259,49 +306,52 @@ Semua route berikut diakses menggunakan prefix `/sibudaya` dari browser.
 | `/dashboard/admin/pengaturan-fasilitasi` | Pengaturan fasilitasi. |
 | `/dashboard/admin/pengaturan-akun` | Pengaturan akun admin. |
 
+---
+
 ## Architecture
 
-### API proxy pattern
+### API Proxy Pattern
 
-Browser tidak memanggil backend eksternal secara langsung. Semua request browser diarahkan ke route internal:
+Browser tidak memanggil backend secara langsung. Semua request browser diarahkan ke proxy internal Next.js:
 
 ```text
 /sibudaya/api/v1/*
 ```
 
-Kemudian route handler berikut meneruskan request ke backend:
+Kemudian diteruskan oleh route handler:
 
 ```text
 app/api/v1/[...path]/route.ts
 ```
 
-Base URL backend diambil melalui `getPrimaryApiBase()` dari:
-
-```text
-app/lib/api-config.ts
+```mermaid
+flowchart LR
+  A[Browser Client] -->|/sibudaya/api/v1/*| B[Next.js Route Handler]
+  B --> C[getPrimaryApiBase]
+  C --> D{Base URL Priority}
+  D -->|1| E[INTERNAL_API_URL]
+  D -->|2| F[NEXT_PUBLIC_API_URL]
+  E --> G[Sibudaya Backend]
+  F --> G
 ```
 
-Urutan kandidat base URL server-side:
+### API Client Responsibility
 
-1. `INTERNAL_API_URL`, jika diminta oleh caller.
-2. `NEXT_PUBLIC_API_URL`.
-3. Default `http://103.247.8.141/api/v1`.
-
-### API client
-
-File utama API client berada di:
+File utama API client:
 
 ```text
 app/lib/api.ts
 ```
 
-Tanggung jawab `apiFetch`:
+`apiFetch` bertanggung jawab untuk:
 
-- Membuat request ke backend/proxy.
-- Menangani parsing response.
+- Membuat request ke backend atau proxy.
+- Parsing response.
 - Mengelola cookie atau token.
-- Melakukan refresh token saat response `401`.
-- Menormalisasi error agar konsisten digunakan di UI.
+- Retry refresh token saat response `401`.
+- Normalisasi error agar konsisten di UI.
+
+---
 
 ## Authentication Flow
 
@@ -315,18 +365,47 @@ Endpoint auth yang digunakan frontend:
 | `GET` | `/auth/me` | Mengambil user aktif. |
 | `POST` | `/auth/refresh` | Refresh access token. |
 | `POST` | `/auth/logout` | Logout. |
-| `POST` | `/auth/forgot-password` | Mengirim request lupa password. |
+| `POST` | `/auth/forgot-password` | Request lupa password. |
 | `POST` | `/auth/reset-password` | Reset password. |
 
-Alur utama:
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant F as Frontend
+  participant P as Next.js Proxy
+  participant B as Backend
 
-1. User login melalui `/login`.
-2. Backend mengembalikan session/token melalui cookie atau response sesuai implementasi backend.
-3. User dengan role `admin` atau `superadmin` diarahkan ke `/dashboard/admin`.
-4. User biasa diarahkan ke `/dashboard`.
-5. Route dashboard divalidasi oleh `proxy.ts` menggunakan cookie `access_token`.
-6. Jika access token kedaluwarsa, sistem mencoba refresh menggunakan `refresh_token`.
-7. Jika session tidak valid, user diarahkan kembali ke login.
+  U->>F: Login via /sibudaya/login
+  F->>P: POST /sibudaya/api/v1/auth/login
+  P->>B: POST /auth/login
+  B-->>P: Auth response
+  P-->>F: Auth response
+  F->>F: Redirect by role
+
+  alt Admin / Superadmin
+    F->>U: /sibudaya/dashboard/admin
+  else User biasa
+    F->>U: /sibudaya/dashboard
+  end
+```
+
+Route dashboard divalidasi oleh `proxy.ts` menggunakan cookie `access_token`. Jika access token kedaluwarsa, sistem mencoba refresh menggunakan `refresh_token`. Jika session tidak valid, user diarahkan kembali ke login.
+
+---
+
+## Submission Flow
+
+Wizard pengajuan fasilitasi terdiri dari 3 langkah:
+
+| Step | Scope | Data Utama |
+|---|---|---|
+| Step 1 | Identitas dan jenis fasilitasi | Data lembaga, NIK, paket/jenis fasilitasi. |
+| Step 2 | Detail kegiatan | Nama kegiatan, jadwal, lokasi, alamat kegiatan. |
+| Step 3 | Dokumen dan finalisasi | Rekening, dana, proposal, dokumen, submit final. |
+
+Draft antarlangkah disimpan sementara di browser menggunakan store client-side agar data tidak hilang saat user berpindah step.
+
+---
 
 ## Protected File Access
 
@@ -336,7 +415,7 @@ Frontend tidak mengandalkan direct public URL seperti:
 /uploads/...
 ```
 
-File yang membutuhkan otorisasi harus dibuka melalui helper:
+File yang membutuhkan otorisasi dibuka melalui helper:
 
 ```text
 app/lib/file-url.ts
@@ -344,21 +423,23 @@ app/lib/file-url.ts
 
 Tujuannya:
 
-- Memastikan request file membawa session/token yang valid.
+- Memastikan request file membawa session atau token valid.
 - Menghindari akses langsung ke file sensitif.
 - Menjaga authorization tetap dikendalikan backend.
 
-Pastikan backend endpoint file, misalnya `/files/:category/:filename`, memvalidasi hak akses user/admin yang sedang login.
+Backend endpoint file, misalnya `/files/:category/:filename`, harus tetap memvalidasi hak akses user/admin yang sedang login.
+
+---
 
 ## Analytics Tracking
 
-Komponen tracker berada di:
+Komponen tracker:
 
 ```text
 app/components/page-visit-tracker.tsx
 ```
 
-Event dikirim ke endpoint:
+Endpoint event:
 
 ```text
 /api/v1/analytics/visit
@@ -378,27 +459,17 @@ Strategi pengiriman:
 1. Menggunakan `navigator.sendBeacon()` jika tersedia.
 2. Fallback ke `fetch()` dengan opsi `keepalive: true`.
 
+---
+
 ## Testing
 
-Jalankan e2e test:
+| Test Command | Description |
+|---|---|
+| `pnpm run test:e2e` | Menjalankan seluruh Playwright e2e test. |
+| `pnpm run test:e2e:headed` | Menjalankan test dengan browser terlihat. |
+| `pnpm run test:e2e:ui` | Membuka Playwright UI mode. |
 
-```bash
-pnpm run test:e2e
-```
-
-Jalankan e2e test dengan browser terlihat:
-
-```bash
-pnpm run test:e2e:headed
-```
-
-Buka Playwright UI mode:
-
-```bash
-pnpm run test:e2e:ui
-```
-
-Best practice sebelum merge:
+Minimal check sebelum merge:
 
 ```bash
 pnpm run lint
@@ -406,35 +477,32 @@ pnpm run build
 pnpm run test:e2e
 ```
 
-## Production Build
+---
 
-Buat production build:
+## Build and Run
 
 ```bash
 pnpm run build
-```
-
-Jalankan production server:
-
-```bash
 pnpm run start
 ```
 
-Akses aplikasi:
+Akses lokal:
 
 ```text
 http://localhost:3000/sibudaya
 ```
 
-## Docker Deployment
+---
 
-Dockerfile menggunakan:
+## Docker Local Usage
 
-- Base image `node:22-alpine`.
-- pnpm `10.11.0`.
-- Next.js standalone output.
+Dockerfile project menggunakan:
 
-Konfigurasi standalone berada di `next.config.ts`:
+- `node:22-alpine`
+- `pnpm 10.11.0`
+- Next.js standalone output
+
+Konfigurasi standalone:
 
 ```ts
 output: "standalone";
@@ -442,21 +510,9 @@ output: "standalone";
 
 ### Build image
 
-PowerShell:
-
-```powershell
-docker build `
-  --build-arg NEXT_PUBLIC_API_URL=http://103.247.8.141/api/v1 `
-  --build-arg NEXT_PUBLIC_API_PROXY_BASE=/api/v1 `
-  --build-arg NEXT_PUBLIC_AUTH_USE_API=true `
-  -t sibudaya-frontend .
-```
-
-Bash:
-
 ```bash
 docker build \
-  --build-arg NEXT_PUBLIC_API_URL=http://103.247.8.141/api/v1 \
+  --build-arg NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1 \
   --build-arg NEXT_PUBLIC_API_PROXY_BASE=/api/v1 \
   --build-arg NEXT_PUBLIC_AUTH_USE_API=true \
   -t sibudaya-frontend .
@@ -464,43 +520,52 @@ docker build \
 
 ### Run container
 
-PowerShell:
-
-```powershell
-docker run --rm `
-  --name sibudaya-frontend `
-  -p 3000:3000 `
-  -e NEXT_PUBLIC_API_URL=http://103.247.8.141/api/v1 `
-  -e INTERNAL_API_URL=http://103.247.8.141/api/v1 `
-  -e NEXT_PUBLIC_API_PROXY_BASE=/api/v1 `
-  -e NEXT_PUBLIC_AUTH_USE_API=true `
-  sibudaya-frontend
-```
-
-Bash:
-
 ```bash
 docker run --rm \
   --name sibudaya-frontend \
   -p 3000:3000 \
-  -e NEXT_PUBLIC_API_URL=http://103.247.8.141/api/v1 \
-  -e INTERNAL_API_URL=http://103.247.8.141/api/v1 \
+  -e NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1 \
+  -e INTERNAL_API_URL=http://localhost:3001/api/v1 \
   -e NEXT_PUBLIC_API_PROXY_BASE=/api/v1 \
   -e NEXT_PUBLIC_AUTH_USE_API=true \
   sibudaya-frontend
 ```
 
-Akses aplikasi:
+Akses container secara lokal:
 
 ```text
 http://localhost:3000/sibudaya
 ```
 
-### Docker notes
+Catatan Docker:
 
-- Variable `NEXT_PUBLIC_*` dibaca saat build Next.js. Jika nilainya berubah, build ulang image.
-- Variable server-side seperti `INTERNAL_API_URL` dapat diganti saat runtime menggunakan `docker run -e`.
-- File `.env.local` tidak disalin ke image karena dikecualikan oleh `.dockerignore`.
+> [!IMPORTANT]
+> Variable `NEXT_PUBLIC_*` dibaca saat build Next.js. Jika nilainya berubah, build ulang image.
+
+> [!NOTE]
+> File `.env.local` tidak disalin ke image karena dikecualikan oleh `.dockerignore`.
+
+---
+
+## Security Guidelines
+
+- Jangan menyimpan credentials admin di repository, README, seed file publik, commit history, issue, atau pull request.
+- Jangan menyimpan password, token, secret key, private key, session cookie, atau API key di repository.
+- Jangan menulis IP publik, hostname server, path server, atau detail infrastruktur internal di README.
+- Gunakan placeholder untuk konfigurasi sensitif, misalnya `<backend-url>`, `<token>`, atau `<secret>`.
+- Gunakan `.env.example` hanya untuk contoh struktur variable.
+- Pastikan `.env.local`, `.env`, dan file environment sensitif sudah masuk `.gitignore`.
+- Lakukan rotasi credentials jika ada secret yang pernah ter-commit.
+
+Contoh `.gitignore` yang disarankan:
+
+```gitignore
+.env
+.env.*
+!.env.example
+```
+
+---
 
 ## Troubleshooting
 
@@ -516,10 +581,14 @@ Kemungkinan penyebab:
 Langkah pengecekan:
 
 ```bash
-curl -i <backend-url>/auth/me
+curl -i http://localhost:3001/api/v1/auth/me
 ```
 
-Periksa juga tab **Application > Cookies** di browser DevTools.
+Periksa juga browser DevTools:
+
+```text
+Application > Cookies
+```
 
 ### Request API browser gagal
 
@@ -529,13 +598,9 @@ Pastikan browser memanggil API melalui proxy aplikasi:
 /sibudaya/api/v1/...
 ```
 
-Bukan langsung ke backend:
+Bukan langsung ke backend URL dari component UI.
 
-```text
-http://<backend-host>/api/v1/...
-```
-
-Jika response `502`, periksa apakah backend target dari `NEXT_PUBLIC_API_URL` atau `INTERNAL_API_URL` dapat diakses dari server Next.js.
+Jika response `502`, periksa apakah backend target dari `NEXT_PUBLIC_API_URL` atau `INTERNAL_API_URL` dapat diakses dari environment lokal.
 
 ### Verifikasi email atau reset password 404
 
@@ -560,7 +625,7 @@ Periksa:
 - Frontend menggunakan helper file terlindungi dari `app/lib/file-url.ts`.
 - Link tidak langsung mengarah ke `/uploads/...`.
 - Backend file endpoint mengizinkan user/admin yang sedang login.
-- Token/session masih valid saat request file dilakukan.
+- Token atau session masih valid saat request file dilakukan.
 
 ### Perubahan environment tidak terbaca
 
@@ -576,6 +641,8 @@ Jika berjalan di Docker, build ulang image:
 docker build -t sibudaya-frontend .
 ```
 
+---
+
 ## Code Conventions
 
 - Gunakan TypeScript untuk seluruh file aplikasi.
@@ -588,14 +655,29 @@ docker build -t sibudaya-frontend .
 - Hindari hardcoded backend URL di component; gunakan API client atau konfigurasi environment.
 - Pastikan setiap perubahan flow penting diuji dengan lint, build, dan e2e test yang relevan.
 
-## Recommended Pull Request Checklist
+---
+
+## Pull Request Checklist
 
 Sebelum merge, pastikan:
 
 - [ ] `pnpm run lint` berhasil.
 - [ ] `pnpm run build` berhasil.
 - [ ] E2E test relevan berhasil dijalankan.
-- [ ] Tidak ada secret atau file `.env.local` yang ikut ter-commit.
+- [ ] Tidak ada secret, credentials, atau file `.env.local` yang ikut ter-commit.
+- [ ] Tidak ada IP publik, hostname server, atau detail infrastruktur internal di dokumentasi.
 - [ ] Route manual sudah memperhitungkan base path `/sibudaya`.
 - [ ] Perubahan API sudah sesuai dengan contract backend.
 - [ ] Fitur yang menyentuh file protected tetap menggunakan helper file terautentikasi.
+
+---
+
+<div align="center">
+
+**Sibudaya Frontend**
+
+Layanan digital fasilitasi lembaga budaya DIY.
+
+Built with Next.js, TypeScript, and Tailwind CSS.
+
+</div>
