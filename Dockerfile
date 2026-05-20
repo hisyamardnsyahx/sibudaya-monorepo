@@ -16,7 +16,7 @@ FROM base AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-ARG NEXT_PUBLIC_API_URL=http://103.247.8.141/api/v1
+ARG NEXT_PUBLIC_API_URL=http://localhost:3001/api/v1
 ARG NEXT_PUBLIC_API_PROXY_BASE=/api/v1
 ARG NEXT_PUBLIC_AUTH_USE_API=true
 
@@ -33,9 +33,6 @@ ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV PORT=3000
 ENV HOSTNAME=0.0.0.0
-ENV NEXT_PUBLIC_API_URL=http://103.247.8.141/api/v1
-ENV NEXT_PUBLIC_API_PROXY_BASE=/api/v1
-ENV NEXT_PUBLIC_AUTH_USE_API=true
 
 RUN apk add --no-cache libc6-compat
 RUN addgroup --system --gid 1001 nodejs
