@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getApiBaseCandidates } from "./app/lib/api-config";
 
+const SESSION_FETCH_TIMEOUT_MS = 4000;
+
 /**
  * Proxy untuk proteksi route.
  *
@@ -23,12 +25,26 @@ export async function proxy(request: NextRequest) {
   response.headers.set("X-Frame-Options", "DENY");
   response.headers.set("X-Content-Type-Options", "nosniff");
 
+  async function fetchWithTimeout(input: string, init: RequestInit): Promise<Response> {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), SESSION_FETCH_TIMEOUT_MS);
+
+    try {
+      return await fetch(input, {
+        ...init,
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
   async function isSessionValid(): Promise<boolean> {
     if (!accessToken) return false;
 
     for (const apiBase of apiBases) {
       try {
-        const res = await fetch(`${apiBase}/auth/me`, {
+        const res = await fetchWithTimeout(`${apiBase}/auth/me`, {
           method: "GET",
           headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -67,7 +83,7 @@ export async function proxy(request: NextRequest) {
 
     for (const apiBase of apiBases) {
       try {
-        const res = await fetch(`${apiBase}/auth/refresh`, {
+        const res = await fetchWithTimeout(`${apiBase}/auth/refresh`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

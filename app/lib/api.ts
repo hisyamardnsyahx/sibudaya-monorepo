@@ -46,6 +46,7 @@ import { getApiBaseCandidates } from "./api-config";
 const API_BASE_CANDIDATES = getApiBaseCandidates();
 const AUTH_USE_API = process.env.NEXT_PUBLIC_AUTH_USE_API ?? "true";
 const LOCAL_AUTH_USER_KEY = "local_auth_user";
+const AUTH_FETCH_TIMEOUT_MS = 5000;
 
 async function fetchWithApiFallback(
   endpoint: string,
@@ -57,7 +58,24 @@ async function fetchWithApiFallback(
     const base = API_BASE_CANDIDATES[index];
 
     try {
-      const response = await fetch(`${base}${endpoint}`, options);
+      const isAuthRequest = endpoint.startsWith("/auth/");
+      let response: Response;
+
+      if (isAuthRequest) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), AUTH_FETCH_TIMEOUT_MS);
+        try {
+          response = await fetch(`${base}${endpoint}`, {
+            ...options,
+            signal: controller.signal,
+          });
+        } finally {
+          clearTimeout(timeoutId);
+        }
+      } else {
+        response = await fetch(`${base}${endpoint}`, options);
+      }
+
       const shouldTryNext =
         index < API_BASE_CANDIDATES.length - 1 &&
         [404, 502, 503, 504].includes(response.status);
