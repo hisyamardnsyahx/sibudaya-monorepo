@@ -46,7 +46,7 @@ import { getApiBaseCandidates } from "./api-config";
 const API_BASE_CANDIDATES = getApiBaseCandidates();
 const AUTH_USE_API = process.env.NEXT_PUBLIC_AUTH_USE_API ?? "true";
 const LOCAL_AUTH_USER_KEY = "local_auth_user";
-const AUTH_FETCH_TIMEOUT_MS = 5000;
+const AUTH_FETCH_TIMEOUT_MS = 60000; // Increased to 60s to allow file uploads during registration
 
 async function fetchWithApiFallback(
   endpoint: string,
