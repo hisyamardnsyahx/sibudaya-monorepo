@@ -25,7 +25,10 @@ export class MailService {
     toEmail: string,
     verificationToken: string,
   ): Promise<void> {
-    const verifyLink = `${this.frontendUrl}/verify-email?token=${verificationToken}`;
+    const base = this.frontendUrl.endsWith('/sibudaya')
+      ? this.frontendUrl
+      : `${this.frontendUrl.replace(/\/+$/, '')}/sibudaya`;
+    const verifyLink = `${base}/verify-email?token=${verificationToken}`;
 
     const html = `
 <!DOCTYPE html>
@@ -144,7 +147,10 @@ export class MailService {
     toEmail: string,
     resetToken: string,
   ): Promise<void> {
-    const resetLink = `${this.frontendUrl}/reset-password?token=${resetToken}`;
+    const base = this.frontendUrl.endsWith('/sibudaya')
+      ? this.frontendUrl
+      : `${this.frontendUrl.replace(/\/+$/, '')}/sibudaya`;
+    const resetLink = `${base}/reset-password?token=${resetToken}`;
 
     const html = `
 <!DOCTYPE html>
