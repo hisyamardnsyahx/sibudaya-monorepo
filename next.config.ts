@@ -14,6 +14,18 @@ const nextConfig: NextConfig = {
         permanent: false,
         basePath: false,
       },
+      {
+        source: "/verify-email",
+        destination: `${APP_BASE_PATH}/verify-email`,
+        permanent: false,
+        basePath: false,
+      },
+      {
+        source: "/auth/verify-email",
+        destination: `${APP_BASE_PATH}/auth/verify-email`,
+        permanent: false,
+        basePath: false,
+      },
     ];
   },
   // Expose env vars ke client
