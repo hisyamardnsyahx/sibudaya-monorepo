@@ -30,6 +30,14 @@ const ArrowLeftIcon = ({ className }: { className?: string }) => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
 );
 
+const EyeIcon = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>
+);
+
+const EyeOffIcon = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+);
+
 function regionName(item: RegionItem) {
   return item.nama ?? item.name ?? item.id;
 }
@@ -66,6 +74,9 @@ export default function RegisterPage() {
   const [resendingVerification, setResendingVerification] = useState(false);
   const [verificationEmail, setVerificationEmail] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const InputClass = "min-w-0 w-full h-11 sm:h-[46px] border border-gray-200 rounded-[8px] px-4 text-[13px] sm:text-[14px] text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#c23513] focus:ring-1 focus:ring-[#c23513] bg-white transition-shadow";
   const DisabledSelectClass = "disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed";
@@ -91,14 +102,21 @@ export default function RegisterPage() {
 
   function updateField(name: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [name]: value }));
+    setFieldErrors((current) => ({ ...current, [name]: "" }));
     setError(null);
   }
 
-  function handleFile(setter: (file: File | null) => void) {
+  function handleFile(name: string, setter: (file: File | null) => void) {
     return (event: ChangeEvent<HTMLInputElement>) => {
       setter(event.target.files?.[0] ?? null);
+      setFieldErrors((current) => ({ ...current, [name]: "" }));
       setError(null);
     };
+  }
+
+  function renderError(field: string) {
+    if (!fieldErrors[field]) return null;
+    return <p className="mt-1 text-[12px] text-[#c23513]">{fieldErrors[field]}</p>;
   }
 
   function isFilled(value: string) {
@@ -106,62 +124,82 @@ export default function RegisterPage() {
   }
 
   function validateStep(currentStep: number) {
-    if (currentStep === 1) {
-      const requiredFields = [
-        form.nama_lembaga,
-        form.nik_lembaga,
-        form.masa_berlaku_sampai,
-        form.nomor_rekening,
-        form.nama_pemegang_rekening,
-        form.nama_bank,
-        form.alamat,
-        form.provinsi,
-        form.kabupaten_kota,
-        form.kecamatan,
-        form.kelurahan_desa,
-        form.kode_pos,
-      ];
+    let isValid = true;
+    const newErrors: Record<string, string> = {};
 
-      if (requiredFields.some((value) => !isFilled(value)) || !sertifikatFile) {
-        setError("Semua field Data Lembaga wajib diisi.");
-        return false;
+    if (currentStep === 1) {
+      if (!isFilled(form.nama_lembaga)) newErrors.nama_lembaga = "Nama lembaga wajib diisi.";
+      if (!isFilled(form.nik_lembaga)) newErrors.nik_lembaga = "NIK lembaga wajib diisi.";
+      if (!isFilled(form.masa_berlaku_sampai)) newErrors.masa_berlaku_sampai = "Masa berlaku NIK wajib diisi.";
+      if (!sertifikatFile) newErrors.sertifikat_file = "Sertifikat NIK wajib diunggah.";
+      if (!isFilled(form.nomor_rekening)) newErrors.nomor_rekening = "Nomor rekening wajib diisi.";
+      if (!isFilled(form.nama_pemegang_rekening)) newErrors.nama_pemegang_rekening = "Nama pemegang rekening wajib diisi.";
+      if (!isFilled(form.nama_bank)) newErrors.nama_bank = "Nama bank wajib diisi.";
+      if (!isFilled(form.alamat)) newErrors.alamat = "Alamat wajib diisi.";
+      if (!isFilled(form.provinsi)) newErrors.provinsi = "Provinsi wajib diisi.";
+      if (!isFilled(form.kabupaten_kota)) newErrors.kabupaten_kota = "Kabupaten/Kota wajib diisi.";
+      if (!isFilled(form.kecamatan)) newErrors.kecamatan = "Kecamatan wajib diisi.";
+      if (!isFilled(form.kelurahan_desa)) newErrors.kelurahan_desa = "Kelurahan/Desa wajib diisi.";
+      if (!isFilled(form.kode_pos)) newErrors.kode_pos = "Kode pos wajib diisi.";
+
+      if (Object.keys(newErrors).length > 0) {
+        setFieldErrors(newErrors);
+        setError("Harap periksa kembali isian Data Lembaga Anda.");
+        isValid = false;
       }
     }
 
     if (currentStep === 2) {
-      const requiredFields = [
-        form.kepala_nama_depan,
-        form.kepala_nama_belakang,
-        form.kepala_nik_ktp,
-      ];
+      if (!isFilled(form.kepala_nama_depan)) newErrors.kepala_nama_depan = "Nama depan wajib diisi.";
+      if (!isFilled(form.kepala_nama_belakang)) newErrors.kepala_nama_belakang = "Nama belakang wajib diisi.";
+      if (!isFilled(form.kepala_nik_ktp)) newErrors.kepala_nik_ktp = "NIK KTP wajib diisi.";
+      if (!ktpFile) newErrors.kepala_file_ktp = "Foto KTP wajib diunggah.";
 
-      if (requiredFields.some((value) => !isFilled(value)) || !ktpFile) {
-        setError("Semua field Data Kepala Lembaga wajib diisi.");
-        return false;
+      if (Object.keys(newErrors).length > 0) {
+        setFieldErrors(newErrors);
+        setError("Harap periksa kembali isian Data Kepala Lembaga Anda.");
+        isValid = false;
       }
     }
 
     if (currentStep === 3) {
-      const requiredFields = [
-        form.email,
-        form.no_hp,
-        form.password,
-        form.confirm_password,
-      ];
-
-      if (requiredFields.some((value) => !isFilled(value))) {
-        setError("Semua field Informasi Akun wajib diisi.");
-        return false;
+      if (!isFilled(form.email)) {
+        newErrors.email = "Email wajib diisi.";
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+        newErrors.email = "Format email tidak valid.";
       }
 
-      if (form.password !== form.confirm_password) {
-        setError("Password dan konfirmasi password tidak cocok.");
-        return false;
+      if (!isFilled(form.no_hp)) {
+        newErrors.no_hp = "Nomor HP wajib diisi.";
+      } else if (!/^\d+$/.test(form.no_hp)) {
+        newErrors.no_hp = "Nomor HP hanya boleh berisi angka.";
+      }
+
+      if (!isFilled(form.password)) {
+        newErrors.password = "Password wajib diisi.";
+      } else if (form.password.length < 8) {
+        newErrors.password = "Password minimal 8 karakter.";
+      }
+
+      if (!isFilled(form.confirm_password)) {
+        newErrors.confirm_password = "Konfirmasi password wajib diisi.";
+      } else if (form.password !== form.confirm_password) {
+        newErrors.confirm_password = "Password dan konfirmasi password tidak cocok.";
+      }
+
+      if (Object.keys(newErrors).length > 0) {
+        setFieldErrors(newErrors);
+        setError("Harap periksa kembali isian Informasi Akun Anda.");
+        isValid = false;
       }
     }
 
-    setError(null);
-    return true;
+    if (isValid) {
+      setFieldErrors({});
+      setError(null);
+    }
+    
+    return isValid;
   }
 
   function goToNextStep() {
@@ -338,106 +376,188 @@ export default function RegisterPage() {
             <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
               {step === 1 && (
                 <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
-                  <input type="text" placeholder="Nama Lembaga" required className={InputClass} value={form.nama_lembaga} onChange={(e) => updateField("nama_lembaga", e.target.value)} />
-                  <input type="text" placeholder="Nomor Induk Kebudayaan" required className={InputClass} value={form.nik_lembaga} onChange={(e) => updateField("nik_lembaga", e.target.value)} />
-                  
-                  <div className="relative">
-                    <input
-                      type={dateInputType}
-                      placeholder="Tanggal Berlaku NIK"
-                      required
-                      className={InputClass}
-                      value={form.masa_berlaku_sampai}
-                      onFocus={() => setDateInputType("date")}
-                      onBlur={() => {
-                        if (!form.masa_berlaku_sampai) setDateInputType("text");
-                      }}
-                      onChange={(e) => updateField("masa_berlaku_sampai", e.target.value)}
-                    />
+                  <div>
+                    <input type="text" placeholder="Nama Lembaga" required className={InputClass} value={form.nama_lembaga} onChange={(e) => updateField("nama_lembaga", e.target.value)} />
+                    {renderError('nama_lembaga')}
+                  </div>
+                  <div>
+                    <input type="text" placeholder="Nomor Induk Kebudayaan" required className={InputClass} value={form.nik_lembaga} onChange={(e) => updateField("nik_lembaga", e.target.value)} />
+                    {renderError('nik_lembaga')}
                   </div>
                   
-                  <label className="flex h-11 min-w-0 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#c23513] px-4 text-center text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#a62c10] sm:h-[46px] sm:text-[14px]">
-                    <span className="min-w-0 truncate">{sertifikatFile ? sertifikatFile.name : "Unggah Sertifikat NIK"}</span>
-                    <UploadIcon className="h-[18px] w-[18px] shrink-0" />
-                    <input type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" className="hidden" onChange={handleFile(setSertifikatFile)} />
-                  </label>
-
-                  <input type="text" placeholder="Nomor Rekening" required className={InputClass} value={form.nomor_rekening} onChange={(e) => updateField("nomor_rekening", e.target.value)} />
-                  <input type="text" placeholder="Nama Pemegang Rekening" required className={InputClass} value={form.nama_pemegang_rekening} onChange={(e) => updateField("nama_pemegang_rekening", e.target.value)} />
-                  <div className="relative">
-                    <select className={`${InputClass} appearance-none ${form.nama_bank ? "text-gray-700" : "text-gray-400"}`} required value={form.nama_bank} onChange={(e) => updateField("nama_bank", e.target.value)}>
-                      <option value="" disabled>Nama Bank</option>
-                      {bankOptions.map((bank) => <option key={bank.id} value={bank.label}>{bank.label}</option>)}
-                    </select>
-                    <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                  <div>
+                    <div className="relative">
+                      <input
+                        type={dateInputType}
+                        placeholder="Tanggal Berlaku NIK"
+                        required
+                        className={InputClass}
+                        value={form.masa_berlaku_sampai}
+                        onFocus={() => setDateInputType("date")}
+                        onBlur={() => {
+                          if (!form.masa_berlaku_sampai) setDateInputType("text");
+                        }}
+                        onChange={(e) => updateField("masa_berlaku_sampai", e.target.value)}
+                      />
+                    </div>
+                    {renderError('masa_berlaku_sampai')}
                   </div>
-
-                  <input type="text" placeholder="Alamat Lengkap Lembaga Budaya" required className={InputClass} value={form.alamat} onChange={(e) => updateField("alamat", e.target.value)} />
                   
-                  <div className="relative">
-                    <select className={`${InputClass} ${DisabledSelectClass} appearance-none text-gray-700`} required value={form.provinsi} disabled>
-                      <option value={DIY_PROVINCE.id}>{regionName(DIY_PROVINCE)}</option>
-                    </select>
-                    <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                  <div>
+                    <label className="flex h-11 min-w-0 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#c23513] px-4 text-center text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#a62c10] sm:h-[46px] sm:text-[14px]">
+                      <span className="min-w-0 truncate">{sertifikatFile ? sertifikatFile.name : "Unggah Sertifikat NIK"}</span>
+                      <UploadIcon className="h-[18px] w-[18px] shrink-0" />
+                      <input type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" className="hidden" onChange={handleFile("sertifikat_file", setSertifikatFile)} />
+                    </label>
+                    {renderError('sertifikat_file')}
                   </div>
 
-                  <div className="relative">
-                    <select className={`${InputClass} ${DisabledSelectClass} appearance-none ${form.kabupaten_kota ? "text-gray-700" : "text-gray-400"}`} required value={form.kabupaten_kota} disabled={!form.provinsi} onChange={(e) => {
-                      updateField("kabupaten_kota", e.target.value);
-                      updateField("kecamatan", "");
-                      updateField("kelurahan_desa", "");
-                    }}>
-                      <option value="" disabled>Kabupaten/Kota</option>
-                      {kabupatenList.map((item) => <option key={item.id} value={item.id}>{regionName(item)}</option>)}
-                    </select>
-                    <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                  <div>
+                    <input type="text" placeholder="Nomor Rekening" required className={InputClass} value={form.nomor_rekening} onChange={(e) => updateField("nomor_rekening", e.target.value)} />
+                    {renderError('nomor_rekening')}
+                  </div>
+                  <div>
+                    <input type="text" placeholder="Nama Pemegang Rekening" required className={InputClass} value={form.nama_pemegang_rekening} onChange={(e) => updateField("nama_pemegang_rekening", e.target.value)} />
+                    {renderError('nama_pemegang_rekening')}
+                  </div>
+                  
+                  <div>
+                    <div className="relative">
+                      <select className={`${InputClass} appearance-none ${form.nama_bank ? "text-gray-700" : "text-gray-400"}`} required value={form.nama_bank} onChange={(e) => updateField("nama_bank", e.target.value)}>
+                        <option value="" disabled>Nama Bank</option>
+                        {bankOptions.map((bank) => <option key={bank.id} value={bank.label}>{bank.label}</option>)}
+                      </select>
+                      <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                    </div>
+                    {renderError('nama_bank')}
                   </div>
 
-                  <div className="relative">
-                    <select className={`${InputClass} ${DisabledSelectClass} appearance-none ${form.kecamatan ? "text-gray-700" : "text-gray-400"}`} required value={form.kecamatan} disabled={!form.kabupaten_kota} onChange={(e) => {
-                      updateField("kecamatan", e.target.value);
-                      updateField("kelurahan_desa", "");
-                    }}>
-                      <option value="" disabled>Kecamatan</option>
-                      {kecamatanList.map((item) => <option key={item.id} value={item.id}>{regionName(item)}</option>)}
-                    </select>
-                    <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                  <div>
+                    <input type="text" placeholder="Alamat Lengkap Lembaga Budaya" required className={InputClass} value={form.alamat} onChange={(e) => updateField("alamat", e.target.value)} />
+                    {renderError('alamat')}
+                  </div>
+                  
+                  <div>
+                    <div className="relative">
+                      <select className={`${InputClass} ${DisabledSelectClass} appearance-none text-gray-700`} required value={form.provinsi} disabled>
+                        <option value={DIY_PROVINCE.id}>{regionName(DIY_PROVINCE)}</option>
+                      </select>
+                      <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                    </div>
+                    {renderError('provinsi')}
                   </div>
 
-                  <div className="relative">
-                    <select className={`${InputClass} ${DisabledSelectClass} appearance-none ${form.kelurahan_desa ? "text-gray-700" : "text-gray-400"}`} required value={form.kelurahan_desa} disabled={!form.kecamatan} onChange={(e) => updateField("kelurahan_desa", e.target.value)}>
-                      <option value="" disabled>Kelurahan/Desa</option>
-                      {kelurahanList.map((item) => <option key={item.id} value={item.id}>{regionName(item)}</option>)}
-                    </select>
-                    <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                  <div>
+                    <div className="relative">
+                      <select className={`${InputClass} ${DisabledSelectClass} appearance-none ${form.kabupaten_kota ? "text-gray-700" : "text-gray-400"}`} required value={form.kabupaten_kota} disabled={!form.provinsi} onChange={(e) => {
+                        updateField("kabupaten_kota", e.target.value);
+                        updateField("kecamatan", "");
+                        updateField("kelurahan_desa", "");
+                      }}>
+                        <option value="" disabled>Kabupaten/Kota</option>
+                        {kabupatenList.map((item) => <option key={item.id} value={item.id}>{regionName(item)}</option>)}
+                      </select>
+                      <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                    </div>
+                    {renderError('kabupaten_kota')}
                   </div>
 
-                  <input type="text" placeholder="Kode Pos" required className={InputClass} value={form.kode_pos} onChange={(e) => updateField("kode_pos", e.target.value)} />
+                  <div>
+                    <div className="relative">
+                      <select className={`${InputClass} ${DisabledSelectClass} appearance-none ${form.kecamatan ? "text-gray-700" : "text-gray-400"}`} required value={form.kecamatan} disabled={!form.kabupaten_kota} onChange={(e) => {
+                        updateField("kecamatan", e.target.value);
+                        updateField("kelurahan_desa", "");
+                      }}>
+                        <option value="" disabled>Kecamatan</option>
+                        {kecamatanList.map((item) => <option key={item.id} value={item.id}>{regionName(item)}</option>)}
+                      </select>
+                      <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                    </div>
+                    {renderError('kecamatan')}
+                  </div>
+
+                  <div>
+                    <div className="relative">
+                      <select className={`${InputClass} ${DisabledSelectClass} appearance-none ${form.kelurahan_desa ? "text-gray-700" : "text-gray-400"}`} required value={form.kelurahan_desa} disabled={!form.kecamatan} onChange={(e) => updateField("kelurahan_desa", e.target.value)}>
+                        <option value="" disabled>Kelurahan/Desa</option>
+                        {kelurahanList.map((item) => <option key={item.id} value={item.id}>{regionName(item)}</option>)}
+                      </select>
+                      <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                    </div>
+                    {renderError('kelurahan_desa')}
+                  </div>
+
+                  <div>
+                    <input type="text" placeholder="Kode Pos" required className={InputClass} value={form.kode_pos} onChange={(e) => updateField("kode_pos", e.target.value)} />
+                    {renderError('kode_pos')}
+                  </div>
                 </div>
               )}
 
               {step === 2 && (
                 <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
-                  <input type="text" placeholder="Nama Depan" required className={InputClass} value={form.kepala_nama_depan} onChange={(e) => updateField("kepala_nama_depan", e.target.value)} />
-                  <input type="text" placeholder="Nama Belakang" required className={InputClass} value={form.kepala_nama_belakang} onChange={(e) => updateField("kepala_nama_belakang", e.target.value)} />
+                  <div>
+                    <input type="text" placeholder="Nama Depan" required className={InputClass} value={form.kepala_nama_depan} onChange={(e) => updateField("kepala_nama_depan", e.target.value)} />
+                    {renderError('kepala_nama_depan')}
+                  </div>
+                  <div>
+                    <input type="text" placeholder="Nama Belakang" required className={InputClass} value={form.kepala_nama_belakang} onChange={(e) => updateField("kepala_nama_belakang", e.target.value)} />
+                    {renderError('kepala_nama_belakang')}
+                  </div>
                   
-                  <input type="text" placeholder="NIK KTP" required className={InputClass} value={form.kepala_nik_ktp} onChange={(e) => updateField("kepala_nik_ktp", e.target.value)} />
+                  <div>
+                    <input type="text" placeholder="NIK KTP" required className={InputClass} value={form.kepala_nik_ktp} onChange={(e) => updateField("kepala_nik_ktp", e.target.value)} />
+                    {renderError('kepala_nik_ktp')}
+                  </div>
                   
-                  <label className="flex h-11 min-w-0 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#c23513] px-4 text-center text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#a62c10] sm:h-[46px] sm:text-[14px]">
-                    <span className="min-w-0 truncate">{ktpFile ? ktpFile.name : "Unggah Foto KTP"}</span>
-                    <UploadIcon className="h-[18px] w-[18px] shrink-0" />
-                    <input type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" className="hidden" onChange={handleFile(setKtpFile)} />
-                  </label>
+                  <div>
+                    <label className="flex h-11 min-w-0 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] bg-[#c23513] px-4 text-center text-[13px] font-medium text-white shadow-sm transition-colors hover:bg-[#a62c10] sm:h-[46px] sm:text-[14px]">
+                      <span className="min-w-0 truncate">{ktpFile ? ktpFile.name : "Unggah Foto KTP"}</span>
+                      <UploadIcon className="h-[18px] w-[18px] shrink-0" />
+                      <input type="file" required accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" className="hidden" onChange={handleFile("kepala_file_ktp", setKtpFile)} />
+                    </label>
+                    {renderError('kepala_file_ktp')}
+                  </div>
                 </div>
               )}
 
               {step === 3 && (
                 <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 sm:gap-y-5">
-                  <input type="email" placeholder="Email Aktif" required className={InputClass} value={form.email} onChange={(e) => updateField("email", e.target.value)} />
-                  <input type="tel" placeholder="Nomor Hp. Aktif" required className={InputClass} value={form.no_hp} onChange={(e) => updateField("no_hp", e.target.value)} />
+                  <div>
+                    <input type="email" placeholder="Email Aktif" required className={InputClass} value={form.email} onChange={(e) => updateField("email", e.target.value)} />
+                    {renderError('email')}
+                  </div>
+                  <div>
+                    <input type="tel" placeholder="Nomor Hp. Aktif" required className={InputClass} value={form.no_hp} onChange={(e) => updateField("no_hp", e.target.value)} />
+                    {renderError('no_hp')}
+                  </div>
                   
-                  <input type="password" placeholder="Password" required className={InputClass} value={form.password} onChange={(e) => updateField("password", e.target.value)} />
-                  <input type="password" placeholder="Konfirmasi Password" required className={InputClass} value={form.confirm_password} onChange={(e) => updateField("confirm_password", e.target.value)} />
+                  <div>
+                    <div className="relative">
+                      <input type={showPassword ? "text" : "password"} placeholder="Password" required className={InputClass} value={form.password} onChange={(e) => updateField("password", e.target.value)} />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                      >
+                        {showPassword ? <EyeOffIcon className="h-[18px] w-[18px]" /> : <EyeIcon className="h-[18px] w-[18px]" />}
+                      </button>
+                    </div>
+                    {renderError('password')}
+                  </div>
+                  <div>
+                    <div className="relative">
+                      <input type={showConfirmPassword ? "text" : "password"} placeholder="Konfirmasi Password" required className={InputClass} value={form.confirm_password} onChange={(e) => updateField("confirm_password", e.target.value)} />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 focus:outline-none"
+                      >
+                        {showConfirmPassword ? <EyeOffIcon className="h-[18px] w-[18px]" /> : <EyeIcon className="h-[18px] w-[18px]" />}
+                      </button>
+                    </div>
+                    {renderError('confirm_password')}
+                  </div>
                 </div>
               )}
 
