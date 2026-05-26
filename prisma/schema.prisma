@@ -1,5 +1,5 @@
 generator client {
-  provider        = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
@@ -29,46 +29,46 @@ model users {
 }
 
 model lembaga_budaya {
-  lembaga_id              String          @id @default(uuid()) @db.Uuid
-  user_id                 String          @unique @db.Uuid
-  nik_lembaga             String          @unique @db.VarChar(100)
-  nama_lembaga            String          @db.VarChar(255)
-  jenis_kesenian          String          @db.VarChar(50)
-  alamat                  String          @db.Text
-  provinsi                String?         @db.VarChar(100)
-  kabupaten_kota          String?         @db.VarChar(100)
-  kecamatan               String?         @db.VarChar(100)
-  kelurahan_desa          String?         @db.VarChar(100)
-  kode_pos                String?         @db.VarChar(10)
-  no_hp                   String          @db.VarChar(20)
-  email                   String          @db.VarChar(255)
-  nomor_rekening          String?         @db.VarChar(100)
-  nama_bank               String?         @db.VarChar(100)
-  nama_pemegang_rekening  String?         @db.VarChar(255)
-  masa_berlaku_sampai     DateTime?       @db.Date
-  sertifikat_file         String?         @db.VarChar(255)
-  status_verifikasi       String          @default("VERIFIED") @db.VarChar(20)
-  catatan_verifikasi      String?
-  created_at              DateTime        @default(now())
-  updated_at              DateTime        @updatedAt
-  users                   users           @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
-  pengajuan               pengajuan[]
-  sertifikat_nik          sertifikat_nik?
-  kepala_lembaga          kepala_lembaga?
+  lembaga_id             String          @id @default(uuid()) @db.Uuid
+  user_id                String          @unique @db.Uuid
+  nik_lembaga            String          @unique @db.VarChar(100)
+  nama_lembaga           String          @db.VarChar(255)
+  jenis_kesenian         String          @db.VarChar(50)
+  alamat                 String          @db.Text
+  provinsi               String?         @db.VarChar(100)
+  kabupaten_kota         String?         @db.VarChar(100)
+  kecamatan              String?         @db.VarChar(100)
+  kelurahan_desa         String?         @db.VarChar(100)
+  kode_pos               String?         @db.VarChar(10)
+  no_hp                  String          @db.VarChar(20)
+  email                  String          @db.VarChar(255)
+  nomor_rekening         String?         @db.VarChar(100)
+  nama_bank              String?         @db.VarChar(100)
+  nama_pemegang_rekening String?         @db.VarChar(255)
+  masa_berlaku_sampai    DateTime?       @db.Date
+  sertifikat_file        String?         @db.VarChar(255)
+  status_verifikasi      String          @default("VERIFIED") @db.VarChar(20)
+  catatan_verifikasi     String?
+  created_at             DateTime        @default(now())
+  updated_at             DateTime        @updatedAt
+  users                  users           @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+  pengajuan              pengajuan[]
+  sertifikat_nik         sertifikat_nik?
+  kepala_lembaga         kepala_lembaga?
 }
 
 model kepala_lembaga {
-  kepala_id           String         @id @default(uuid()) @db.Uuid
-  lembaga_id          String         @unique @db.Uuid
-  nik_ktp             String         @unique @db.VarChar(16)
-  nama_depan          String         @db.VarChar(100)
-  nama_belakang       String         @db.VarChar(100)
-  file_ktp            String         @db.VarChar(255)
-  status_verifikasi   String         @default("PENDING") @db.VarChar(20)
-  catatan_verifikasi  String?
-  created_at          DateTime       @default(now())
-  updated_at          DateTime       @updatedAt
-  lembaga_budaya      lembaga_budaya @relation(fields: [lembaga_id], references: [lembaga_id], onDelete: Cascade)
+  kepala_id          String         @id @default(uuid()) @db.Uuid
+  lembaga_id         String         @unique @db.Uuid
+  nik_ktp            String         @unique @db.VarChar(16)
+  nama_depan         String         @db.VarChar(100)
+  nama_belakang      String         @db.VarChar(100)
+  file_ktp           String         @db.VarChar(255)
+  status_verifikasi  String         @default("PENDING") @db.VarChar(20)
+  catatan_verifikasi String?
+  created_at         DateTime       @default(now())
+  updated_at         DateTime       @updatedAt
+  lembaga_budaya     lembaga_budaya @relation(fields: [lembaga_id], references: [lembaga_id], onDelete: Cascade)
 }
 
 model jenis_lembaga {
@@ -120,60 +120,61 @@ model paket_fasilitasi {
 }
 
 model pengajuan {
-  pengajuan_id         String             @id @default(uuid()) @db.Uuid
-  lembaga_id           String             @db.Uuid
-  jenis_fasilitasi_id  Int
-  paket_id             String?            @db.Uuid
-  jenis_kegiatan       String?            @db.VarChar(100)
-  email_pic            String?            @db.VarChar(255)
-  no_hp_pic            String?            @db.VarChar(20)
+  pengajuan_id           String             @id @default(uuid()) @db.Uuid
+  lembaga_id             String             @db.Uuid
+  jenis_fasilitasi_id    Int
+  paket_id               String?            @db.Uuid
+  jenis_kegiatan         String?            @db.VarChar(100)
+  email_pic              String?            @db.VarChar(255)
+  no_hp_pic              String?            @db.VarChar(20)
   // Pentas fields
-  judul_kegiatan       String?            @db.VarChar(255)
-  tujuan_kegiatan      String?
-  lokasi_kegiatan      String?            @db.VarChar(255)
-  tanggal_mulai        DateTime?          @db.Date
-  tanggal_selesai      DateTime?          @db.Date
-  total_pengajuan_dana Decimal?           @db.Decimal(18, 2)
-  nomor_rekening       String?            @db.VarChar(100)
-  nama_pemegang_rekening String?          @db.VarChar(255)
-  nama_bank            String?            @db.VarChar(100)
+  judul_kegiatan         String?            @db.VarChar(255)
+  tujuan_kegiatan        String?
+  lokasi_kegiatan        String?            @db.VarChar(255)
+  tanggal_mulai          DateTime?          @db.Date
+  tanggal_selesai        DateTime?          @db.Date
+  total_pengajuan_dana   Decimal?           @db.Decimal(18, 2)
+  nomor_rekening         String?            @db.VarChar(100)
+  nama_pemegang_rekening String?            @db.VarChar(255)
+  nama_bank              String?            @db.VarChar(100)
   // Hibah fields
-  nama_penerima        String?            @db.VarChar(255)
-  alamat_pengiriman    String?
-  provinsi             String?            @db.VarChar(100)
-  kabupaten_kota       String?            @db.VarChar(100)
-  kecamatan            String?            @db.VarChar(100)
-  kelurahan_desa       String?            @db.VarChar(100)
-  kode_pos             String?            @db.VarChar(10)
+  nama_penerima          String?            @db.VarChar(255)
+  alamat_pengiriman      String?
+  provinsi               String?            @db.VarChar(100)
+  kabupaten_kota         String?            @db.VarChar(100)
+  kecamatan              String?            @db.VarChar(100)
+  kelurahan_desa         String?            @db.VarChar(100)
+  kode_pos               String?            @db.VarChar(10)
   // Documents
-  proposal_file        String             @db.VarChar(255)
-  sertifikat_nik_file  String?            @db.VarChar(255)
+  proposal_file          String             @db.VarChar(255)
+  sertifikat_nik_file    String?            @db.VarChar(255)
   // Status
-  status               String             @default("DALAM_PROSES") @db.VarChar(30)
-  status_pemeriksaan   String             @default("DALAM_PROSES") @db.VarChar(30)
-  catatan_pemeriksaan  String?
-  surat_penolakan_file String?            @db.VarChar(255)
-  tanggal_pengajuan    DateTime           @default(now())
+  status                 String             @default("DALAM_PROSES") @db.VarChar(30)
+  status_pemeriksaan     String             @default("DALAM_PROSES") @db.VarChar(30)
+  catatan_pemeriksaan    String?
+  surat_penolakan_file   String?            @db.VarChar(255)
+  tanggal_pengajuan      DateTime           @default(now())
   // Relations
-  laporan_kegiatan     laporan_kegiatan?
-  pencairan_dana       pencairan_dana?
-  lembaga_budaya       lembaga_budaya     @relation(fields: [lembaga_id], references: [lembaga_id], onDelete: Cascade)
-  jenis_fasilitasi     jenis_fasilitasi   @relation(fields: [jenis_fasilitasi_id], references: [jenis_fasilitasi_id])
-  paket_fasilitasi     paket_fasilitasi?  @relation(fields: [paket_id], references: [paket_id])
-  pengiriman_sarana    pengiriman_sarana?
-  surat_persetujuan    surat_persetujuan?
-  survey_lapangan      survey_lapangan?
+  laporan_kegiatan       laporan_kegiatan?
+  pencairan_dana         pencairan_dana?
+  lembaga_budaya         lembaga_budaya     @relation(fields: [lembaga_id], references: [lembaga_id], onDelete: Cascade)
+  jenis_fasilitasi       jenis_fasilitasi   @relation(fields: [jenis_fasilitasi_id], references: [jenis_fasilitasi_id])
+  paket_fasilitasi       paket_fasilitasi?  @relation(fields: [paket_id], references: [paket_id])
+  pengiriman_sarana      pengiriman_sarana?
+  surat_persetujuan      surat_persetujuan?
+  survey_lapangan        survey_lapangan?
 }
 
 model surat_persetujuan {
-  surat_id            String    @id @default(uuid()) @db.Uuid
-  pengajuan_id        String    @unique @db.Uuid
-  nomor_surat         String?   @db.VarChar(100)
-  file_path           String    @db.VarChar(255)
-  tanggal_terbit      DateTime  @db.Date
-  status              String    @default("DALAM_PROSES") @db.VarChar(30)
-  tanggal_konfirmasi  DateTime?
-  pengajuan           pengajuan @relation(fields: [pengajuan_id], references: [pengajuan_id], onDelete: Cascade)
+  surat_id           String    @id @default(uuid()) @db.Uuid
+  pengajuan_id       String    @unique @db.Uuid
+  nomor_surat        String?   @db.VarChar(100)
+  file_path          String    @db.VarChar(255)
+  tanggal_terbit     DateTime  @db.Date
+  status             String    @default("DALAM_PROSES") @db.VarChar(30)
+  catatan            String?   @db.Text
+  tanggal_konfirmasi DateTime?
+  pengajuan          pengajuan @relation(fields: [pengajuan_id], references: [pengajuan_id], onDelete: Cascade)
 }
 
 model survey_lapangan {
@@ -203,6 +204,7 @@ model pencairan_dana {
   tanggal_pencairan DateTime? @db.Date
   total_dana        Decimal?  @db.Decimal(18, 2)
   status            String    @default("DALAM_PROSES") @db.VarChar(30)
+  catatan           String?   @db.Text
   pengajuan         pengajuan @relation(fields: [pengajuan_id], references: [pengajuan_id], onDelete: Cascade)
 }
 
