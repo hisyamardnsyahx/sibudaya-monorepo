@@ -24,13 +24,16 @@ export class AdminPengajuanTimelineService {
     const targetStatus =
       dto.status === 'COMPLETED'
         ? STATUS.SELESAI
-        : dto.status === 'REJECTED'
+        : dto.status === 'REJECTED' || dto.status === 'REVISION'
           ? STATUS.DITOLAK
           : STATUS.DALAM_PROSES;
+    const isRevision = dto.status === 'REVISION';
     const rejectionNote = dto.note?.trim();
 
     if (targetStatus === STATUS.DITOLAK && !rejectionNote) {
-      throw new BadRequestException('Alasan penolakan wajib diisi');
+      throw new BadRequestException(
+        isRevision ? 'Catatan revisi wajib diisi' : 'Alasan penolakan wajib diisi',
+      );
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -44,7 +47,7 @@ export class AdminPengajuanTimelineService {
                   ? STATUS.DISETUJUI
                   : targetStatus,
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : STATUS.DALAM_PROSES,
               ...(targetStatus === STATUS.DITOLAK
@@ -148,7 +151,7 @@ export class AdminPengajuanTimelineService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : STATUS.DALAM_PROSES,
             },
@@ -193,7 +196,7 @@ export class AdminPengajuanTimelineService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : STATUS.DALAM_PROSES,
             },
@@ -234,7 +237,7 @@ export class AdminPengajuanTimelineService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : !isPentas && targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
@@ -272,7 +275,7 @@ export class AdminPengajuanTimelineService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
@@ -301,6 +304,7 @@ export class AdminPengajuanTimelineService {
       IN_PROGRESS: 'DALAM PROSES',
       COMPLETED: 'SELESAI',
       REJECTED: 'DITOLAK',
+      REVISION: 'PERLU REVISI',
     };
     const statusLabel = statusLabelMap[dto.status] ?? dto.status;
 
