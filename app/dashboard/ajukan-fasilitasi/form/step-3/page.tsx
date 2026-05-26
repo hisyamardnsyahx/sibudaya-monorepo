@@ -133,6 +133,8 @@ export default function AjukanFasilitasiFormStep3Page() {
   const router = useRouter();
   const { showToast } = useToast();
   const jenisId = Number(searchParams.get("jenis") ?? "1");
+  const revisionId = searchParams.get("revisi");
+  const isRevisionMode = Boolean(revisionId);
   const stepThreeSchema = useMemo(() => createStepThreeSchema(jenisId), [jenisId]);
 
   const [proposalFile, setProposalFile] = useState<File | null>(null);
@@ -220,15 +222,17 @@ export default function AjukanFasilitasiFormStep3Page() {
       }
     }
 
-    if (!proposalFile) {
+    if (!proposalFile && !isRevisionMode) {
       setSubmitError("File proposal wajib diunggah");
       return false;
     }
 
-    const proposalError = validateUploadFile(proposalFile, {
-      ...pdfUploadValidation,
-      label: "Proposal",
-    });
+    const proposalError = proposalFile
+      ? validateUploadFile(proposalFile, {
+          ...pdfUploadValidation,
+          label: "Proposal",
+        })
+      : null;
 
     if (proposalError) {
       setSubmitError(proposalError);
@@ -352,7 +356,11 @@ export default function AjukanFasilitasiFormStep3Page() {
           kelurahan_desa: formData.kelurahanDesa || "",
           kode_pos: formData.kodePos || "",
         };
-        await pengajuanApi.submitPentas(dto, proposalFile!);
+        if (revisionId) {
+          await pengajuanApi.revisiPentas(revisionId, dto, proposalFile ?? undefined);
+        } else {
+          await pengajuanApi.submitPentas(dto, proposalFile!);
+        }
       } else {
         const hibahJenisKegiatan = selectedPaketName.trim();
         const hibahNamaPenerima = String(get(formData, "namaPenerima", "")).trim();
@@ -381,14 +389,18 @@ export default function AjukanFasilitasiFormStep3Page() {
           kode_pos: formData.kodePos || "",
           catatan: formData.tujuanKegiatan || "",
         };
-        await pengajuanApi.submitHibah(dto, proposalFile!);
+        if (revisionId) {
+          await pengajuanApi.revisiHibah(revisionId, dto, proposalFile ?? undefined);
+        } else {
+          await pengajuanApi.submitHibah(dto, proposalFile!);
+        }
       }
 
       // Clear form data on success
       localStorage.removeItem(FORM_STORAGE_KEY);
       clearPendingPengajuanDraftFiles();
       sessionStorage.removeItem("sertifikat_file_name");
-      sessionStorage.setItem(SUBMIT_SUCCESS_NOTICE_KEY, "Pengajuan berhasil dikirim.");
+      sessionStorage.setItem(SUBMIT_SUCCESS_NOTICE_KEY, revisionId ? "Revisi pengajuan berhasil dikirim." : "Pengajuan berhasil dikirim.");
       router.push("/dashboard");
     } catch (err: unknown) {
       const apiError = err as {
@@ -645,7 +657,9 @@ export default function AjukanFasilitasiFormStep3Page() {
                 <ErrorText>{submitError}</ErrorText>
               ) : (
                 <HelperText>
-                  Format file PDF dengan ukuran maksimal 10mb
+                  {isRevisionMode
+                    ? "Biarkan kosong jika tidak mengganti proposal. Format file PDF dengan ukuran maksimal 10mb"
+                    : "Format file PDF dengan ukuran maksimal 10mb"}
                 </HelperText>
               )}
             </div>
@@ -679,12 +693,12 @@ export default function AjukanFasilitasiFormStep3Page() {
 
         <FormActionBar>
           <SecondaryLinkButton
-            href={`/dashboard/ajukan-fasilitasi/form/step-2?jenis=${jenisId}`}
+            href={`/dashboard/ajukan-fasilitasi/form/step-2?jenis=${jenisId}${revisionId ? `&revisi=${revisionId}` : ""}`}
           >
             Kembali
           </SecondaryLinkButton>
           <PrimaryButton onClick={() => void onSubmit()} disabled={submitting}>
-            {submitting ? "Mengirim..." : "Kirim Pengajuan"}
+            {submitting ? "Mengirim..." : isRevisionMode ? "Kirim Revisi" : "Kirim Pengajuan"}
           </PrimaryButton>
         </FormActionBar>
       </div>

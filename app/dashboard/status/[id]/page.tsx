@@ -15,7 +15,7 @@ import type { Pengajuan } from "@/app/lib/types";
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-type TimelineStatus = "completed" | "in_progress" | "locked" | "rejected";
+type TimelineStatus = "completed" | "in_progress" | "locked" | "revision" | "rejected";
 
 type TimelineStep = {
   title: string;
@@ -36,6 +36,7 @@ type TimelineStep = {
 
 function buildPentasTimeline(p: Pengajuan): TimelineStep[] {
   const steps: TimelineStep[] = [];
+  const isTerminalRejected = p.status === "DITOLAK";
 
   // Step 1: Pengajuan - always completed once it exists
   steps.push({
@@ -53,6 +54,8 @@ function buildPentasTimeline(p: Pengajuan): TimelineStep[] {
         ? "Data dan dokumen pengajuan telah diverifikasi dan dinyatakan sesuai ketentuan."
         : pemeriksaanStatus === "rejected"
           ? `Pengajuan ditolak. ${p.catatan_pemeriksaan?.trim() || "Tidak ada alasan penolakan."}`
+          : pemeriksaanStatus === "revision"
+            ? `Pengajuan perlu revisi. ${p.catatan_pemeriksaan?.trim() || "Tidak ada catatan revisi."}`
           : "Data pendaftaran telah berhasil dikirim dan sedang diperiksa oleh Admin Dinas Kebudayaan DIY untuk memastikan kelengkapan dan kesesuaian data.",
     status: pemeriksaanStatus,
     detailsTitle: pemeriksaanStatus === "completed" && p.paket_fasilitasi ? "Detail paket yang selesai diverifikasi:" : undefined,
@@ -90,10 +93,13 @@ function buildPentasTimeline(p: Pengajuan): TimelineStep[] {
         ? "Laporan kegiatan telah diverifikasi dan dinyatakan sesuai ketentuan."
         : laporanStatus === "rejected"
           ? `Laporan ditolak. ${p.laporan_kegiatan?.catatan_admin?.trim() || "Tidak ada alasan penolakan."}`
+          : laporanStatus === "revision"
+            ? `Laporan perlu revisi. ${p.laporan_kegiatan?.catatan_admin?.trim() || "Tidak ada catatan revisi."}`
           : "Silakan unggah laporan dan dokumentasi kegiatan setelah pelaksanaan kegiatan selesai.",
     status: laporanStatus,
     canUploadLaporan:
-      laporanStatus === "rejected" || (laporanStatus === "in_progress" && !p.laporan_kegiatan?.file_laporan),
+      !isTerminalRejected &&
+      (laporanStatus === "revision" || (laporanStatus === "in_progress" && !p.laporan_kegiatan?.file_laporan)),
     attachmentLabel: p.laporan_kegiatan?.file_laporan ? "Hasil Laporan:" : undefined,
     attachmentFile: p.laporan_kegiatan?.file_laporan ? extractFilename(p.laporan_kegiatan.file_laporan) : undefined,
     attachmentPath: p.laporan_kegiatan?.file_laporan ?? undefined,
@@ -125,6 +131,7 @@ function buildPentasTimeline(p: Pengajuan): TimelineStep[] {
 
 function buildHibahTimeline(p: Pengajuan): TimelineStep[] {
   const steps: TimelineStep[] = [];
+  const isTerminalRejected = p.status === "DITOLAK";
 
   // Step 1: Pengisian Data
   steps.push({
@@ -142,6 +149,8 @@ function buildHibahTimeline(p: Pengajuan): TimelineStep[] {
         ? "Data dan dokumen pengajuan telah diverifikasi dan dinyatakan sesuai ketentuan."
         : pemeriksaanStatus === "rejected"
           ? `Pengajuan ditolak. ${p.catatan_pemeriksaan?.trim() || "Tidak ada alasan penolakan."}`
+          : pemeriksaanStatus === "revision"
+            ? `Pengajuan perlu revisi. ${p.catatan_pemeriksaan?.trim() || "Tidak ada catatan revisi."}`
           : "Data pendaftaran telah berhasil dikirim. Menunggu verifikasi oleh pihak Admin.",
     status: pemeriksaanStatus,
   });
@@ -222,10 +231,13 @@ function buildHibahTimeline(p: Pengajuan): TimelineStep[] {
         ? "Laporan kegiatan telah diverifikasi dan dinyatakan sesuai ketentuan."
         : laporanStatus === "rejected"
           ? `Laporan ditolak. ${p.laporan_kegiatan?.catatan_admin?.trim() || "Tidak ada alasan penolakan."}`
+          : laporanStatus === "revision"
+            ? `Laporan perlu revisi. ${p.laporan_kegiatan?.catatan_admin?.trim() || "Tidak ada catatan revisi."}`
           : "Silakan unggah laporan dan dokumentasi kegiatan setelah pelaksanaan kegiatan selesai.",
     status: laporanStatus,
     canUploadLaporan:
-      laporanStatus === "rejected" || (laporanStatus === "in_progress" && !p.laporan_kegiatan?.file_laporan),
+      !isTerminalRejected &&
+      (laporanStatus === "revision" || (laporanStatus === "in_progress" && !p.laporan_kegiatan?.file_laporan)),
     attachmentLabel: p.laporan_kegiatan?.file_laporan ? "Hasil Laporan:" : undefined,
     attachmentFile: p.laporan_kegiatan?.file_laporan ? extractFilename(p.laporan_kegiatan.file_laporan) : undefined,
     attachmentPath: p.laporan_kegiatan?.file_laporan ?? undefined,
@@ -237,7 +249,7 @@ function mapSubStatus(subStatus: string, overallStatus: string): TimelineStatus 
   if (overallStatus === "DITOLAK" && subStatus === "DITOLAK") return "rejected";
   if (subStatus === "SELESAI" || subStatus === "DISETUJUI") return "completed";
   if (subStatus === "DALAM_PROSES" || subStatus === "MENUNGGU") return "in_progress";
-  if (subStatus === "DITOLAK") return "rejected";
+  if (subStatus === "DITOLAK") return "revision";
   return "locked";
 }
 
@@ -260,6 +272,7 @@ function formatDate(dateStr: string): string {
 function getOverallChipStatus(p: Pengajuan): TimelineStatus {
   if (p.status === "SELESAI") return "completed";
   if (p.status === "DITOLAK") return "rejected";
+  if (p.status_pemeriksaan === "DITOLAK" || p.laporan_kegiatan?.status === "DITOLAK") return "revision";
   return "in_progress";
 }
 
@@ -307,14 +320,6 @@ function XIcon() {
   );
 }
 
-function CalendarIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path d="M17 3h4a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4V1h2v2h6V1h2v2ZM4 9v10h16V9H4Zm2 2h2v2H6v-2Zm5 0h2v2h-2v-2Zm5 0h2v2h-2v-2Z" fill="rgba(38,43,67,0.4)" />
-    </svg>
-  );
-}
-
 function UploadCloudIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -332,6 +337,7 @@ function StatusChip({ status }: { status: TimelineStatus }) {
     completed: { label: "Selesai", className: "bg-[rgba(114,225,40,0.16)] text-[#72e128]" },
     in_progress: { label: "Dalam Proses", className: "bg-[rgba(253,181,40,0.16)] text-[#fdb528]" },
     locked: { label: "Belum Tersedia", className: "bg-[rgba(255,77,73,0.16)] text-[#ff4d49]" },
+    revision: { label: "Perlu Revisi", className: "bg-[rgba(255,77,73,0.16)] text-[#ff4d49]" },
     rejected: { label: "Ditolak", className: "bg-[rgba(255,77,73,0.16)] text-[#ff4d49]" },
   };
   const c = config[status];
@@ -351,6 +357,7 @@ function TimelineDot({ status, showLine }: { status: TimelineStatus; showLine: b
     completed: { bgClass: "bg-[rgba(114,225,40,0.16)]", colorClass: "text-[#72e128]", icon: <CheckIcon /> },
     in_progress: { bgClass: "bg-[rgba(253,181,40,0.16)]", colorClass: "text-[#fdb528]", icon: <ClockIcon /> },
     locked: { bgClass: "bg-[rgba(255,77,73,0.16)]", colorClass: "text-[#ff4d49]", icon: <LockIcon /> },
+    revision: { bgClass: "bg-[rgba(255,77,73,0.16)]", colorClass: "text-[#ff4d49]", icon: <XIcon /> },
     rejected: { bgClass: "bg-[rgba(255,77,73,0.16)]", colorClass: "text-[#ff4d49]", icon: <XIcon /> },
   };
   const config = dotConfig[status];
@@ -522,6 +529,7 @@ export default function UserStatusDetailPage() {
   const kategori = isPentas ? "Fasilitasi Pentas" : "Fasilitasi Hibah";
   const namaKegiatan = data.lembaga_budaya?.nama_lembaga ?? data.judul_kegiatan ?? data.jenis_kegiatan ?? "-";
   const tanggalPengajuan = formatDate(data.tanggal_pengajuan);
+  const canRevisePengajuan = data.status !== "DITOLAK" && data.status_pemeriksaan === "DITOLAK";
 
   return (
     <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
@@ -637,6 +645,17 @@ export default function UserStatusDetailPage() {
                               </ul>
                             </div>
                           )}
+
+                          {canRevisePengajuan && step.status === "revision" && step.title.includes("Pemeriksaan") ? (
+                            <div className="mt-4">
+                              <Link
+                                href={`/dashboard/ajukan-fasilitasi/form?jenis=${data.jenis_fasilitasi_id}&revisi=${data.pengajuan_id}`}
+                                className="inline-flex w-fit items-center justify-center rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
+                              >
+                                Revisi Pengajuan
+                              </Link>
+                            </div>
+                          ) : null}
 
                           {step.scheduledDate && (
                             <div className="mt-4">

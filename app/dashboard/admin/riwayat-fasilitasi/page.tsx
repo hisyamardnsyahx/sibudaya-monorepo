@@ -6,7 +6,7 @@ import { adminPengajuanApi } from "@/app/lib/api";
 import type { FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
 
 type TabKey = "pentas" | "hibah";
-type RiwayatStatus = "selesai" | "ditolak" | "dalam_proses";
+type RiwayatStatus = "selesai" | "ditolak" | "perlu_revisi" | "dalam_proses";
 
 type RiwayatRow = {
   id: string;
@@ -90,15 +90,6 @@ function ShoppingBagIcon() {
   );
 }
 
-function CalendarIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M8 2v3M16 2v3M3 9h18" stroke="#4a5066" strokeWidth="2" strokeLinecap="round" />
-      <rect x="3" y="4" width="18" height="17" rx="2" stroke="#4a5066" strokeWidth="2" />
-    </svg>
-  );
-}
-
 function ArrowUpRightIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -115,16 +106,18 @@ function formatDate(value?: string | null): string {
 }
 
 function statusFromPengajuan(row: Pengajuan): RiwayatStatus {
-  const hasRejectedStep =
+  const hasTerminalRejectedStep =
     row.status === "DITOLAK" ||
-    row.status_pemeriksaan === "DITOLAK" ||
     row.survey_lapangan?.status === "DITOLAK" ||
-    row.laporan_kegiatan?.status === "DITOLAK" ||
     row.pengiriman_sarana?.status === "DITOLAK" ||
     row.pencairan_dana?.status === "DITOLAK";
+  const hasRevisionRequired =
+    row.status !== "DITOLAK" &&
+    (row.status_pemeriksaan === "DITOLAK" || row.laporan_kegiatan?.status === "DITOLAK");
 
-  if (hasRejectedStep) return "ditolak";
+  if (hasTerminalRejectedStep) return "ditolak";
   if (row.status === "SELESAI") return "selesai";
+  if (hasRevisionRequired) return "perlu_revisi";
   return "dalam_proses";
 }
 
@@ -148,6 +141,10 @@ const statusStyles: Record<RiwayatStatus, { label: string; className: string }> 
   ditolak: {
     label: "Ditolak",
     className: "bg-[#c23513] text-white",
+  },
+  perlu_revisi: {
+    label: "Perlu Revisi",
+    className: "bg-[rgba(255,77,73,0.16)] text-[#ff4d49]",
   },
   dalam_proses: {
     label: "Dalam Proses",
@@ -370,6 +367,7 @@ export default function RiwayatFasilitasiPage() {
                 <option value="all">Semua Status</option>
                 <option value="selesai">Selesai</option>
                 <option value="ditolak">Ditolak</option>
+                <option value="perlu_revisi">Perlu Revisi</option>
                 <option value="dalam_proses">Dalam Proses</option>
               </select>
               <span className="hidden rounded-[10px] bg-[#c23513] p-2.5 sm:inline-flex"><FilterIcon /></span>

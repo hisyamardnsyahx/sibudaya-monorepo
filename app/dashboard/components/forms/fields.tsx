@@ -312,7 +312,7 @@ export function SearchableBankSelectField({
             })
           ) : (
             <div className="px-4 py-2 text-[14px] text-[rgba(38,43,67,0.65)]">
-              Tidak ada bank yang cocok dengan pencarian "{query}".
+              Tidak ada bank yang cocok dengan pencarian &quot;{query}&quot;.
             </div>
           )}
         </div>

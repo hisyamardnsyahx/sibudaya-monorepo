@@ -374,6 +374,10 @@ export interface CreatePengajuanHibahDto {
   catatan?: string;
 }
 
+export type UpdatePengajuanPentasDto = Partial<CreatePengajuanPentasDto>;
+
+export type UpdatePengajuanHibahDto = Partial<CreatePengajuanHibahDto>;
+
 // ─── Notifikasi Types ────────────────────────────────────────────────────────
 
 export interface Notifikasi {

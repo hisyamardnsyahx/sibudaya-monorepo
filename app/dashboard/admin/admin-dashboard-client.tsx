@@ -7,7 +7,7 @@ import { adminLembagaApi, adminPengajuanApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import type { AdminDashboardSummary, FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
 
-type SubmissionStatus = "selesai" | "perlu_tindakan" | "dalam_proses" | "ditolak";
+type SubmissionStatus = "selesai" | "perlu_tindakan" | "perlu_revisi" | "dalam_proses" | "ditolak";
 
 type Submission = {
   id: string;
@@ -174,23 +174,26 @@ function hasAdminActionRequired(p: Pengajuan): boolean {
   );
 }
 
+function needsRevision(p: Pengajuan): boolean {
+  return p.status !== "DITOLAK" && (p.status_pemeriksaan === "DITOLAK" || p.laporan_kegiatan?.status === "DITOLAK");
+}
+
 function mapPengajuanToSubmission(p: Pengajuan): Submission {
   const category = p.jenis_fasilitasi_id === 1 ? "Fasilitasi Pentas" as const : "Fasilitasi Hibah" as const;
   const date = new Date(p.tanggal_pengajuan);
   const submittedAt = date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 
-  const hasRejectedStep =
-    p.status_pemeriksaan === "DITOLAK" ||
+  const hasTerminalRejectedStep =
     p.survey_lapangan?.status === "DITOLAK" ||
-    p.laporan_kegiatan?.status === "DITOLAK" ||
     p.pengiriman_sarana?.status === "DITOLAK" ||
     p.pencairan_dana?.status === "DITOLAK";
 
   const needsAdminAction = hasAdminActionRequired(p);
 
   let status: SubmissionStatus = "dalam_proses";
-  if (p.status === "DITOLAK" || hasRejectedStep) status = "ditolak";
+  if (p.status === "DITOLAK" || hasTerminalRejectedStep) status = "ditolak";
   else if (p.status === "SELESAI") status = "selesai";
+  else if (needsRevision(p)) status = "perlu_revisi";
   else if (needsAdminAction) status = "perlu_tindakan";
 
   return {
@@ -218,6 +221,10 @@ const statusStyles: Record<
   perlu_tindakan: {
     label: "Perlu Tindakan",
     className: "min-w-[101px] bg-[rgba(255,77,73,0.16)] text-[#FF4D49]",
+  },
+  perlu_revisi: {
+    label: "Perlu Revisi",
+    className: "min-w-[101px] bg-[rgba(255,77,73,0.16)] text-[#ff4d49]",
   },
   dalam_proses: {
     label: "Dalam Proses",
@@ -678,6 +685,7 @@ function SearchAndToolbar({
                       { value: "selesai", label: "Selesai", className: "bg-[rgba(114,225,40,0.2)] text-[#58be15]" },
                       { value: "dalam_proses", label: "Dalam Proses", className: "bg-[rgba(253,181,40,0.2)] text-[#eea006]" },
                       { value: "perlu_tindakan", label: "Perlu Tindakan", className: "bg-[rgba(256,226,226,100)] text-[#FF4D49]" },
+                      { value: "perlu_revisi", label: "Perlu Revisi", className: "bg-[rgba(255,77,73,0.16)] text-[#ff4d49]" },
                       { value: "ditolak", label: "Ditolak", className: "bg-[#cc3e15] text-white" },
                     ].map((option) => (
                       <button

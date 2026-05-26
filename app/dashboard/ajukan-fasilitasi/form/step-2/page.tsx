@@ -17,7 +17,6 @@ import {
   FieldLabel,
   HelperText,
   SelectField,
-  TextAreaField,
   TextInput,
 } from "@/app/dashboard/components/forms/fields";
 import { FormPageHeader } from "@/app/dashboard/components/forms/page-header";
@@ -190,6 +189,7 @@ export default function AjukanFasilitasiFormStep2Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const jenisId = Number(searchParams.get("jenis") ?? "1");
+  const revisionId = searchParams.get("revisi");
   const [initialFormData] = useState<StoredStepTwoFormData>(getStoredStepTwoFormData);
   const [paketList, setPaketList] = useState<PaketFasilitasi[]>([]);
 
@@ -274,7 +274,8 @@ export default function AjukanFasilitasiFormStep2Page() {
       kodePos: trim(values.kodePos),
     };
     localStorage.setItem(FORM_STORAGE_KEY, JSON.stringify(formData));
-    router.push(`/dashboard/ajukan-fasilitasi/form/step-3?jenis=${jenisId}`);
+    const revisionQuery = revisionId ? `&revisi=${revisionId}` : "";
+    router.push(`/dashboard/ajukan-fasilitasi/form/step-3?jenis=${jenisId}${revisionQuery}`);
   });
 
   return (
@@ -648,7 +649,7 @@ export default function AjukanFasilitasiFormStep2Page() {
         </form>
 
         <FormActionBar>
-          <SecondaryLinkButton href="/dashboard/ajukan-fasilitasi">
+          <SecondaryLinkButton href={`/dashboard/ajukan-fasilitasi/form?jenis=${jenisId}${revisionId ? `&revisi=${revisionId}` : ""}`}>
             Kembali
           </SecondaryLinkButton>
           <PrimaryButton onClick={() => void saveStep()}>
