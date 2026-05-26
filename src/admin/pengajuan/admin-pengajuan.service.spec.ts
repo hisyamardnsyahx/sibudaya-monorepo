@@ -1,0 +1,150 @@
+import { BadRequestException } from '@nestjs/common';
+import { STATUS } from '../../common/constants/status.constants';
+import { AdminPengajuanService } from './admin-pengajuan.service';
+
+describe('AdminPengajuanService status flow', () => {
+  const pengajuanId = 'pengajuan-1';
+  type PengajuanUpdateArg = {
+    data: Record<string, unknown>;
+    where: Record<string, unknown>;
+  };
+  type LaporanUpsertArg = {
+    create: Record<string, unknown>;
+    update: Record<string, unknown>;
+  };
+  type MockedSingleArgFn<TArg> = jest.MockedFunction<(args: TArg) => unknown>;
+
+  function createPengajuan(overrides: Record<string, unknown> = {}) {
+    return {
+      pengajuan_id: pengajuanId,
+      jenis_fasilitasi_id: 1,
+      status: STATUS.DALAM_PROSES,
+      status_pemeriksaan: STATUS.DALAM_PROSES,
+      lembaga_budaya: { user_id: 'user-1' },
+      laporan_kegiatan: {
+        status: STATUS.DALAM_PROSES,
+        file_laporan: 'uploads/laporan/laporan.pdf',
+      },
+      ...overrides,
+    };
+  }
+
+  function createService(pengajuan = createPengajuan()) {
+    const tx = {
+      pengajuan: {
+        update: jest.fn(),
+      },
+      survey_lapangan: {
+        deleteMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+      surat_persetujuan: {
+        deleteMany: jest.fn(),
+        findUnique: jest.fn(),
+        update: jest.fn(),
+      },
+      pengiriman_sarana: {
+        deleteMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+      laporan_kegiatan: {
+        deleteMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+      pencairan_dana: {
+        deleteMany: jest.fn(),
+        upsert: jest.fn(),
+      },
+    };
+
+    const prisma = {
+      pengajuan: {
+        findUnique: jest.fn().mockResolvedValue(pengajuan),
+        update: jest.fn().mockResolvedValue(pengajuan),
+      },
+      laporan_kegiatan: {
+        update: jest.fn(),
+      },
+      $transaction: jest.fn((callback: (transaction: typeof tx) => unknown) =>
+        Promise.resolve(callback(tx)),
+      ),
+    };
+
+    const uploadService = {
+      buildFilePath: jest.fn(),
+    };
+
+    const notifikasiService = {
+      kirim: jest.fn(),
+    };
+
+    const service = new AdminPengajuanService(
+      prisma as never,
+      uploadService as never,
+      notifikasiService as never,
+      {} as never,
+    );
+
+    return { service, prisma, tx, notifikasiService };
+  }
+
+  it('keeps pemeriksaan rejection as revisable instead of terminal when using tolakPemeriksaan', async () => {
+    const { service, prisma } = createService();
+
+    await service.tolakPemeriksaan(pengajuanId, {
+      catatan_pemeriksaan: 'Lengkapi proposal',
+    });
+
+    expect(prisma.pengajuan.update).toHaveBeenCalledTimes(1);
+    const pengajuanUpdateMock = prisma.pengajuan
+      .update as MockedSingleArgFn<PengajuanUpdateArg>;
+    const pemeriksaanUpdateCall = pengajuanUpdateMock.mock.calls[0][0];
+    expect(pemeriksaanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
+    expect(pemeriksaanUpdateCall.data.status_pemeriksaan).toBe(STATUS.DITOLAK);
+    expect(pemeriksaanUpdateCall.data.status).toBe(STATUS.DALAM_PROSES);
+    expect(pemeriksaanUpdateCall.data.catatan_pemeriksaan).toBe(
+      'Lengkapi proposal',
+    );
+  });
+
+  it('stops the flow when flexible timeline rejects pelaporan', async () => {
+    const { service, tx } = createService();
+
+    await service.updateTimelineStatus(pengajuanId, {
+      step: 'PELAPORAN',
+      status: 'REJECTED',
+      note: 'Laporan tidak sesuai dokumentasi',
+    });
+
+    expect(tx.laporan_kegiatan.upsert).toHaveBeenCalledTimes(1);
+    const laporanUpsertMock = tx.laporan_kegiatan
+      .upsert as MockedSingleArgFn<LaporanUpsertArg>;
+    const laporanUpsertCall = laporanUpsertMock.mock.calls[0][0];
+    expect(laporanUpsertCall.create.status).toBe(STATUS.DITOLAK);
+    expect(laporanUpsertCall.create.catatan_admin).toBe(
+      'Laporan tidak sesuai dokumentasi',
+    );
+    expect(laporanUpsertCall.update.status).toBe(STATUS.DITOLAK);
+    expect(laporanUpsertCall.update.catatan_admin).toBe(
+      'Laporan tidak sesuai dokumentasi',
+    );
+
+    expect(tx.pengajuan.update).toHaveBeenCalledTimes(1);
+    const txPengajuanUpdateMock = tx.pengajuan
+      .update as MockedSingleArgFn<PengajuanUpdateArg>;
+    const pengajuanUpdateCall = txPengajuanUpdateMock.mock.calls[0][0];
+    expect(pengajuanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
+    expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DITOLAK });
+  });
+
+  it('requires a reason for terminal rejection from flexible timeline', async () => {
+    const { service } = createService();
+
+    await expect(
+      service.updateTimelineStatus(pengajuanId, {
+        step: 'PELAPORAN',
+        status: 'REJECTED',
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
