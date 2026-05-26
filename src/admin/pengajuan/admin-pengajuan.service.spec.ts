@@ -12,6 +12,10 @@ describe('AdminPengajuanService status flow', () => {
     create: Record<string, unknown>;
     update: Record<string, unknown>;
   };
+  type SuratUpdateArg = {
+    data: Record<string, unknown>;
+    where: Record<string, unknown>;
+  };
   type MockedSingleArgFn<TArg> = jest.MockedFunction<(args: TArg) => unknown>;
 
   function createPengajuan(overrides: Record<string, unknown> = {}) {
@@ -135,6 +139,51 @@ describe('AdminPengajuanService status flow', () => {
     const pengajuanUpdateCall = txPengajuanUpdateMock.mock.calls[0][0];
     expect(pengajuanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
     expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DITOLAK });
+  });
+
+  it('stops the flow when flexible timeline rejects surat persetujuan', async () => {
+    const { service, tx } = createService(
+      createPengajuan({
+        surat_persetujuan: {
+          status: STATUS.DALAM_PROSES,
+          file_path: 'uploads/surat/surat.pdf',
+        },
+      }),
+    );
+    tx.surat_persetujuan.findUnique.mockResolvedValue({
+      status: STATUS.DALAM_PROSES,
+      file_path: 'uploads/surat/surat.pdf',
+    });
+
+    await service.updateTimelineStatus(pengajuanId, {
+      step: 'SURAT_PERSETUJUAN',
+      status: 'REJECTED',
+      note: 'Surat tidak jadi diterbitkan',
+    });
+
+    expect(tx.surat_persetujuan.update).toHaveBeenCalledTimes(1);
+    const suratUpdateMock = tx.surat_persetujuan
+      .update as MockedSingleArgFn<SuratUpdateArg>;
+    const suratUpdateCall = suratUpdateMock.mock.calls[0][0];
+    expect(suratUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
+    expect(suratUpdateCall.data.status).toBe(STATUS.DITOLAK);
+    expect(suratUpdateCall.data.catatan).toBe('Surat tidak jadi diterbitkan');
+    expect(suratUpdateCall.data.tanggal_konfirmasi).toBeNull();
+
+    expect(tx.pengajuan.update).toHaveBeenCalledTimes(1);
+    const pengajuanUpdateMock = tx.pengajuan
+      .update as MockedSingleArgFn<PengajuanUpdateArg>;
+    const pengajuanUpdateCall = pengajuanUpdateMock.mock.calls[0][0];
+    expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DITOLAK });
+    expect(tx.pengiriman_sarana.deleteMany).toHaveBeenCalledWith({
+      where: { pengajuan_id: pengajuanId },
+    });
+    expect(tx.laporan_kegiatan.deleteMany).toHaveBeenCalledWith({
+      where: { pengajuan_id: pengajuanId },
+    });
+    expect(tx.pencairan_dana.deleteMany).toHaveBeenCalledWith({
+      where: { pengajuan_id: pengajuanId },
+    });
   });
 
   it('requires a reason for terminal rejection from flexible timeline', async () => {
