@@ -53,6 +53,7 @@ describe('AdminPengajuanService status flow', () => {
       },
       laporan_kegiatan: {
         deleteMany: jest.fn(),
+        update: jest.fn(),
         upsert: jest.fn(),
       },
       pencairan_dana: {
@@ -137,6 +138,61 @@ describe('AdminPengajuanService status flow', () => {
     const txPengajuanUpdateMock = tx.pengajuan
       .update as MockedSingleArgFn<PengajuanUpdateArg>;
     const pengajuanUpdateCall = txPengajuanUpdateMock.mock.calls[0][0];
+    expect(pengajuanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
+    expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DITOLAK });
+  });
+
+  it('keeps the flow revisable when flexible timeline requests pelaporan revision', async () => {
+    const { service, tx } = createService();
+
+    await service.updateTimelineStatus(pengajuanId, {
+      step: 'PELAPORAN',
+      status: 'REVISION',
+      note: 'Laporan perlu diperbaiki',
+    });
+
+    expect(tx.laporan_kegiatan.upsert).toHaveBeenCalledTimes(1);
+    const laporanUpsertMock = tx.laporan_kegiatan
+      .upsert as MockedSingleArgFn<LaporanUpsertArg>;
+    const laporanUpsertCall = laporanUpsertMock.mock.calls[0][0];
+    expect(laporanUpsertCall.create.status).toBe(STATUS.DITOLAK);
+    expect(laporanUpsertCall.create.catatan_admin).toBe(
+      'Laporan perlu diperbaiki',
+    );
+    expect(laporanUpsertCall.update.status).toBe(STATUS.DITOLAK);
+    expect(laporanUpsertCall.update.catatan_admin).toBe(
+      'Laporan perlu diperbaiki',
+    );
+
+    expect(tx.pengajuan.update).toHaveBeenCalledTimes(1);
+    const txPengajuanUpdateMock = tx.pengajuan
+      .update as MockedSingleArgFn<PengajuanUpdateArg>;
+    const pengajuanUpdateCall = txPengajuanUpdateMock.mock.calls[0][0];
+    expect(pengajuanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
+    expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DALAM_PROSES });
+  });
+
+  it('stops the flow when using tolakLaporan', async () => {
+    const { service, tx } = createService();
+
+    await service.tolakLaporan(pengajuanId, {
+      catatan_admin: 'Laporan tidak sesuai dokumentasi',
+    });
+
+    expect(tx.laporan_kegiatan.update).toHaveBeenCalledTimes(1);
+    const laporanUpdateMock = tx.laporan_kegiatan
+      .update as MockedSingleArgFn<PengajuanUpdateArg>;
+    const laporanUpdateCall = laporanUpdateMock.mock.calls[0][0];
+    expect(laporanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
+    expect(laporanUpdateCall.data.status).toBe(STATUS.DITOLAK);
+    expect(laporanUpdateCall.data.catatan_admin).toBe(
+      'Laporan tidak sesuai dokumentasi',
+    );
+
+    expect(tx.pengajuan.update).toHaveBeenCalledTimes(1);
+    const pengajuanUpdateMock = tx.pengajuan
+      .update as MockedSingleArgFn<PengajuanUpdateArg>;
+    const pengajuanUpdateCall = pengajuanUpdateMock.mock.calls[0][0];
     expect(pengajuanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
     expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DITOLAK });
   });
