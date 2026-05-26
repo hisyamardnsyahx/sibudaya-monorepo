@@ -470,11 +470,13 @@ function ActionButton({
   label: string;
   onClick: () => void;
   disabled?: boolean;
-  variant?: "primary" | "danger" | "secondary";
+  variant?: "primary" | "danger" | "secondary" | "warning";
 }) {
   const bg =
     variant === "danger"
       ? "bg-red-600 hover:bg-red-700"
+      : variant === "warning"
+        ? "bg-[#fdb528] hover:bg-[#e7a11e]"
       : variant === "secondary"
         ? "border border-[rgba(38,43,67,0.18)] bg-white text-[rgba(38,43,67,0.78)] hover:bg-[rgba(38,43,67,0.04)]"
         : "bg-[#c23513] hover:bg-[#a62c10]";
@@ -515,6 +517,7 @@ export default function AdminStatusDetailPage() {
   const [paketOptions, setPaketOptions] = useState<PaketFasilitasi[]>([]);
   const [rejectReasonError, setRejectReasonError] = useState<string | null>(null);
   const [timelineRejectStep, setTimelineRejectStep] = useState<TimelineStep | null>(null);
+  const [timelineRejectMode, setTimelineRejectMode] = useState<"revision" | "terminal">("terminal");
   const [timelineRejectReason, setTimelineRejectReason] = useState("");
   const [timelineRejectReasonError, setTimelineRejectReasonError] = useState<string | null>(null);
   const [timelineRejectSuratFile, setTimelineRejectSuratFile] = useState<File | null>(null);
@@ -829,6 +832,18 @@ export default function AdminStatusDetailPage() {
     return "IN_PROGRESS";
   }
 
+  function canRequestUserRevision(step: TimelineStep): boolean {
+    return step.key === "PEMERIKSAAN" || step.key === "PELAPORAN";
+  }
+
+  function openTimelineRejectModal(step: TimelineStep, mode: "revision" | "terminal") {
+    setTimelineRejectStep(step);
+    setTimelineRejectMode(mode);
+    setTimelineRejectReason("");
+    setTimelineRejectReasonError(null);
+    setTimelineRejectSuratFile(null);
+  }
+
   function handleBadgeStatusChange(step: TimelineStep, nextStatus: TimelineStatus) {
     if (!data) return;
     const apiStep = mapStepKeyToApi(step.key);
@@ -879,10 +894,7 @@ export default function AdminStatusDetailPage() {
     }
 
     if (nextStatus === "rejected") {
-      setTimelineRejectStep(step);
-      setTimelineRejectReason("");
-      setTimelineRejectReasonError(null);
-      setTimelineRejectSuratFile(null);
+      openTimelineRejectModal(step, "terminal");
       return;
     }
 
@@ -917,20 +929,20 @@ export default function AdminStatusDetailPage() {
       try {
         setActionLoading(true);
         setTimelineRejectReasonError(null);
-        if (timelineRejectStep.key === "PEMERIKSAAN") {
+        if (timelineRejectMode === "revision" && timelineRejectStep.key === "PEMERIKSAAN") {
           await adminPengajuanApi.tolak(
             data.pengajuan_id,
             { catatan_pemeriksaan: reason },
             timelineRejectSuratFile ?? undefined,
           );
-        } else if (timelineRejectStep.key === "SURVEY") {
-          await adminPengajuanApi.tolakSurvey(data.pengajuan_id, reason, timelineRejectSuratFile ?? undefined);
-        } else if (timelineRejectStep.key === "PELAPORAN") {
+        } else if (timelineRejectMode === "revision" && timelineRejectStep.key === "PELAPORAN") {
           await adminPengajuanApi.tolakLaporan(
             data.pengajuan_id,
             { catatan_admin: reason },
             timelineRejectSuratFile ?? undefined,
           );
+        } else if (timelineRejectStep.key === "SURVEY") {
+          await adminPengajuanApi.tolakSurvey(data.pengajuan_id, reason, timelineRejectSuratFile ?? undefined);
         } else {
           const apiStep = mapStepKeyToApi(timelineRejectStep.key);
           if (!apiStep) return;
@@ -947,6 +959,7 @@ export default function AdminStatusDetailPage() {
         }
 
         setTimelineRejectStep(null);
+        setTimelineRejectMode("terminal");
         setTimelineRejectReason("");
         setTimelineRejectSuratFile(null);
         await fetchData();
@@ -1219,9 +1232,13 @@ export default function AdminStatusDetailPage() {
       {timelineRejectStep ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
           <div className="w-full max-w-[520px] rounded-[12px] bg-white p-6 shadow-[0_24px_60px_rgba(22,35,71,0.22)]">
-            <h2 className="text-[20px] font-semibold text-[rgba(38,43,67,0.9)]">Alasan Penolakan</h2>
+            <h2 className="text-[20px] font-semibold text-[rgba(38,43,67,0.9)]">
+              {timelineRejectMode === "revision" ? "Alasan Perlu Revisi" : "Alasan Penolakan"}
+            </h2>
             <p className="mt-2 text-[14px] text-[rgba(38,43,67,0.7)]">
-              Isi alasan penolakan.
+              {timelineRejectMode === "revision"
+                ? "Isi catatan revisi agar pemohon dapat memperbaiki pengajuan."
+                : "Isi alasan penolakan final. Pengajuan akan berhenti pada tahap ini."}
             </p>
 
             <textarea
@@ -1230,7 +1247,7 @@ export default function AdminStatusDetailPage() {
                 setTimelineRejectReason(e.target.value);
                 setTimelineRejectReasonError(null);
               }}
-              placeholder="Tulis alasan penolakan"
+              placeholder={timelineRejectMode === "revision" ? "Tulis catatan revisi" : "Tulis alasan penolakan"}
               rows={4}
               className="mt-4 w-full rounded-lg border border-[rgba(38,43,67,0.22)] px-3 py-2 text-[15px] outline-none"
             />
@@ -1303,13 +1320,19 @@ export default function AdminStatusDetailPage() {
                 variant="secondary"
                 onClick={() => {
                   setTimelineRejectStep(null);
+                  setTimelineRejectMode("terminal");
                   setTimelineRejectReason("");
                   setTimelineRejectReasonError(null);
                   setTimelineRejectSuratFile(null);
                 }}
                 disabled={actionLoading}
               />
-              <ActionButton label="Konfirmasi Tolak" variant="danger" onClick={submitTimelineReject} disabled={actionLoading} />
+              <ActionButton
+                label={timelineRejectMode === "revision" ? "Konfirmasi Revisi" : "Konfirmasi Tolak"}
+                variant={timelineRejectMode === "revision" ? "warning" : "danger"}
+                onClick={submitTimelineReject}
+                disabled={actionLoading}
+              />
             </div>
           </div>
         </div>
@@ -1736,14 +1759,16 @@ export default function AdminStatusDetailPage() {
                               >
                                 Tolak
                               </button>
-                              <button
-                                type="button"
-                                disabled={actionLoading}
-                                onClick={() => handleBadgeStatusChange(step, "in_progress")}
-                                className="inline-flex items-center justify-center rounded-lg bg-[#fff5e6] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-[#fdb528] transition-colors hover:bg-[#ffebd1] disabled:opacity-50"
-                              >
-                                Perlu Revisi
-                              </button>
+                              {canRequestUserRevision(step) ? (
+                                <button
+                                  type="button"
+                                  disabled={actionLoading}
+                                  onClick={() => openTimelineRejectModal(step, "revision")}
+                                  className="inline-flex items-center justify-center rounded-lg bg-[#fff5e6] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-[#fdb528] transition-colors hover:bg-[#ffebd1] disabled:opacity-50"
+                                >
+                                  Perlu Revisi
+                                </button>
+                              ) : null}
                               <button
                                 type="button"
                                 disabled={actionLoading}
