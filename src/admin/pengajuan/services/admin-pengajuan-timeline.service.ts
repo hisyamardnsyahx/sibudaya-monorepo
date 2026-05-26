@@ -125,12 +125,6 @@ export class AdminPengajuanTimelineService {
         }
 
         case 'SURAT_PERSETUJUAN': {
-          if (targetStatus === STATUS.DITOLAK) {
-            throw new BadRequestException(
-              'Penolakan step surat persetujuan belum didukung karena tidak ada kolom alasan penolakan',
-            );
-          }
-
           const surat = await tx.surat_persetujuan.findUnique({
             where: { pengajuan_id: pengajuanId },
           });
@@ -145,6 +139,7 @@ export class AdminPengajuanTimelineService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status: targetStatus,
+              catatan: targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
               tanggal_konfirmasi: targetStatus === STATUS.SELESAI ? now : null,
             },
           });
@@ -152,7 +147,10 @@ export class AdminPengajuanTimelineService {
           await tx.pengajuan.update({
             where: { pengajuan_id: pengajuanId },
             data: {
-              status: STATUS.DALAM_PROSES,
+              status:
+                targetStatus === STATUS.DITOLAK
+                  ? STATUS.DITOLAK
+                  : STATUS.DALAM_PROSES,
             },
           });
 
@@ -236,7 +234,9 @@ export class AdminPengajuanTimelineService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                !isPentas && targetStatus === STATUS.SELESAI
+                targetStatus === STATUS.DITOLAK
+                  ? STATUS.DITOLAK
+                  : !isPentas && targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
                   : STATUS.DALAM_PROSES,
             },
@@ -251,26 +251,30 @@ export class AdminPengajuanTimelineService {
             );
           }
 
-          if (targetStatus === STATUS.DITOLAK) {
-            throw new BadRequestException(
-              'Penolakan step pencairan belum didukung karena tidak ada kolom alasan penolakan',
-            );
-          }
-
           await tx.pencairan_dana.upsert({
             where: { pengajuan_id: pengajuanId },
             create: {
               pengajuan_id: pengajuanId,
               status: targetStatus,
+              catatan: targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
             },
-            update: { status: targetStatus },
+            update: { 
+              status: targetStatus,
+              ...(targetStatus === STATUS.DITOLAK
+                ? { catatan: rejectionNote }
+                : dto.note
+                  ? { catatan: dto.note }
+                  : {}),
+            },
           });
 
           await tx.pengajuan.update({
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.SELESAI
+                targetStatus === STATUS.DITOLAK
+                  ? STATUS.DITOLAK
+                  : targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
                   : STATUS.DALAM_PROSES,
             },

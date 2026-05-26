@@ -97,7 +97,7 @@ export class AdminPengajuanPemeriksaanService {
       where: { pengajuan_id: pengajuanId },
       data: {
         status_pemeriksaan: STATUS.DITOLAK,
-        status: STATUS.DALAM_PROSES,
+        status: STATUS.DITOLAK,
         catatan_pemeriksaan: rejectionNote,
         ...(suratPath && { surat_penolakan_file: suratPath }),
       },
@@ -106,7 +106,7 @@ export class AdminPengajuanPemeriksaanService {
     await this.notifierService.kirimNotifikasiUserDanSuperAdmin(
       userId,
       'Pengajuan Ditolak',
-      `Pemeriksaan data pengajuan ditolak. Silakan perbarui pengajuan atau batalkan pengajuan. ${rejectionNote}`.trim(),
+      `Pemeriksaan data pengajuan ditolak dan pengajuan dihentikan. ${rejectionNote}`.trim(),
     );
 
     return updated;
