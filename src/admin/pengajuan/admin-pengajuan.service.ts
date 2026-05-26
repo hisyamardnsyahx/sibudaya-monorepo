@@ -833,7 +833,9 @@ export class AdminPengajuanService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                !isPentas && targetStatus === STATUS.SELESAI
+                targetStatus === STATUS.DITOLAK
+                  ? STATUS.DITOLAK
+                  : !isPentas && targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
                   : STATUS.DALAM_PROSES,
             },
