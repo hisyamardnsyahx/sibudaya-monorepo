@@ -6,6 +6,11 @@ export function buildProtectedFileUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
 
   const apiBase = getPrimaryApiBase();
+  // Ensure we don't accidentally double the apiBase if the path already starts with it
+  if (path.startsWith(apiBase)) {
+    return path;
+  }
+
   const normalized = path.replace(/^\//, "");
 
   if (!normalized.startsWith("uploads/")) {
@@ -23,7 +28,18 @@ export function buildProtectedFileUrl(path: string): string {
 }
 
 export async function fetchProtectedFileObjectUrl(path: string): Promise<string> {
-  const url = /^https?:\/\//i.test(path) ? path : path.startsWith("/api/") ? withBasePath(path) : buildProtectedFileUrl(path);
+  let url = path;
+  if (!/^https?:\/\//i.test(path)) {
+    const apiBase = getPrimaryApiBase();
+    if (path.startsWith(apiBase)) {
+      url = path;
+    } else if (path.startsWith("/api/")) {
+      url = withBasePath(path);
+    } else {
+      url = buildProtectedFileUrl(path);
+    }
+  }
+
   const token = getAccessToken();
   const response = await fetch(url, {
     credentials: "include",
