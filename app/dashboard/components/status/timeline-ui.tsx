@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-export type TimelineStatus = "completed" | "in_progress" | "locked" | "rejected";
+export type TimelineStatus = "completed" | "in_progress" | "locked" | "revision" | "rejected";
 
 function CheckIcon() {
   return (
@@ -57,6 +57,13 @@ function getStatusConfig(status: TimelineStatus) {
       dotBgClassName: "bg-[rgba(255,77,73,0.16)]",
       dotTextClassName: "text-[#ff4d49]",
       icon: <LockIcon />,
+    },
+    revision: {
+      label: "Perlu Revisi",
+      chipClassName: "bg-[rgba(255,77,73,0.16)] text-[#ff4d49]",
+      dotBgClassName: "bg-[rgba(255,77,73,0.16)]",
+      dotTextClassName: "text-[#ff4d49]",
+      icon: <XIcon />,
     },
     rejected: {
       label: "Ditolak",

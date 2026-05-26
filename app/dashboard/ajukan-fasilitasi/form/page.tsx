@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { get, trim } from "lodash";
 import { z } from "zod";
@@ -22,10 +22,10 @@ import {
 } from "@/app/dashboard/components/forms/fields";
 import { FormPageHeader } from "@/app/dashboard/components/forms/page-header";
 import { FormStepper, type FormStep } from "@/app/dashboard/components/forms/stepper";
-import { lembagaApi, fasilitasiApi } from "@/app/lib/api";
+import { lembagaApi, fasilitasiApi, pengajuanApi } from "@/app/lib/api";
 import { pdfUploadValidation, validateUploadFile } from "@/app/lib/file-validation";
 import { setPendingSertifikatNikFile } from "@/app/lib/pengajuan-draft-store";
-import type { Lembaga, PaketFasilitasi } from "@/app/lib/types";
+import type { Lembaga, PaketFasilitasi, Pengajuan } from "@/app/lib/types";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
 const STATIC_PENTAS_PAKET_LIST: PaketFasilitasi[] = [
@@ -49,6 +49,37 @@ const STATIC_PENTAS_PAKET_LIST: PaketFasilitasi[] = [
 
 function toDateInput(value?: string | null) {
   return value ? (value.split("T")[0] ?? "") : "";
+}
+
+function buildRevisionDraft(p: Pengajuan): Record<string, unknown> {
+  const isPentas = p.jenis_fasilitasi_id === 1;
+  const selectedPaket = p.paket_fasilitasi?.nama_paket ?? p.jenis_kegiatan ?? "";
+
+  return {
+    revisionId: p.pengajuan_id,
+    jenisId: p.jenis_fasilitasi_id,
+    selectedPaket,
+    selectedPaketId: p.paket_id ?? "",
+    namaKegiatan: p.judul_kegiatan ?? "",
+    tujuanKegiatan: p.tujuan_kegiatan ?? "",
+    tanggalMulai: toDateInput(p.tanggal_mulai),
+    tanggalSelesai: toDateInput(p.tanggal_selesai),
+    alamatLengkap: isPentas ? p.lokasi_kegiatan ?? "" : p.alamat_pengiriman ?? "",
+    provinsi: p.provinsi ?? "Daerah Istimewa Yogyakarta",
+    kabupatenKota: p.kabupaten_kota ?? "",
+    kecamatan: p.kecamatan ?? "",
+    kelurahanDesa: p.kelurahan_desa ?? "",
+    kodePos: p.kode_pos ?? "",
+    namaPenerima: p.nama_penerima ?? "",
+    email: "",
+    nomorHp: "",
+    namaBank: p.nama_bank ?? "",
+    nomorRekening: p.nomor_rekening ?? "",
+    namaPemegangRekening: p.nama_pemegang_rekening ?? "",
+    totalDana: p.total_pengajuan_dana ? String(p.total_pengajuan_dana) : "",
+    alamatLembaga: p.lembaga_budaya?.alamat ?? "",
+    existingProposalFile: p.proposal_file ?? "",
+  };
 }
 
 type StepOneFormValues = {
@@ -99,6 +130,7 @@ export default function AjukanFasilitasiFormPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const jenisId = Number(searchParams.get("jenis") ?? "1");
+  const revisionId = searchParams.get("revisi");
 
   const [lembaga, setLembaga] = useState<Lembaga | null>(null);
   const [paketList, setPaketList] = useState<PaketFasilitasi[]>([]);
@@ -141,8 +173,9 @@ export default function AjukanFasilitasiFormPage() {
           .map((item) => trim(item.nama))
           .filter((name) => name.length > 0);
 
+        const revisionDraft = revisionId ? buildRevisionDraft(await pengajuanApi.getDetail(revisionId)) : {};
         const draftRaw = localStorage.getItem(FORM_STORAGE_KEY);
-        const draft = draftRaw ? (JSON.parse(draftRaw) as Partial<StepOneFormValues>) : {};
+        const draft = revisionId ? revisionDraft : draftRaw ? (JSON.parse(draftRaw) as Partial<StepOneFormValues>) : {};
 
         const nextValues: StepOneFormValues = {
           namaLembaga: String(get(draft, "namaLembaga", "")),
@@ -170,6 +203,21 @@ export default function AjukanFasilitasiFormPage() {
         reset(nextValues);
         setPaketList(paket);
         setJenisKesenianOptions(dynamicOptions);
+        if (revisionId) {
+          localStorage.setItem(
+            FORM_STORAGE_KEY,
+            JSON.stringify({
+              ...revisionDraft,
+              namaLembaga: nextValues.namaLembaga,
+              jenisKesenian: nextValues.jenisKesenian,
+              nik: nextValues.nik,
+              nikTanggalTerbit: nextValues.nikTanggalTerbit,
+              nikTanggalBerlakuSampai: nextValues.nikTanggalBerlakuSampai,
+              lembagaId: lem?.lembaga_id,
+              hasExistingSertifikat: Boolean(lem?.sertifikat_nik || lem?.sertifikat_file),
+            }),
+          );
+        }
         setLoadError(null);
       } catch {
         setPaketList([]);
@@ -181,7 +229,7 @@ export default function AjukanFasilitasiFormPage() {
     }
 
     void load();
-  }, [jenisId, reset]);
+  }, [jenisId, reset, revisionId]);
 
   const saveStep = handleSubmit((values) => {
     const selectedPaket = paketList.find((paket) => paket.nama_paket === values.selectedPaket);
@@ -241,7 +289,8 @@ export default function AjukanFasilitasiFormPage() {
       sessionStorage.removeItem("sertifikat_file_name");
     }
 
-    router.push(`/dashboard/ajukan-fasilitasi/form/step-2?jenis=${jenisId}`);
+    const revisionQuery = revisionId ? `&revisi=${revisionId}` : "";
+    router.push(`/dashboard/ajukan-fasilitasi/form/step-2?jenis=${jenisId}${revisionQuery}`);
   });
 
   if (loading) {

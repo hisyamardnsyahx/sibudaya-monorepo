@@ -11,7 +11,7 @@ import type { Pengajuan } from "@/app/lib/types";
 
 const SUBMIT_SUCCESS_NOTICE_KEY = "pengajuan_submit_notice";
 
-type SubmissionStatus = "selesai" | "dalam_proses" | "perlu_tindakan" | "ditolak";
+type SubmissionStatus = "selesai" | "dalam_proses" | "perlu_tindakan" | "perlu_revisi" | "ditolak";
 
 type SubmissionCategory = "Pentas" | "Hibah";
 
@@ -33,12 +33,14 @@ function needsUserAction(p: Pengajuan): boolean {
   const laporanBelumDiunggah = !p.laporan_kegiatan?.file_laporan;
 
   return Boolean(
-    p.status_pemeriksaan === "DITOLAK" ||
     (p.surat_persetujuan?.file_path && !p.surat_persetujuan.tanggal_konfirmasi) ||
       (isPentas && p.surat_persetujuan?.status === "SELESAI" && laporanBelumDiunggah) ||
-      (!isPentas && p.pengiriman_sarana?.status === "SELESAI" && laporanBelumDiunggah) ||
-      p.laporan_kegiatan?.status === "DITOLAK",
+      (!isPentas && p.pengiriman_sarana?.status === "SELESAI" && laporanBelumDiunggah),
   );
+}
+
+function needsRevision(p: Pengajuan): boolean {
+  return p.status !== "DITOLAK" && (p.status_pemeriksaan === "DITOLAK" || p.laporan_kegiatan?.status === "DITOLAK");
 }
 
 function mapPengajuanToSubmission(p: Pengajuan): Submission {
@@ -58,6 +60,7 @@ function mapPengajuanToSubmission(p: Pengajuan): Submission {
   let status: SubmissionStatus = "dalam_proses";
   if (p.status === "SELESAI") status = "selesai";
   else if (p.status === "DITOLAK" || hasTerminalRejectedStep) status = "ditolak";
+  else if (needsRevision(p)) status = "perlu_revisi";
   else if (needsUserAction(p)) status = "perlu_tindakan";
 
   return {
@@ -88,6 +91,10 @@ const statusStyles: Record<
   perlu_tindakan: {
     label: "Perlu Tindakan",
     className: "min-w-[101px] bg-[rgba(38,198,249,0.16)] text-[#26c6f9]",
+  },
+  perlu_revisi: {
+    label: "Perlu Revisi",
+    className: "min-w-[101px] bg-[rgba(255,77,73,0.16)] text-[#ff4d49]",
   },
   ditolak: {
     label: "Ditolak",
@@ -280,10 +287,14 @@ function SubmissionRow({ submission, isLast }: { submission: Submission; isLast:
       <div className="flex items-center justify-center px-5">
         <Link
           href={submission.actionHref}
-          className="inline-flex size-[34px] items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
+          className={
+            submission.status === "perlu_revisi"
+              ? "inline-flex h-[34px] items-center justify-center rounded-[8px] bg-[#c23513] px-3 text-[13px] font-medium leading-5 text-white transition-colors hover:bg-[#a62c10]"
+              : "inline-flex size-[34px] items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
+          }
           aria-label={`Lihat detail ${submission.activityName}`}
         >
-          <ArrowUpRightIcon />
+          {submission.status === "perlu_revisi" ? "Revisi" : <ArrowUpRightIcon />}
         </Link>
       </div>
     </div>
@@ -360,10 +371,14 @@ function SubmissionStatusTable({ submissions }: { submissions: Submission[] }) {
                   <p className="text-[13px] leading-[22px] text-[rgba(38,43,67,0.7)]">{submission.submittedAt}</p>
                   <Link
                     href={submission.actionHref}
-                    className="inline-flex size-[34px] items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
+                    className={
+                      submission.status === "perlu_revisi"
+                        ? "inline-flex h-[34px] items-center justify-center rounded-[8px] bg-[#c23513] px-3 text-[13px] font-medium leading-5 text-white transition-colors hover:bg-[#a62c10]"
+                        : "inline-flex size-[34px] items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
+                    }
                     aria-label={`Lihat detail ${submission.activityName}`}
                   >
-                    <ArrowUpRightIcon />
+                    {submission.status === "perlu_revisi" ? "Revisi" : <ArrowUpRightIcon />}
                   </Link>
                 </div>
               </div>

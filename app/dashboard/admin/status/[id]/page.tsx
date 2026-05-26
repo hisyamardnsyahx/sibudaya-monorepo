@@ -16,7 +16,7 @@ import type { PaketFasilitasi, Pengajuan } from "@/app/lib/types";
 /*  Types                                                              */
 /* ------------------------------------------------------------------ */
 
-type TimelineStatus = "completed" | "in_progress" | "locked" | "rejected";
+type TimelineStatus = "completed" | "in_progress" | "locked" | "revision" | "rejected";
 
 type TimelineStepKey =
   | "PENDAFTARAN"
@@ -78,6 +78,8 @@ function buildAdminPentasTimeline(p: Pengajuan): TimelineStep[] {
         ? "Data dan dokumen pengajuan telah diverifikasi dan dinyatakan sesuai ketentuan."
         : pemStatus === "rejected"
           ? `Pengajuan ditolak. ${p.catatan_pemeriksaan?.trim() || "Tidak ada alasan penolakan."}`
+          : pemStatus === "revision"
+            ? `Pengajuan perlu revisi. ${p.catatan_pemeriksaan?.trim() || "Tidak ada catatan revisi."}`
           : "Data pendaftaran telah berhasil dikirim. Lihat data pengajuan untuk memastikan kelengkapan dan kesesuaian data.",
     status: pemStatus,
     detailsTitle: pemStatus === "completed" && p.paket_fasilitasi ? "Detail paket yang selesai diverifikasi:" : undefined,
@@ -117,6 +119,8 @@ function buildAdminPentasTimeline(p: Pengajuan): TimelineStep[] {
         ? "Laporan kegiatan telah diverifikasi dan dinyatakan sesuai ketentuan."
         : laporanStatus === "rejected"
           ? `Laporan ditolak. ${p.laporan_kegiatan?.catatan_admin?.trim() || "Tidak ada alasan penolakan."}`
+          : laporanStatus === "revision"
+            ? `Laporan perlu revisi. ${p.laporan_kegiatan?.catatan_admin?.trim() || "Tidak ada catatan revisi."}`
           : "Silakan unggah laporan dan dokumentasi kegiatan setelah pelaksanaan pentas selesai.",
     status: laporanStatus,
     attachmentLabel: p.laporan_kegiatan?.file_laporan ? "Hasil Laporan:" : undefined,
@@ -175,6 +179,8 @@ function buildAdminHibahTimeline(p: Pengajuan): TimelineStep[] {
         ? "Data dan dokumen pengajuan telah diverifikasi dan dinyatakan sesuai ketentuan."
         : pemStatus === "rejected"
           ? `Pengajuan ditolak. ${p.catatan_pemeriksaan?.trim() || "Tidak ada alasan penolakan."}`
+          : pemStatus === "revision"
+            ? `Pengajuan perlu revisi. ${p.catatan_pemeriksaan?.trim() || "Tidak ada catatan revisi."}`
           : "Data pendaftaran telah berhasil dikirim dan sedang diperiksa oleh Admin Dinas Kebudayaan DIY untuk memastikan kelengkapan dan kesesuaian data.",
     status: pemStatus,
     action: pemStatus === "in_progress" ? { type: "setujui_pemeriksaan" } : undefined,
@@ -260,6 +266,8 @@ function buildAdminHibahTimeline(p: Pengajuan): TimelineStep[] {
         ? "Laporan kegiatan telah diverifikasi dan dinyatakan sesuai ketentuan."
         : laporanStatus === "rejected"
           ? `Laporan ditolak. ${p.laporan_kegiatan?.catatan_admin?.trim() || "Tidak ada alasan penolakan."}`
+          : laporanStatus === "revision"
+            ? `Laporan perlu revisi. ${p.laporan_kegiatan?.catatan_admin?.trim() || "Tidak ada catatan revisi."}`
           : "Silakan unggah laporan dan dokumentasi kegiatan saat fasilitas digunakan.",
     status: laporanStatus,
     attachmentLabel: p.laporan_kegiatan?.file_laporan ? "File Laporan:" : undefined,
@@ -279,7 +287,7 @@ function mapSubStatus(sub: string, overall: string): TimelineStatus {
   if (overall === "DITOLAK" && sub === "DITOLAK") return "rejected";
   if (sub === "SELESAI" || sub === "DISETUJUI") return "completed";
   if (sub === "DALAM_PROSES" || sub === "MENUNGGU") return "in_progress";
-  if (sub === "DITOLAK") return "rejected";
+  if (sub === "DITOLAK") return "revision";
   return "locked";
 }
 
@@ -302,6 +310,7 @@ function formatDate(dateStr: string): string {
 function getOverallChipStatus(p: Pengajuan): TimelineStatus {
   if (p.status === "SELESAI") return "completed";
   if (p.status === "DITOLAK") return "rejected";
+  if (p.status_pemeriksaan === "DITOLAK" || p.laporan_kegiatan?.status === "DITOLAK") return "revision";
   return "in_progress";
 }
 
@@ -817,7 +826,7 @@ export default function AdminStatusDetailPage() {
   const namaKegiatan = data.lembaga_budaya?.nama_lembaga ?? data.judul_kegiatan ?? data.jenis_kegiatan ?? "-";
   const tanggalPengajuan = formatDate(data.tanggal_pengajuan);
 
-  function getSelectableStatuses(step: TimelineStep): TimelineStatus[] {
+  function getSelectableStatuses(): TimelineStatus[] {
     return [];
   }
 
@@ -1652,7 +1661,7 @@ export default function AdminStatusDetailPage() {
                         <div className="hidden items-start justify-end pt-3 md:flex">
                           <StatusBadgeControl
                             status={step.status}
-                            options={getSelectableStatuses(step)}
+                            options={getSelectableStatuses()}
                             onSelect={(value) => handleBadgeStatusChange(step, value)}
                             disabled={actionLoading}
                           />
@@ -1664,7 +1673,7 @@ export default function AdminStatusDetailPage() {
                           <div className="mb-2 md:hidden">
                             <StatusBadgeControl
                               status={step.status}
-                              options={getSelectableStatuses(step)}
+                              options={getSelectableStatuses()}
                               onSelect={(value) => handleBadgeStatusChange(step, value)}
                               disabled={actionLoading}
                             />
@@ -1748,7 +1757,7 @@ export default function AdminStatusDetailPage() {
 
                           {renderStepActions(step)}
 
-                          {step.key !== "PENDAFTARAN" && step.status !== "locked" && step.status !== "completed" && (
+                          {step.key !== "PENDAFTARAN" && step.status === "in_progress" && (
                             <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-[rgba(38,43,67,0.1)] pt-4">
                               <p className="w-full text-[13px] font-medium text-[rgba(38,43,67,0.5)]">Ubah Status Tahap Ini:</p>
                               <button

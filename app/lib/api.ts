@@ -17,6 +17,8 @@ import type {
   Pengajuan,
   CreatePengajuanPentasDto,
   CreatePengajuanHibahDto,
+  UpdatePengajuanPentasDto,
+  UpdatePengajuanHibahDto,
   Notifikasi,
   FilterPengajuanDto,
   SetujuiPemeriksaanDto,
@@ -478,6 +480,26 @@ export const pengajuanApi = {
       if (value !== undefined) formData.append(key, String(value));
     });
     return apiMultipartFetch<Pengajuan>("/pengajuan/hibah", formData);
+  },
+
+  /** Revisi pengajuan fasilitasi pentas setelah diminta admin */
+  revisiPentas(pengajuanId: string, dto: UpdatePengajuanPentasDto, proposalFile?: File): Promise<Pengajuan> {
+    const formData = new FormData();
+    if (proposalFile) formData.append("proposal_file", proposalFile);
+    Object.entries(dto).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) formData.append(key, String(value));
+    });
+    return apiMultipartFetch<Pengajuan>(`/pengajuan/${pengajuanId}/revisi/pentas`, formData, "PATCH");
+  },
+
+  /** Revisi pengajuan fasilitasi hibah setelah diminta admin */
+  revisiHibah(pengajuanId: string, dto: UpdatePengajuanHibahDto, proposalFile?: File): Promise<Pengajuan> {
+    const formData = new FormData();
+    if (proposalFile) formData.append("proposal_file", proposalFile);
+    Object.entries(dto).forEach(([key, value]) => {
+      if (value !== undefined && value !== null) formData.append(key, String(value));
+    });
+    return apiMultipartFetch<Pengajuan>(`/pengajuan/${pengajuanId}/revisi/hibah`, formData, "PATCH");
   },
 
   /** Daftar pengajuan milik user */
