@@ -430,7 +430,7 @@ export interface UpdateTimelineStatusDto {
     | "PENGIRIMAN"
     | "PELAPORAN"
     | "PENCAIRAN";
-  status: "IN_PROGRESS" | "COMPLETED" | "REJECTED";
+  status: "IN_PROGRESS" | "COMPLETED" | "REJECTED" | "REVISION";
   note?: string;
 }
 
