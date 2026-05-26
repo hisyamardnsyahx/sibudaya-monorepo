@@ -68,6 +68,8 @@ function buildPentasTimeline(p: Pengajuan): TimelineStep[] {
         : undefined,
   });
 
+  if (isTerminalRejected && pemeriksaanStatus === "rejected") return steps;
+
   // Step 3: Surat Persetujuan
   const suratStatus = p.surat_persetujuan ? mapSubStatus(p.surat_persetujuan.status, p.status) : deriveLockedOrNext(pemeriksaanStatus);
   steps.push({
@@ -156,6 +158,8 @@ function buildHibahTimeline(p: Pengajuan): TimelineStep[] {
           : "Data pendaftaran telah berhasil dikirim. Menunggu verifikasi oleh pihak Admin.",
     status: pemeriksaanStatus,
   });
+
+  if (isTerminalRejected && pemeriksaanStatus === "rejected") return steps;
 
   // Step 3: Survey Lapangan
   const surveyStatus = p.survey_lapangan ? mapSubStatus(p.survey_lapangan.status, p.status) : deriveLockedOrNext(pemeriksaanStatus);
