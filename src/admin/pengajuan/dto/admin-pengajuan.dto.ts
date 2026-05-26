@@ -113,15 +113,18 @@ export class UpdateTimelineStatusDto {
     | 'PELAPORAN'
     | 'PENCAIRAN';
 
-  @ApiProperty({ enum: ['IN_PROGRESS', 'COMPLETED', 'REJECTED'] })
-  @IsIn(['IN_PROGRESS', 'COMPLETED', 'REJECTED'])
+  @ApiProperty({ enum: ['IN_PROGRESS', 'COMPLETED', 'REJECTED', 'REVISION'] })
+  @IsIn(['IN_PROGRESS', 'COMPLETED', 'REJECTED', 'REVISION'])
   @IsString()
-  status: 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED';
+  status: 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | 'REVISION';
 
   @ApiPropertyOptional({
-    description: 'Alasan penolakan. Wajib saat status = REJECTED',
+    description: 'Alasan penolakan/revisi. Wajib saat status = REJECTED atau REVISION',
   })
-  @ValidateIf((o: UpdateTimelineStatusDto) => o.status === 'REJECTED')
+  @ValidateIf(
+    (o: UpdateTimelineStatusDto) =>
+      o.status === 'REJECTED' || o.status === 'REVISION',
+  )
   @IsString()
   @IsNotEmpty()
   note?: string;

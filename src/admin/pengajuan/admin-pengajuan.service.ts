@@ -423,9 +423,16 @@ export class AdminPengajuanService {
 
     const userId = pengajuan.lembaga_budaya.user_id;
 
-    await this.prisma.laporan_kegiatan.update({
-      where: { pengajuan_id: pengajuanId },
-      data: { status: STATUS.DITOLAK, catatan_admin: rejectionNote },
+    await this.prisma.$transaction(async (tx) => {
+      await tx.laporan_kegiatan.update({
+        where: { pengajuan_id: pengajuanId },
+        data: { status: STATUS.DITOLAK, catatan_admin: rejectionNote },
+      });
+
+      await tx.pengajuan.update({
+        where: { pengajuan_id: pengajuanId },
+        data: { status: STATUS.DITOLAK },
+      });
     });
 
     await this.prisma.pengajuan.update({
@@ -438,7 +445,7 @@ export class AdminPengajuanService {
     await this.kirimNotifikasiUserDanSuperAdmin(
       userId,
       'Laporan Kegiatan Ditolak',
-      `Laporan kegiatan Anda perlu diperbaiki. Alasan: ${rejectionNote}`,
+      `Laporan kegiatan ditolak dan pengajuan dihentikan. Alasan: ${rejectionNote}`,
     );
 
     return { message: 'Laporan ditolak' };
@@ -608,13 +615,16 @@ export class AdminPengajuanService {
     const targetStatus =
       dto.status === 'COMPLETED'
         ? STATUS.SELESAI
-        : dto.status === 'REJECTED'
+        : dto.status === 'REJECTED' || dto.status === 'REVISION'
           ? STATUS.DITOLAK
           : STATUS.DALAM_PROSES;
+    const isRevision = dto.status === 'REVISION';
     const rejectionNote = dto.note?.trim();
 
     if (targetStatus === STATUS.DITOLAK && !rejectionNote) {
-      throw new BadRequestException('Alasan penolakan wajib diisi');
+      throw new BadRequestException(
+        isRevision ? 'Catatan revisi wajib diisi' : 'Alasan penolakan wajib diisi',
+      );
     }
 
     await this.prisma.$transaction(async (tx) => {
@@ -628,7 +638,7 @@ export class AdminPengajuanService {
                   ? STATUS.DISETUJUI
                   : targetStatus,
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : STATUS.DALAM_PROSES,
               ...(targetStatus === STATUS.DITOLAK
@@ -732,7 +742,7 @@ export class AdminPengajuanService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : STATUS.DALAM_PROSES,
             },
@@ -777,7 +787,7 @@ export class AdminPengajuanService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : STATUS.DALAM_PROSES,
             },
@@ -831,7 +841,7 @@ export class AdminPengajuanService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : !isPentas && targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
@@ -869,7 +879,7 @@ export class AdminPengajuanService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status:
-                targetStatus === STATUS.DITOLAK
+                targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
