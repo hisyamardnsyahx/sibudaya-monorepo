@@ -36,6 +36,7 @@ export class PengajuanRevisionService {
     if (pengajuan.jenis_fasilitasi_id !== 1) {
       throw new BadRequestException('Pengajuan ini bukan jenis Pentas');
     }
+    this.assertNotTerminalRejected(pengajuan.status);
     this.assertionService.assertCanRevise(pengajuan.status_pemeriksaan);
 
     const updateData: Record<string, unknown> = {
@@ -104,6 +105,7 @@ export class PengajuanRevisionService {
     if (pengajuan.jenis_fasilitasi_id !== 2) {
       throw new BadRequestException('Pengajuan ini bukan jenis Hibah');
     }
+    this.assertNotTerminalRejected(pengajuan.status);
     this.assertionService.assertCanRevise(pengajuan.status_pemeriksaan);
 
     const updateData: Record<string, unknown> = {
@@ -159,6 +161,7 @@ export class PengajuanRevisionService {
       pengajuanId,
       userId,
     );
+    this.assertNotTerminalRejected(pengajuan.status);
     this.assertionService.assertCanRevise(pengajuan.status_pemeriksaan);
 
     const updated = await this.prisma.pengajuan.update({
@@ -177,5 +180,13 @@ export class PengajuanRevisionService {
     );
 
     return updated;
+  }
+
+  private assertNotTerminalRejected(status: string) {
+    if (status === STATUS.DITOLAK) {
+      throw new BadRequestException(
+        'Pengajuan sudah ditolak dan tidak dapat direvisi',
+      );
+    }
   }
 }
