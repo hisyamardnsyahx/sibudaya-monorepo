@@ -97,6 +97,8 @@ function buildAdminPentasTimeline(p: Pengajuan): TimelineStep[] {
     description:
       suratStatus === "completed"
         ? "Surat persetujuan telah diterima dan dikonfirmasi di Kantor Dinas Kebudayaan DIY."
+        : suratStatus === "rejected"
+          ? `Surat persetujuan ditolak. ${p.surat_persetujuan?.catatan?.trim() || "Tidak ada alasan penolakan."}`
         : "Surat persetujuan telah diterbitkan. Pemohon wajib mengunduh surat persetujuan dan melakukan penandatanganan secara langsung di Kantor Dinas Kebudayaan DIY.",
     status: suratStatus,
     attachmentLabel: p.surat_persetujuan?.file_path ? "Surat Persetujuan:" : undefined,
@@ -211,6 +213,8 @@ function buildAdminHibahTimeline(p: Pengajuan): TimelineStep[] {
     description:
       suratStatus === "completed"
         ? "Surat persetujuan telah diterima dan dikonfirmasi di Kantor Dinas Kebudayaan DIY."
+        : suratStatus === "rejected"
+          ? `Surat persetujuan ditolak. ${p.surat_persetujuan?.catatan?.trim() || "Tidak ada alasan penolakan."}`
         : "Surat persetujuan telah diterbitkan. Pemohon wajib mengunduh surat persetujuan dan melakukan penandatanganan secara langsung di Kantor Dinas Kebudayaan DIY.",
     status: suratStatus,
     attachmentLabel: p.surat_persetujuan?.file_path ? "Surat Persetujuan:" : undefined,

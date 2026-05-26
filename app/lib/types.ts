@@ -259,6 +259,7 @@ export interface SuratPersetujuan {
   file_path: string;
   tanggal_terbit: string;
   status: string;
+  catatan?: string | null;
   tanggal_konfirmasi: string | null;
 }
 
