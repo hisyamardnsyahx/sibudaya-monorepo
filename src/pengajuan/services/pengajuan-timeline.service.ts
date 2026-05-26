@@ -93,7 +93,8 @@ export class PengajuanTimelineService {
         code: 'PEMERIKSAAN',
         title: 'Pemeriksaan Data oleh Admin dan Penetapan Paket Fasilitas',
         status: pemeriksaanStatus,
-        actions: pemeriksaanRejected
+        is_terminal: data.status === STATUS.DITOLAK && pemeriksaanRejected,
+        actions: pemeriksaanRejected && data.status !== STATUS.DITOLAK
           ? {
               can_batalkan_pengajuan: true,
               can_perbarui_pengajuan: true,

@@ -92,7 +92,7 @@ describe('AdminPengajuanService status flow', () => {
     return { service, prisma, tx, notifikasiService };
   }
 
-  it('keeps pemeriksaan rejection as revisable instead of terminal when using tolakPemeriksaan', async () => {
+  it('stops the flow when using tolakPemeriksaan', async () => {
     const { service, prisma } = createService();
 
     await service.tolakPemeriksaan(pengajuanId, {
@@ -105,7 +105,7 @@ describe('AdminPengajuanService status flow', () => {
     const pemeriksaanUpdateCall = pengajuanUpdateMock.mock.calls[0][0];
     expect(pemeriksaanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
     expect(pemeriksaanUpdateCall.data.status_pemeriksaan).toBe(STATUS.DITOLAK);
-    expect(pemeriksaanUpdateCall.data.status).toBe(STATUS.DALAM_PROSES);
+    expect(pemeriksaanUpdateCall.data.status).toBe(STATUS.DITOLAK);
     expect(pemeriksaanUpdateCall.data.catatan_pemeriksaan).toBe(
       'Lengkapi proposal',
     );
