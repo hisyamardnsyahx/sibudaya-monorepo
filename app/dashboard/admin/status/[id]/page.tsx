@@ -845,6 +845,13 @@ export default function AdminStatusDetailPage() {
     return "IN_PROGRESS";
   }
 
+  function mapTimelineStepToApi(step: TimelineStep): Exclude<TimelineStepKey, "PENDAFTARAN"> {
+    if (step.key === "PENDAFTARAN") {
+      throw new Error("Step pendaftaran tidak dapat diubah manual");
+    }
+    return step.key;
+  }
+
   function canRequestUserRevision(step: TimelineStep): boolean {
     return step.key === "PEMERIKSAAN" || step.key === "PELAPORAN";
   }
@@ -934,7 +941,7 @@ export default function AdminStatusDetailPage() {
 
     const reason = timelineRejectReason.trim();
     if (!reason) {
-      setTimelineRejectReasonError("Alasan penolakan wajib diisi");
+      setTimelineRejectReasonError(timelineRejectMode === "revision" ? "Catatan revisi wajib diisi" : "Alasan penolakan wajib diisi");
       return;
     }
 
@@ -942,18 +949,12 @@ export default function AdminStatusDetailPage() {
       try {
         setActionLoading(true);
         setTimelineRejectReasonError(null);
-        if (timelineRejectMode === "revision" && timelineRejectStep.key === "PEMERIKSAAN") {
-          await adminPengajuanApi.tolak(
-            data.pengajuan_id,
-            { catatan_pemeriksaan: reason },
-            timelineRejectSuratFile ?? undefined,
-          );
-        } else if (timelineRejectMode === "revision" && timelineRejectStep.key === "PELAPORAN") {
-          await adminPengajuanApi.tolakLaporan(
-            data.pengajuan_id,
-            { catatan_admin: reason },
-            timelineRejectSuratFile ?? undefined,
-          );
+        if (timelineRejectMode === "revision") {
+          await adminPengajuanApi.updateTimelineStatus(data.pengajuan_id, {
+            step: mapTimelineStepToApi(timelineRejectStep),
+            status: "REVISION",
+            note: reason,
+          });
         } else if (timelineRejectStep.key === "SURVEY") {
           await adminPengajuanApi.tolakSurvey(data.pengajuan_id, reason, timelineRejectSuratFile ?? undefined);
         } else {
