@@ -28,6 +28,12 @@ export class PengajuanLaporanService {
       userId,
     );
 
+    if (pengajuan.status === STATUS.DITOLAK) {
+      throw new BadRequestException(
+        'Pengajuan sudah ditolak dan tidak dapat mengunggah laporan',
+      );
+    }
+
     this.assertionService.assertLaporanUnlocked(pengajuan);
 
     const existing = await this.prisma.laporan_kegiatan.findUnique({

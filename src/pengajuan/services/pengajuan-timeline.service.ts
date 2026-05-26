@@ -129,8 +129,9 @@ export class PengajuanTimelineService {
         status: forceBelumTersedia(
           pemeriksaanRejected ? STATUS.BELUM_TERSEDIA : laporanStatus,
         ),
+        is_terminal: data.status === STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK,
         actions:
-          laporanStatus === STATUS.DITOLAK
+          data.status !== STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK
             ? { can_unggah_ulang_laporan: true }
             : undefined,
       });
@@ -155,8 +156,9 @@ export class PengajuanTimelineService {
         status: forceBelumTersedia(
           pemeriksaanRejected ? STATUS.BELUM_TERSEDIA : laporanStatus,
         ),
+        is_terminal: data.status === STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK,
         actions:
-          laporanStatus === STATUS.DITOLAK
+          data.status !== STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK
             ? { can_unggah_ulang_laporan: true }
             : undefined,
       });
