@@ -27,6 +27,9 @@ type TimelineStep = {
   attachmentFile?: string;
   scheduledDate?: string;
   canUploadLaporan?: boolean;
+  canUploadProposalRevision?: boolean;
+  revisionAttachmentFile?: string;
+  revisionAttachmentPath?: string;
   attachmentPath?: string;
 };
 
@@ -66,6 +69,10 @@ function buildPentasTimeline(p: Pengajuan): TimelineStep[] {
             ...(p.paket_fasilitasi.nilai_bantuan ? [`Nilai Bantuan: Rp ${Number(p.paket_fasilitasi.nilai_bantuan).toLocaleString("id-ID")}`] : []),
           ]
         : undefined,
+    canUploadProposalRevision: pemeriksaanStatus === "revision" && p.status !== "DITOLAK",
+    revisionAttachmentFile:
+      pemeriksaanStatus === "revision" && p.surat_penolakan_file ? extractFilename(p.surat_penolakan_file) : undefined,
+    revisionAttachmentPath: pemeriksaanStatus === "revision" ? p.surat_penolakan_file ?? undefined : undefined,
   });
 
   if (isTerminalRejected && pemeriksaanStatus === "rejected") return steps;
@@ -104,6 +111,9 @@ function buildPentasTimeline(p: Pengajuan): TimelineStep[] {
     canUploadLaporan:
       !isTerminalRejected &&
       (laporanStatus === "revision" || (laporanStatus === "in_progress" && !p.laporan_kegiatan?.file_laporan)),
+    revisionAttachmentFile:
+      laporanStatus === "revision" && p.surat_penolakan_file ? extractFilename(p.surat_penolakan_file) : undefined,
+    revisionAttachmentPath: laporanStatus === "revision" ? p.surat_penolakan_file ?? undefined : undefined,
     attachmentLabel: p.laporan_kegiatan?.file_laporan ? "Hasil Laporan:" : undefined,
     attachmentFile: p.laporan_kegiatan?.file_laporan ? extractFilename(p.laporan_kegiatan.file_laporan) : undefined,
     attachmentPath: p.laporan_kegiatan?.file_laporan ?? undefined,
@@ -157,6 +167,10 @@ function buildHibahTimeline(p: Pengajuan): TimelineStep[] {
             ? `Pengajuan perlu revisi. ${p.catatan_pemeriksaan?.trim() || "Tidak ada catatan revisi."}`
           : "Data pendaftaran telah berhasil dikirim. Menunggu verifikasi oleh pihak Admin.",
     status: pemeriksaanStatus,
+    canUploadProposalRevision: pemeriksaanStatus === "revision" && p.status !== "DITOLAK",
+    revisionAttachmentFile:
+      pemeriksaanStatus === "revision" && p.surat_penolakan_file ? extractFilename(p.surat_penolakan_file) : undefined,
+    revisionAttachmentPath: pemeriksaanStatus === "revision" ? p.surat_penolakan_file ?? undefined : undefined,
   });
 
   if (isTerminalRejected && pemeriksaanStatus === "rejected") return steps;
@@ -246,6 +260,9 @@ function buildHibahTimeline(p: Pengajuan): TimelineStep[] {
     canUploadLaporan:
       !isTerminalRejected &&
       (laporanStatus === "revision" || (laporanStatus === "in_progress" && !p.laporan_kegiatan?.file_laporan)),
+    revisionAttachmentFile:
+      laporanStatus === "revision" && p.surat_penolakan_file ? extractFilename(p.surat_penolakan_file) : undefined,
+    revisionAttachmentPath: laporanStatus === "revision" ? p.surat_penolakan_file ?? undefined : undefined,
     attachmentLabel: p.laporan_kegiatan?.file_laporan ? "Hasil Laporan:" : undefined,
     attachmentFile: p.laporan_kegiatan?.file_laporan ? extractFilename(p.laporan_kegiatan.file_laporan) : undefined,
     attachmentPath: p.laporan_kegiatan?.file_laporan ?? undefined,
@@ -336,6 +353,14 @@ function UploadCloudIcon() {
   );
 }
 
+function ArrowUpRightSmallIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M7 17L17 7M17 7H7M17 7V17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Status Chip                                                        */
 /* ------------------------------------------------------------------ */
@@ -395,6 +420,15 @@ function PdfFileChip({ filename }: { filename: string }) {
   );
 }
 
+function DataRow({ label, value }: { label: string; value: string | number | null | undefined }) {
+  return (
+    <div className="grid gap-1 rounded-[8px] bg-[rgba(38,43,67,0.04)] px-3 py-2 sm:grid-cols-[160px_minmax(0,1fr)]">
+      <dt className="text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.55)]">{label}</dt>
+      <dd className="min-w-0 break-words text-[14px] font-medium leading-5 text-[rgba(38,43,67,0.86)]">{value ?? "-"}</dd>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ */
 /*  Main Page                                                          */
 /* ------------------------------------------------------------------ */
@@ -409,11 +443,14 @@ export default function UserStatusDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [selectedLaporanFile, setSelectedLaporanFile] = useState<File | null>(null);
+  const [selectedProposalFile, setSelectedProposalFile] = useState<File | null>(null);
   const [templateLaporanUrl, setTemplateLaporanUrl] = useState<string | null>(null);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
   const [previewPdfTitle, setPreviewPdfTitle] = useState<string>("Preview PDF");
+  const [showDataModal, setShowDataModal] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const proposalFileInputRef = useRef<HTMLInputElement>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -458,6 +495,26 @@ export default function UserStatusDetailPage() {
     }
 
     setSelectedLaporanFile(file);
+  }
+
+  function handleSelectProposalFile(file: File | null) {
+    if (!file) {
+      setSelectedProposalFile(null);
+      return;
+    }
+
+    const validationMessage = validateUploadFile(file, {
+      ...pdfUploadValidation,
+      label: "Proposal",
+    });
+
+    if (validationMessage) {
+      setSelectedProposalFile(null);
+      showToast(validationMessage, "error");
+      return;
+    }
+
+    setSelectedProposalFile(file);
   }
 
   async function openPdfPreview(path: string, title?: string) {
@@ -509,6 +566,32 @@ export default function UserStatusDetailPage() {
     }
   }
 
+  async function handleUploadProposalRevision() {
+    if (!data) return;
+
+    if (!selectedProposalFile) {
+      showToast("Proposal revisi wajib diunggah", "error");
+      return;
+    }
+
+    try {
+      setUploading(true);
+      if (data.jenis_fasilitasi_id === 1) {
+        await pengajuanApi.revisiPentas(data.pengajuan_id, {}, selectedProposalFile);
+      } else {
+        await pengajuanApi.revisiHibah(data.pengajuan_id, {}, selectedProposalFile);
+      }
+      setSelectedProposalFile(null);
+      showToast("Proposal revisi berhasil diunggah.", "success");
+      await fetchData();
+    } catch (err: unknown) {
+      const msg = err && typeof err === "object" && "message" in err ? String(err.message) : "Gagal mengunggah proposal revisi";
+      showToast(msg, "error");
+    } finally {
+      setUploading(false);
+    }
+  }
+
   if (loading) {
     return (
       <section className="flex h-full items-center justify-center">
@@ -538,6 +621,7 @@ export default function UserStatusDetailPage() {
   const namaKegiatan = data.lembaga_budaya?.nama_lembaga ?? data.judul_kegiatan ?? data.jenis_kegiatan ?? "-";
   const tanggalPengajuan = formatDate(data.tanggal_pengajuan);
   const canRevisePengajuan = data.status !== "DITOLAK" && data.status_pemeriksaan === "DITOLAK";
+  const suratPenolakanTitle = overallStatus === "revision" ? "Surat Revisi" : "Surat Penolakan";
 
   return (
     <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
@@ -654,14 +738,83 @@ export default function UserStatusDetailPage() {
                             </div>
                           )}
 
-                          {canRevisePengajuan && step.status === "revision" && step.title.includes("Pemeriksaan") ? (
+                          {(() => {
+                            const revisionAttachmentPath =
+                              step.status === "revision" ? step.revisionAttachmentPath ?? data.surat_penolakan_file ?? undefined : undefined;
+                            const revisionAttachmentFile =
+                              step.revisionAttachmentFile ?? (revisionAttachmentPath ? extractFilename(revisionAttachmentPath) : undefined);
+
+                            return revisionAttachmentPath && revisionAttachmentFile ? (
+                              <div className="mt-4 space-y-2">
+                                <p className="text-[15px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+                                  Surat Revisi:
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => openPdfPreview(revisionAttachmentPath, "Surat Revisi")}
+                                  className="inline-flex max-w-full"
+                                >
+                                  <PdfFileChip filename={revisionAttachmentFile} />
+                                </button>
+                              </div>
+                            ) : null;
+                          })()}
+
+                          {step.title.includes("Pemeriksaan") && step.status !== "locked" && !step.canUploadProposalRevision ? (
                             <div className="mt-4">
-                              <Link
-                                href={`/dashboard/ajukan-fasilitasi/form?jenis=${data.jenis_fasilitasi_id}&revisi=${data.pengajuan_id}`}
-                                className="inline-flex w-fit items-center justify-center rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
+                              <button
+                                type="button"
+                                onClick={() => setShowDataModal(true)}
+                                className="inline-flex w-fit items-center justify-center gap-2 rounded-lg bg-[#c23513] px-[18px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
                               >
-                                Revisi Pengajuan
-                              </Link>
+                                Lihat Data Pengajuan
+                                <ArrowUpRightSmallIcon />
+                              </button>
+                            </div>
+                          ) : null}
+
+                          {canRevisePengajuan && step.canUploadProposalRevision ? (
+                            <div className="mt-4 flex flex-col gap-2">
+                              <input
+                                ref={proposalFileInputRef}
+                                type="file"
+                                accept=".pdf,application/pdf"
+                                className="hidden"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0] ?? null;
+                                  handleSelectProposalFile(file);
+                                  e.currentTarget.value = "";
+                                }}
+                              />
+                              {selectedProposalFile ? (
+                                <div className="inline-flex max-w-full items-center gap-2 rounded-[8px] border border-[rgba(38,43,67,0.14)] bg-[rgba(38,43,67,0.04)] px-3 py-2">
+                                  <span className="inline-flex h-5 min-w-4 items-center justify-center rounded-[3px] bg-[#d61010] px-[2px] text-[8px] font-bold leading-none text-white">
+                                    FILE
+                                  </span>
+                                  <p className="truncate text-[14px] leading-5 text-[rgba(38,43,67,0.72)]" title={selectedProposalFile.name}>
+                                    File dipilih: <span className="font-medium text-[rgba(38,43,67,0.9)]">{selectedProposalFile.name}</span>
+                                  </p>
+                                </div>
+                              ) : null}
+                              <div className="flex flex-wrap gap-2">
+                                <button
+                                  type="button"
+                                  disabled={uploading}
+                                  onClick={() => proposalFileInputRef.current?.click()}
+                                  className="inline-flex w-fit items-center justify-center gap-2 rounded-lg border border-[rgba(38,43,67,0.22)] px-[20px] py-2 text-[15px] font-medium capitalize leading-[22px] text-[rgba(38,43,67,0.78)] transition-colors hover:bg-[rgba(38,43,67,0.04)] disabled:opacity-50"
+                                >
+                                  Pilih Proposal
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={uploading}
+                                  onClick={() => handleUploadProposalRevision()}
+                                  className="inline-flex w-fit items-center justify-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium capitalize leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10] disabled:opacity-50"
+                                >
+                                  {uploading ? "Mengunggah..." : "Upload Ulang Proposal"}
+                                  <UploadCloudIcon />
+                                </button>
+                              </div>
                             </div>
                           ) : null}
 
@@ -779,25 +932,115 @@ export default function UserStatusDetailPage() {
                 </div>
               </div>
 
-          {data.surat_penolakan_file ? (
+          {data.surat_penolakan_file && overallStatus !== "revision" ? (
             <div className="mt-6 rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
               <h2 className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">
-                Surat Penolakan
+                {suratPenolakanTitle}
               </h2>
               <p className="mt-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.7)]">
-                Surat penolakan dari admin tersedia dan dapat diakses melalui tautan berikut.
+                {suratPenolakanTitle} dari admin tersedia dan dapat diakses melalui tautan berikut.
               </p>
               <button
                 type="button"
-                onClick={() => openPdfPreview(data.surat_penolakan_file!, "Surat Penolakan")}
+                onClick={() => openPdfPreview(data.surat_penolakan_file!, suratPenolakanTitle)}
                 className="mt-4 inline-flex items-center justify-center rounded-[8px] bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
               >
-                Buka Surat Penolakan
+                Buka {suratPenolakanTitle}
               </button>
             </div>
           ) : null}
         </section>
       </div>
+
+      {showDataModal ? (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 px-4 py-8"
+          onClick={() => setShowDataModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Data pengajuan"
+        >
+          <div
+            className="relative w-full max-w-[640px] rounded-[14px] bg-white shadow-[0_24px_60px_rgba(22,35,71,0.22)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[rgba(38,43,67,0.10)] px-6 py-5">
+              <h2 className="text-[18px] font-semibold text-[rgba(38,43,67,0.9)]">Data Pengajuan</h2>
+              <button
+                type="button"
+                onClick={() => setShowDataModal(false)}
+                className="flex size-8 items-center justify-center rounded-full text-[rgba(38,43,67,0.5)] hover:bg-[rgba(38,43,67,0.06)]"
+                aria-label="Tutup data pengajuan"
+              >
+                <XIcon />
+              </button>
+            </div>
+
+            <div className="space-y-6 px-6 py-5">
+              {data.lembaga_budaya ? (
+                <section>
+                  <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[rgba(38,43,67,0.5)]">Data Lembaga Budaya</h3>
+                  <dl className="space-y-2">
+                    <DataRow label="Nama Lembaga" value={data.lembaga_budaya.nama_lembaga} />
+                    <DataRow label="Jenis Kesenian" value={data.lembaga_budaya.jenis_kesenian} />
+                    <DataRow label="Alamat" value={data.lembaga_budaya.alamat} />
+                    <DataRow label="No. HP" value={data.lembaga_budaya.no_hp} />
+                    <DataRow label="Email" value={data.lembaga_budaya.email} />
+                  </dl>
+                </section>
+              ) : null}
+
+              <section>
+                <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[rgba(38,43,67,0.5)]">
+                  {isPentas ? "Data Kegiatan" : "Data Pengiriman"}
+                </h3>
+                <dl className="space-y-2">
+                  <DataRow label="Jenis Kegiatan" value={data.jenis_kegiatan} />
+                  {isPentas ? (
+                    <>
+                      <DataRow label="Judul Kegiatan" value={data.judul_kegiatan} />
+                      <DataRow label="Tujuan Kegiatan" value={data.tujuan_kegiatan} />
+                      <DataRow label="Lokasi Kegiatan" value={data.lokasi_kegiatan} />
+                      <DataRow label="Tanggal Mulai" value={data.tanggal_mulai ? formatDate(data.tanggal_mulai) : null} />
+                      <DataRow label="Tanggal Selesai" value={data.tanggal_selesai ? formatDate(data.tanggal_selesai) : null} />
+                    </>
+                  ) : (
+                    <>
+                      <DataRow label="Nama Penerima" value={data.nama_penerima} />
+                      <DataRow label="Alamat Pengiriman" value={data.alamat_pengiriman} />
+                    </>
+                  )}
+                </dl>
+              </section>
+
+              <section>
+                <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[rgba(38,43,67,0.5)]">Dokumen</h3>
+                {data.proposal_file ? (
+                  <button
+                    type="button"
+                    onClick={() => openPdfPreview(data.proposal_file, data.proposal_file.split("/").pop() ?? "Proposal")}
+                    className="inline-flex max-w-full"
+                  >
+                    <PdfFileChip filename={data.proposal_file.split("/").pop() ?? "Proposal"} />
+                  </button>
+                ) : (
+                  <p className="text-[14px] leading-5 text-[rgba(38,43,67,0.62)]">Proposal belum tersedia.</p>
+                )}
+              </section>
+            </div>
+
+            <div className="border-t border-[rgba(38,43,67,0.10)] px-6 py-4">
+              <button
+                type="button"
+                onClick={() => setShowDataModal(false)}
+                className="inline-flex h-[38px] items-center justify-center rounded-[8px] border border-[rgba(38,43,67,0.22)] px-5 text-[15px] font-medium text-[rgba(38,43,67,0.78)] hover:bg-[rgba(38,43,67,0.04)]"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {previewPdfUrl ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(16,18,25,0.6)] p-4">

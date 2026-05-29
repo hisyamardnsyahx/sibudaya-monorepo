@@ -672,7 +672,16 @@ export const adminPengajuanApi = {
   },
 
   /** Ubah status step timeline secara fleksibel */
-  updateTimelineStatus(pengajuanId: string, dto: UpdateTimelineStatusDto): Promise<Pengajuan> {
+  updateTimelineStatus(pengajuanId: string, dto: UpdateTimelineStatusDto, suratFile?: File): Promise<Pengajuan> {
+    if (suratFile) {
+      const formData = new FormData();
+      formData.append("step", dto.step);
+      formData.append("status", dto.status);
+      if (dto.note) formData.append("note", dto.note);
+      formData.append("surat_penolakan", suratFile);
+      return apiMultipartFetch<Pengajuan>(`/admin/pengajuan/${pengajuanId}/timeline/status`, formData, "PATCH");
+    }
+
     return apiFetch<Pengajuan>(`/admin/pengajuan/${pengajuanId}/timeline/status`, {
       method: "PATCH",
       body: JSON.stringify(dto),

@@ -287,14 +287,10 @@ function SubmissionRow({ submission, isLast }: { submission: Submission; isLast:
       <div className="flex items-center justify-center px-5">
         <Link
           href={submission.actionHref}
-          className={
-            submission.status === "perlu_revisi"
-              ? "inline-flex h-[34px] items-center justify-center rounded-[8px] bg-[#c23513] px-3 text-[13px] font-medium leading-5 text-white transition-colors hover:bg-[#a62c10]"
-              : "inline-flex size-[34px] items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
-          }
+          className="inline-flex size-[34px] items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
           aria-label={`Lihat detail ${submission.activityName}`}
         >
-          {submission.status === "perlu_revisi" ? "Revisi" : <ArrowUpRightIcon />}
+          <ArrowUpRightIcon />
         </Link>
       </div>
     </div>
@@ -371,14 +367,10 @@ function SubmissionStatusTable({ submissions }: { submissions: Submission[] }) {
                   <p className="text-[13px] leading-[22px] text-[rgba(38,43,67,0.7)]">{submission.submittedAt}</p>
                   <Link
                     href={submission.actionHref}
-                    className={
-                      submission.status === "perlu_revisi"
-                        ? "inline-flex h-[34px] items-center justify-center rounded-[8px] bg-[#c23513] px-3 text-[13px] font-medium leading-5 text-white transition-colors hover:bg-[#a62c10]"
-                        : "inline-flex size-[34px] items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
-                    }
+                    className="inline-flex size-[34px] items-center justify-center rounded-full text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)]"
                     aria-label={`Lihat detail ${submission.activityName}`}
                   >
-                    {submission.status === "perlu_revisi" ? "Revisi" : <ArrowUpRightIcon />}
+                    <ArrowUpRightIcon />
                   </Link>
                 </div>
               </div>
