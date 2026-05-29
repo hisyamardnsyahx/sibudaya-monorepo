@@ -308,12 +308,26 @@ export default function AjukanFasilitasiFormStep3Page() {
       const normalizedPhone = values.nomorHp.trim().replace(/[\s-]+/g, "");
 
       const pendingSertifikatNikFile = getPendingSertifikatNikFile();
-      if (pendingSertifikatNikFile) {
+      const hasExistingSertifikat = Boolean(get(formData, "hasExistingSertifikat", false));
+      if (pendingSertifikatNikFile && hasExistingSertifikat) {
         throw new Error("Perubahan sertifikat NIK harus melalui admin dinas kebudayaan.");
       }
 
       const existingLembaga = await lembagaApi.getMe();
       formData.lembagaId = existingLembaga.lembaga_id;
+
+      if (pendingSertifikatNikFile) {
+        await lembagaApi.uploadSertifikatNik(
+          {
+            nomor_nik: String(get(formData, "nik", "")).trim(),
+            tanggal_terbit: String(get(formData, "nikTanggalTerbit", "")),
+            tanggal_berlaku_sampai: String(
+              get(formData, "nikTanggalBerlakuSampai", ""),
+            ),
+          },
+          pendingSertifikatNikFile,
+        );
+      }
 
       if (jenisId === 1) {
         await lembagaApi.updateMe({

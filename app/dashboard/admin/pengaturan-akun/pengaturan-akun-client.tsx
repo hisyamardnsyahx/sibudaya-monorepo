@@ -157,11 +157,6 @@ export default function PengaturanAkunClient({ initialAccounts }: PengaturanAkun
     setError(null);
   };
 
-  const resetEditForm = () => {
-    setEditForm(EMPTY_FORM);
-    setEditError(null);
-  };
-
   const handleCreate = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);

@@ -195,6 +195,7 @@ export function SearchableBankSelectField({
         {...props}
         id={id}
         disabled={disabled}
+        role="combobox"
         type="text"
         value={query}
         placeholder={query.trim() ? searchPlaceholder : selectPlaceholder}

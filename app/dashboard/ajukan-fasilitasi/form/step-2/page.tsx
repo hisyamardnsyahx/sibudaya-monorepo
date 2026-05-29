@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { get, trim } from "lodash";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
   FormActionBar,
   PrimaryButton,
@@ -198,7 +198,6 @@ export default function AjukanFasilitasiFormStep2Page() {
   const {
     control,
     handleSubmit,
-    watch,
     setValue,
     formState: { errors },
   } = useForm<StepTwoFormValues>({
@@ -224,6 +223,8 @@ export default function AjukanFasilitasiFormStep2Page() {
     mode: "onSubmit",
     reValidateMode: "onChange",
   });
+  const selectedKabupatenKota = useWatch({ control, name: "kabupatenKota" });
+  const selectedKecamatan = useWatch({ control, name: "kecamatan" });
 
   useEffect(() => {
     if (jenisId === 1) {
@@ -555,7 +556,7 @@ export default function AjukanFasilitasiFormStep2Page() {
                   name="kecamatan"
                   control={control}
                   render={({ field }) => {
-                    const selectedKab = watch("kabupatenKota");
+                    const selectedKab = selectedKabupatenKota;
                     const kecamatanList = selectedKab ? getKecamatanByKabupaten(selectedKab) : [];
                     return (
                       <div className="relative">
@@ -593,8 +594,8 @@ export default function AjukanFasilitasiFormStep2Page() {
                   name="kelurahanDesa"
                   control={control}
                   render={({ field }) => {
-                    const selectedKab = watch("kabupatenKota");
-                    const selectedKec = watch("kecamatan");
+                    const selectedKab = selectedKabupatenKota;
+                    const selectedKec = selectedKecamatan;
                     const kelurahanList =
                       selectedKab && selectedKec ? getKelurahanByKabupatenKecamatan(selectedKab, selectedKec) : [];
 
