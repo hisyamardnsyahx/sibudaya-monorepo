@@ -25,6 +25,7 @@ import {
 import {
   UpdateKepalaLembagaDto,
   UpdateLembagaProfileDto,
+  UploadSertifikatNikDto,
 } from './dto/lembaga.dto';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Role, Roles } from '../auth/decorators/roles.decorator';
@@ -68,5 +69,23 @@ export class LembagaController {
     @UploadedFile() file?: Express.Multer.File,
   ) {
     return this.lembagaService.updateKepalaLembaga(user.user_id, dto, file);
+  }
+
+  @Patch('me/sertifikat-nik')
+  @ApiOperation({ summary: 'Upload atau perbarui sertifikat NIK lembaga' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: createDiskStorage('uploads/sertifikat'),
+      fileFilter: imageAndPdfFilter,
+      limits: { fileSize: MAX_FILE_SIZE },
+    }),
+  )
+  uploadSertifikatNik(
+    @CurrentUser() user: { user_id: string },
+    @Body() dto: UploadSertifikatNikDto,
+    @UploadedFile() file: Express.Multer.File,
+  ) {
+    return this.lembagaService.uploadSertifikatNik(user.user_id, dto, file);
   }
 }

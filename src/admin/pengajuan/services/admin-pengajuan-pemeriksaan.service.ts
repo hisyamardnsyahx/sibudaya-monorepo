@@ -48,14 +48,18 @@ export class AdminPengajuanPemeriksaanService {
     }
 
     const userId = pengajuan.lembaga_budaya.user_id;
+    const updateData: Record<string, unknown> = {
+      status_pemeriksaan: STATUS.DISETUJUI,
+      catatan_pemeriksaan: dto.catatan,
+    };
+
+    if (dto.paket_id !== undefined) {
+      updateData.paket_id = dto.paket_id;
+    }
 
     const updated = await this.prisma.pengajuan.update({
       where: { pengajuan_id: pengajuanId },
-      data: {
-        status_pemeriksaan: STATUS.DISETUJUI,
-        catatan_pemeriksaan: dto.catatan,
-        paket_id: dto.paket_id ?? null,
-      },
+      data: updateData,
     });
 
     await this.notifierService.kirimNotifikasiUserDanSuperAdmin(

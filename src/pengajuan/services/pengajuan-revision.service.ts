@@ -44,7 +44,6 @@ export class PengajuanRevisionService {
       status_pemeriksaan: STATUS.DALAM_PROSES,
       catatan_pemeriksaan: null,
       surat_penolakan_file: null,
-      paket_id: null,
     };
 
     if (dto.jenis_kegiatan !== undefined)
@@ -113,7 +112,6 @@ export class PengajuanRevisionService {
       status_pemeriksaan: STATUS.DALAM_PROSES,
       catatan_pemeriksaan: null,
       surat_penolakan_file: null,
-      paket_id: null,
     };
 
     if (dto.jenis_kegiatan !== undefined)
