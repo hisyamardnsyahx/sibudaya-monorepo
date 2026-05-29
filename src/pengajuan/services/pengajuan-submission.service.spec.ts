@@ -4,6 +4,21 @@ import { PengajuanSubmissionService } from './pengajuan-submission.service';
 import { CreatePengajuanHibahDto } from '../dto/create-pengajuan.dto';
 
 describe('PengajuanSubmissionService', () => {
+  type MockSubmissionPrisma = {
+    lembaga_budaya: {
+      findUnique: jest.Mock;
+    };
+    paket_fasilitasi: {
+      findFirst: jest.Mock;
+    };
+    pengajuan: {
+      count: jest.Mock;
+      findFirst: jest.Mock;
+      create: jest.Mock;
+    };
+    $transaction: jest.Mock;
+  };
+
   const userId = 'user-1';
   const lembaga = { lembaga_id: 'lembaga-1' };
   const proposalFile = {
@@ -39,7 +54,7 @@ describe('PengajuanSubmissionService', () => {
     } | null;
     usedQuota?: number;
   } = {}) {
-    const prisma = {
+    const prisma: MockSubmissionPrisma = {
       lembaga_budaya: {
         findUnique: jest.fn().mockResolvedValue(lembaga),
       },
@@ -51,6 +66,10 @@ describe('PengajuanSubmissionService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         create: jest.fn(),
       },
+      $transaction: jest.fn(
+        (callback: (transaction: MockSubmissionPrisma) => unknown) =>
+          Promise.resolve(callback(prisma)),
+      ),
     };
     const uploadService = {
       buildFilePathFromMulter: jest
@@ -85,5 +104,23 @@ describe('PengajuanSubmissionService', () => {
       },
     });
     expect(prisma.pengajuan.create).not.toHaveBeenCalled();
+  });
+
+  it('creates Hibah submission inside the quota transaction', async () => {
+    const { service, prisma } = createService({ usedQuota: 0 });
+    prisma.pengajuan.create.mockResolvedValue({
+      pengajuan_id: 'pengajuan-1',
+    });
+
+    await service.submitHibah(userId, hibahDto, proposalFile);
+
+    expect(prisma.$transaction).toHaveBeenCalled();
+    expect(prisma.pengajuan.count).toHaveBeenCalledWith({
+      where: {
+        paket_id: 'paket-1',
+        status: { notIn: [STATUS.DITOLAK] },
+      },
+    });
+    expect(prisma.pengajuan.create).toHaveBeenCalled();
   });
 });

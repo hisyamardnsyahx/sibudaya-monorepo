@@ -187,10 +187,13 @@ export class AdminLembagaService {
     const ktpFile = files?.file_ktp?.[0];
 
     const sertifikatPath = sertifikatFile
-      ? this.uploadService.buildFilePathFromMulter(sertifikatFile)
+      ? this.uploadService.moveMulterFileToFolder(
+          sertifikatFile,
+          'uploads/sertifikat',
+        )
       : undefined;
     const ktpPath = ktpFile
-      ? this.uploadService.buildFilePathFromMulter(ktpFile)
+      ? this.uploadService.moveMulterFileToFolder(ktpFile, 'uploads/ktp')
       : undefined;
 
     const masaBerlakuSampai = dto.masa_berlaku_sampai
@@ -212,7 +215,10 @@ export class AdminLembagaService {
       // 2. Update Kepala Lembaga
       if (
         lembaga.kepala_lembaga &&
-        (dto.kepala_nama_depan || dto.kepala_nama_belakang || dto.kepala_nik_ktp || ktpPath)
+        (dto.kepala_nama_depan ||
+          dto.kepala_nama_belakang ||
+          dto.kepala_nik_ktp ||
+          ktpPath)
       ) {
         await tx.kepala_lembaga.update({
           where: { kepala_id: lembaga.kepala_lembaga.kepala_id },

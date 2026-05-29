@@ -174,7 +174,9 @@ export class AdminPengajuanQueryService {
    */
   async getStatistikPaket(jenisFasilitasiId?: number) {
     const whereBase: Prisma.pengajuanWhereInput = {
-      ...(jenisFasilitasiId && { jenis_fasilitasi_id: Number(jenisFasilitasiId) }),
+      ...(jenisFasilitasiId && {
+        jenis_fasilitasi_id: Number(jenisFasilitasiId),
+      }),
     };
 
     const [disetujui, ditolak, perPaket] = await Promise.all([
@@ -196,10 +198,16 @@ export class AdminPengajuanQueryService {
     ]);
 
     // Ambil nama paket untuk masing-masing paket_id
-    const paketIds = perPaket.map((p) => p.paket_id).filter(Boolean) as string[];
+    const paketIds = perPaket
+      .map((p) => p.paket_id)
+      .filter(Boolean) as string[];
     const paketList = await this.prisma.paket_fasilitasi.findMany({
       where: { paket_id: { in: paketIds } },
-      select: { paket_id: true, nama_paket: true, jenis_fasilitasi: { select: { nama: true } } },
+      select: {
+        paket_id: true,
+        nama_paket: true,
+        jenis_fasilitasi: { select: { nama: true } },
+      },
     });
 
     const paketMap = new Map(paketList.map((p) => [p.paket_id, p]));

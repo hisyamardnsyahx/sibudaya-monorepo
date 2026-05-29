@@ -19,7 +19,6 @@ describe('RegionController', () => {
     controller = module.get<RegionController>(RegionController);
   });
 
-
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });

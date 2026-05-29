@@ -12,7 +12,8 @@ export class ResetPasswordDto {
 
   @ApiProperty({
     example: 'NewPassword123!',
-    description: 'Password baru minimal 8 karakter, harus berbeda dari password sebelumnya',
+    description:
+      'Password baru minimal 8 karakter, harus berbeda dari password sebelumnya',
   })
   @IsString()
   @IsNotEmpty({ message: 'Password baru wajib diisi' })

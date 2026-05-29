@@ -18,6 +18,8 @@ import {
 import { STATUS } from '../../common/constants/status.constants';
 import { MANAGED_JENIS_FASILITASI_IDS } from '../../common/constants/jenis-fasilitasi.constants';
 
+type FrekuensiPengajuanValue = 'SEKALI_SETAHUN' | 'BERKALI_KALI';
+
 @Injectable()
 export class AdminFasilitasiService {
   private tableColumnsCache = new Map<string, Set<string>>();
@@ -178,6 +180,7 @@ export class AdminFasilitasiService {
       LEFT JOIN (
         SELECT paket_id, COUNT(*)::int AS total
         FROM "pengajuan"
+        WHERE status <> '${STATUS.DITOLAK}'
         GROUP BY paket_id
       ) pc ON pc.paket_id = p.paket_id
       WHERE p.jenis_fasilitasi_id IN (${managedIdsSql})
@@ -246,7 +249,10 @@ export class AdminFasilitasiService {
     });
     if (!jenis) throw new NotFoundException('Jenis fasilitasi tidak ditemukan');
 
-    const frekuensiVal = dto.frekuensi_pengajuan === 'SEKALI_SETAHUN' ? 'SEKALI_SETAHUN' : 'BERKALI_KALI';
+    const frekuensiVal: FrekuensiPengajuanValue =
+      dto.frekuensi_pengajuan === 'SEKALI_SETAHUN'
+        ? 'SEKALI_SETAHUN'
+        : 'BERKALI_KALI';
 
     return this.prisma.paket_fasilitasi.create({
       data: {
@@ -255,7 +261,7 @@ export class AdminFasilitasiService {
         kuota: dto.kuota,
         nilai_bantuan: dto.nilai_bantuan ?? null,
         catatan: dto.catatan ?? null,
-        frekuensi_pengajuan: frekuensiVal as any,
+        frekuensi_pengajuan: frekuensiVal,
       },
     });
   }
@@ -278,8 +284,11 @@ export class AdminFasilitasiService {
           nilai_bantuan: dto.nilai_bantuan,
         }),
         ...(dto.catatan !== undefined && { catatan: dto.catatan }),
-        ...(dto.frekuensi_pengajuan !== undefined && { 
-          frekuensi_pengajuan: dto.frekuensi_pengajuan === 'SEKALI_SETAHUN' ? 'SEKALI_SETAHUN' as any : 'BERKALI_KALI' as any
+        ...(dto.frekuensi_pengajuan !== undefined && {
+          frekuensi_pengajuan:
+            dto.frekuensi_pengajuan === 'SEKALI_SETAHUN'
+              ? 'SEKALI_SETAHUN'
+              : 'BERKALI_KALI',
         }),
       },
     });
@@ -351,9 +360,7 @@ export class AdminFasilitasiService {
     const result = await this.prisma.pengajuan.count({
       where: {
         paket_id: paketId,
-        status: {
-          in: [STATUS.DISETUJUI, STATUS.SELESAI],
-        },
+        status: { notIn: [STATUS.DITOLAK] },
       },
     });
     return result;

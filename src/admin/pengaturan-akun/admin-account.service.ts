@@ -203,7 +203,7 @@ export class AdminAccountService {
 
     const user = await this.findAdminOrThrow(userId);
 
-    // Assuming we have an UploadService injected or we just construct the path like before. 
+    // Assuming we have an UploadService injected or we just construct the path like before.
     // Wait, AdminAccountService doesn't have UploadService injected! I'll just use the file path since it's already uploaded by Multer and stored in the file object.
     // In NestJS, file.path contains the uploaded file path. However, in this project, we usually use `UploadService.buildFilePathFromMulter`. Let me check if UploadService is imported. It's not. I'll just use the standard way or import UploadService.
     const avatarPath = file.path.replace(/\\/g, '/');

@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UploadService } from '../../common/upload/upload.service';
 import { STATUS } from '../../common/constants/status.constants';
@@ -45,10 +46,6 @@ export class PengajuanSubmissionService {
       throw new BadRequestException('Paket fasilitasi tidak valid');
     }
 
-    if (paket) {
-      await this.assertPackageQuotaAvailable(paket.paket_id, paket.kuota);
-    }
-
     if (paket && paket.frekuensi_pengajuan === 'SEKALI_SETAHUN') {
       const currentYear = new Date().getFullYear();
       const startOfYear = new Date(`${currentYear}-01-01T00:00:00.000Z`);
@@ -78,30 +75,43 @@ export class PengajuanSubmissionService {
       }
     }
 
-    const result = await this.prisma.pengajuan.create({
-      data: {
-        lembaga_id: lembaga.lembaga_id,
-        jenis_fasilitasi_id: 1,
-        paket_id: paket?.paket_id ?? null,
-        jenis_kegiatan: dto.jenis_kegiatan,
-        email_pic: dto.email,
-        no_hp_pic: dto.no_hp,
-        judul_kegiatan: dto.judul_kegiatan,
-        tujuan_kegiatan: dto.tujuan_kegiatan,
-        lokasi_kegiatan: dto.lokasi_kegiatan,
-        tanggal_mulai: new Date(dto.tanggal_mulai),
-        tanggal_selesai: new Date(dto.tanggal_selesai),
-        total_pengajuan_dana: dto.total_pengajuan_dana,
-        nomor_rekening: dto.nomor_rekening,
-        nama_pemegang_rekening: dto.nama_pemegang_rekening,
-        nama_bank: dto.nama_bank,
-        alamat_pengiriman: dto.alamat_lembaga,
-        proposal_file: proposalPath,
-        status: STATUS.DALAM_PROSES,
-        status_pemeriksaan: STATUS.DALAM_PROSES,
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        if (paket) {
+          await this.assertPackageQuotaAvailable(
+            tx,
+            paket.paket_id,
+            paket.kuota,
+          );
+        }
+
+        return tx.pengajuan.create({
+          data: {
+            lembaga_id: lembaga.lembaga_id,
+            jenis_fasilitasi_id: 1,
+            paket_id: paket?.paket_id ?? null,
+            jenis_kegiatan: dto.jenis_kegiatan,
+            email_pic: dto.email,
+            no_hp_pic: dto.no_hp,
+            judul_kegiatan: dto.judul_kegiatan,
+            tujuan_kegiatan: dto.tujuan_kegiatan,
+            lokasi_kegiatan: dto.lokasi_kegiatan,
+            tanggal_mulai: new Date(dto.tanggal_mulai),
+            tanggal_selesai: new Date(dto.tanggal_selesai),
+            total_pengajuan_dana: dto.total_pengajuan_dana,
+            nomor_rekening: dto.nomor_rekening,
+            nama_pemegang_rekening: dto.nama_pemegang_rekening,
+            nama_bank: dto.nama_bank,
+            alamat_pengiriman: dto.alamat_lembaga,
+            proposal_file: proposalPath,
+            status: STATUS.DALAM_PROSES,
+            status_pemeriksaan: STATUS.DALAM_PROSES,
+          },
+          include: PENGAJUAN_INCLUDE_BASE_WITH_LEMBAGA,
+        });
       },
-      include: PENGAJUAN_INCLUDE_BASE_WITH_LEMBAGA,
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
 
     await this.notifierService.kirimKeAdminDanSuperAdmin(
       'Pengajuan Fasilitasi Pentas Baru',
@@ -140,10 +150,6 @@ export class PengajuanSubmissionService {
       throw new BadRequestException('Paket fasilitasi tidak valid');
     }
 
-    if (paket) {
-      await this.assertPackageQuotaAvailable(paket.paket_id, paket.kuota);
-    }
-
     if (paket && paket.frekuensi_pengajuan === 'SEKALI_SETAHUN') {
       const currentYear = new Date().getFullYear();
       const startOfYear = new Date(`${currentYear}-01-01T00:00:00.000Z`);
@@ -173,27 +179,40 @@ export class PengajuanSubmissionService {
       }
     }
 
-    const result = await this.prisma.pengajuan.create({
-      data: {
-        lembaga_id: lembaga.lembaga_id,
-        jenis_fasilitasi_id: 2,
-        paket_id: paket?.paket_id ?? null,
-        jenis_kegiatan: dto.jenis_kegiatan,
-        email_pic: dto.email_penerima,
-        no_hp_pic: dto.no_hp_penerima,
-        nama_penerima: dto.nama_penerima,
-        alamat_pengiriman: dto.alamat_pengiriman,
-        provinsi: dto.provinsi,
-        kabupaten_kota: dto.kabupaten_kota,
-        kecamatan: dto.kecamatan,
-        kelurahan_desa: dto.kelurahan_desa,
-        kode_pos: dto.kode_pos,
-        proposal_file: proposalPath,
-        status: STATUS.DALAM_PROSES,
-        status_pemeriksaan: STATUS.DALAM_PROSES,
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        if (paket) {
+          await this.assertPackageQuotaAvailable(
+            tx,
+            paket.paket_id,
+            paket.kuota,
+          );
+        }
+
+        return tx.pengajuan.create({
+          data: {
+            lembaga_id: lembaga.lembaga_id,
+            jenis_fasilitasi_id: 2,
+            paket_id: paket?.paket_id ?? null,
+            jenis_kegiatan: dto.jenis_kegiatan,
+            email_pic: dto.email_penerima,
+            no_hp_pic: dto.no_hp_penerima,
+            nama_penerima: dto.nama_penerima,
+            alamat_pengiriman: dto.alamat_pengiriman,
+            provinsi: dto.provinsi,
+            kabupaten_kota: dto.kabupaten_kota,
+            kecamatan: dto.kecamatan,
+            kelurahan_desa: dto.kelurahan_desa,
+            kode_pos: dto.kode_pos,
+            proposal_file: proposalPath,
+            status: STATUS.DALAM_PROSES,
+            status_pemeriksaan: STATUS.DALAM_PROSES,
+          },
+          include: PENGAJUAN_INCLUDE_BASE_WITH_LEMBAGA,
+        });
       },
-      include: PENGAJUAN_INCLUDE_BASE_WITH_LEMBAGA,
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
 
     await this.notifierService.kirimKeAdminDanSuperAdmin(
       'Pengajuan Fasilitasi Hibah Baru',
@@ -218,8 +237,12 @@ export class PengajuanSubmissionService {
     return lembaga;
   }
 
-  private async assertPackageQuotaAvailable(paketId: string, kuota: number) {
-    const usedQuota = await this.prisma.pengajuan.count({
+  private async assertPackageQuotaAvailable(
+    prisma: PrismaService | Prisma.TransactionClient,
+    paketId: string,
+    kuota: number,
+  ) {
+    const usedQuota = await prisma.pengajuan.count({
       where: {
         paket_id: paketId,
         status: { notIn: [STATUS.DITOLAK] },
