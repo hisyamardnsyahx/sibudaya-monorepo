@@ -551,11 +551,11 @@ function TopStatCard({ title, value, subtitle, icon, iconBgClass, iconColorClass
         <p className="mt-3 text-[28px] font-medium leading-9 text-[rgba(38,43,67,0.9)]">{value}</p>
         <p className="mt-1 text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">{subtitle}</p>
       </div>
-      <div className="flex flex-col items-end gap-3">
+      <div className="flex flex-col items-end justify-between">
         <div className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${iconBgClass} ${iconColorClass}`}>
           {icon}
         </div>
-        {action ? <div className="h-8">{action}</div> : null}
+        {action ? <div>{action}</div> : null}
       </div>
     </div>
   );
