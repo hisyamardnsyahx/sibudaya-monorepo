@@ -202,11 +202,20 @@ export class AdminPengajuanController {
 
   @Patch(':id/timeline/status')
   @ApiOperation({ summary: 'Ubah status step timeline admin secara fleksibel' })
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FileInterceptor('surat_penolakan', {
+      storage: createDiskStorage('uploads/penolakan'),
+      fileFilter: imageAndPdfFilter,
+      limits: { fileSize: MAX_FILE_SIZE },
+    }),
+  )
   updateTimelineStatus(
     @Param('id') id: string,
     @Body() dto: UpdateTimelineStatusDto,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.service.updateTimelineStatus(id, dto);
+    return this.service.updateTimelineStatus(id, dto, file);
   }
 
   // ── Step Pentas: Pencairan Dana ───────────────────────────────────────────

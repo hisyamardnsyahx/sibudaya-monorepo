@@ -77,6 +77,9 @@ describe('AdminPengajuanService status flow', () => {
 
     const uploadService = {
       buildFilePath: jest.fn(),
+      replaceFileFromMulter: jest
+        .fn()
+        .mockReturnValue('uploads/penolakan/surat-revisi.pdf'),
     };
 
     const notifikasiService = {
@@ -170,6 +173,29 @@ describe('AdminPengajuanService status flow', () => {
     const pengajuanUpdateCall = txPengajuanUpdateMock.mock.calls[0][0];
     expect(pengajuanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
     expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DALAM_PROSES });
+  });
+
+  it('stores rejection attachment when flexible timeline requests revision with file', async () => {
+    const { service, tx } = createService();
+    const file = { filename: 'surat-revisi.pdf' } as Express.Multer.File;
+
+    await service.updateTimelineStatus(
+      pengajuanId,
+      {
+        step: 'PELAPORAN',
+        status: 'REVISION',
+        note: 'Laporan perlu diperbaiki',
+      },
+      file,
+    );
+
+    const txPengajuanUpdateMock = tx.pengajuan
+      .update as MockedSingleArgFn<PengajuanUpdateArg>;
+    const pengajuanUpdateCall = txPengajuanUpdateMock.mock.calls[0][0];
+    expect(pengajuanUpdateCall.data).toEqual({
+      status: STATUS.DALAM_PROSES,
+      surat_penolakan_file: 'uploads/penolakan/surat-revisi.pdf',
+    });
   });
 
   it('stops the flow when using tolakLaporan', async () => {
