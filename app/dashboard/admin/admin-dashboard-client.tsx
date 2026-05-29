@@ -27,11 +27,61 @@ type DashboardStats = {
   periodeKunjungan: string;
 };
 
+type VisitMonthOption = {
+  value: string;
+  label: string;
+  startDate?: string;
+  endDate?: string;
+};
+
 const DEFAULT_DASHBOARD_STATS: DashboardStats = {
   nikTerdaftar: 0,
   kunjunganWeb: 0,
   periodeKunjungan: "Total kunjungan tercatat",
 };
+
+const INDONESIAN_MONTH_NAMES = [
+  "Januari",
+  "Februari",
+  "Maret",
+  "April",
+  "Mei",
+  "Juni",
+  "Juli",
+  "Agustus",
+  "September",
+  "Oktober",
+  "November",
+  "Desember",
+];
+
+function toDateParam(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function buildVisitMonthOptions(): VisitMonthOption[] {
+  const now = new Date();
+  const options: VisitMonthOption[] = [
+    { value: "all", label: "Semua Bulan" },
+  ];
+
+  for (let monthOffset = 0; monthOffset < 12; monthOffset += 1) {
+    const firstDay = new Date(now.getFullYear(), now.getMonth() - monthOffset, 1);
+    const lastDay = new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 0);
+    const value = `${firstDay.getFullYear()}-${String(firstDay.getMonth() + 1).padStart(2, "0")}`;
+    options.push({
+      value,
+      label: `${INDONESIAN_MONTH_NAMES[firstDay.getMonth()]} ${firstDay.getFullYear()}`,
+      startDate: toDateParam(firstDay),
+      endDate: toDateParam(lastDay),
+    });
+  }
+
+  return options;
+}
 
 function readNumber(...values: unknown[]): number | null {
   for (const value of values) {
@@ -488,18 +538,24 @@ type TopStatCardProps = {
   icon: React.ReactNode;
   iconBgClass: string;
   iconColorClass: string;
+  action?: React.ReactNode;
 };
 
-function TopStatCard({ title, value, subtitle, icon, iconBgClass, iconColorClass }: TopStatCardProps) {
+function TopStatCard({ title, value, subtitle, icon, iconBgClass, iconColorClass, action }: TopStatCardProps) {
   return (
-    <div className="flex justify-between rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
-      <div className="flex flex-col">
-        <p className="text-[14px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)]">{title}</p>
-        <p className="mt-1.5 text-[28px] font-medium leading-9 text-[rgba(38,43,67,0.9)]">{value}</p>
+    <div className="grid min-h-[154px] grid-cols-[minmax(0,1fr)_44px] gap-4 rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
+      <div className="flex min-w-0 flex-col">
+        <div className="flex min-h-8 items-start gap-3">
+          <p className="text-[14px] font-medium leading-5.5 text-[rgba(38,43,67,0.9)]">{title}</p>
+        </div>
+        <p className="mt-3 text-[28px] font-medium leading-9 text-[rgba(38,43,67,0.9)]">{value}</p>
         <p className="mt-1 text-[13px] leading-5 text-[rgba(38,43,67,0.7)]">{subtitle}</p>
       </div>
-      <div className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${iconBgClass} ${iconColorClass}`}>
-        {icon}
+      <div className="flex flex-col items-end gap-3">
+        <div className={`flex size-11 shrink-0 items-center justify-center rounded-lg ${iconBgClass} ${iconColorClass}`}>
+          {icon}
+        </div>
+        {action ? <div className="h-8">{action}</div> : null}
       </div>
     </div>
   );
@@ -943,8 +999,15 @@ export default function AdminDashboardClient({
   const [jenisFilter, setJenisFilter] = useState<SubmissionJenisFilter>("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const visitMonthOptions = useMemo(() => buildVisitMonthOptions(), []);
+  const [visitMonth, setVisitMonth] = useState(visitMonthOptions[0]?.value ?? "all");
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const didMountRef = useRef(false);
+
+  const selectedVisitMonth = useMemo(
+    () => visitMonthOptions.find((option) => option.value === visitMonth) ?? visitMonthOptions[0],
+    [visitMonth, visitMonthOptions],
+  );
 
   const fetchData = useCallback(() => {
     const filter: FilterPengajuanDto = {
@@ -966,7 +1029,11 @@ export default function AdminDashboardClient({
 
     Promise.allSettled([
       adminPengajuanApi.getAll(filter),
-      adminPengajuanApi.getDashboard(filter),
+      adminPengajuanApi.getDashboard({
+        sort_order: sortOrder,
+        start_date: selectedVisitMonth?.startDate,
+        end_date: selectedVisitMonth?.endDate,
+      }),
       adminLembagaApi.getAll(),
     ])
       .then(([listResult, dashboardResult, lembagaResult]) => {
@@ -982,10 +1049,18 @@ export default function AdminDashboardClient({
         );
         setDashboardStats(
           dashboardResult.status === "fulfilled"
-            ? normalizeDashboardStats(dashboardResult.value, fallbackNikTerdaftar)
+            ? {
+                ...normalizeDashboardStats(dashboardResult.value, fallbackNikTerdaftar),
+                periodeKunjungan: selectedVisitMonth?.value === "all"
+                  ? "Total kunjungan tercatat"
+                  : `Kunjungan ${selectedVisitMonth?.label ?? ""}`,
+              }
             : {
                 ...DEFAULT_DASHBOARD_STATS,
                 nikTerdaftar: fallbackNikTerdaftar ?? DEFAULT_DASHBOARD_STATS.nikTerdaftar,
+                periodeKunjungan: selectedVisitMonth?.value === "all"
+                  ? DEFAULT_DASHBOARD_STATS.periodeKunjungan
+                  : `Kunjungan ${selectedVisitMonth?.label ?? ""}`,
               },
         );
       })
@@ -993,7 +1068,7 @@ export default function AdminDashboardClient({
         setAllSubmissions([]);
         setDashboardStats(DEFAULT_DASHBOARD_STATS);
       });
-  }, [deferredSearchQuery, endDate, jenisFilter, sortOrder, startDate, statusFilter]);
+  }, [deferredSearchQuery, endDate, jenisFilter, selectedVisitMonth, sortOrder, startDate, statusFilter]);
 
   useEffect(() => {
     if (!didMountRef.current) {
@@ -1058,6 +1133,27 @@ export default function AdminDashboardClient({
               icon={<UserSearchIcon />}
               iconBgClass="bg-[rgba(253,181,40,0.16)]"
               iconColorClass="text-[#fdb528]"
+              action={
+                <div className="relative h-8 w-[128px]">
+                  <select
+                    value={visitMonth}
+                    onChange={(event) => setVisitMonth(event.target.value)}
+                    className="h-full w-full appearance-none rounded-[8px] border border-[rgba(38,43,67,0.18)] bg-white py-0 pl-3 pr-8 text-[12px] font-medium leading-8 text-[rgba(38,43,67,0.78)] outline-none transition-colors hover:border-[#c23513] focus:border-[#c23513]"
+                    aria-label="Pilih bulan kunjungan web"
+                  >
+                    {visitMonthOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span className="pointer-events-none absolute right-3 top-1/2 flex size-3 -translate-y-1/2 items-center justify-center text-[rgba(38,43,67,0.58)]">
+                    <svg width="12" height="12" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M5 7.5L10 12.5L15 7.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </span>
+                </div>
+              }
             />
           </div>
 
