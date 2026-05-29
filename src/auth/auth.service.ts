@@ -419,9 +419,7 @@ export class AuthService {
     return { message: 'Email berhasil diverifikasi. Silakan login.' };
   }
 
-  async resendVerificationEmail(
-    email: string,
-  ): Promise<{ message: string }> {
+  async resendVerificationEmail(email: string): Promise<{ message: string }> {
     const normalizedEmail = email.trim().toLowerCase();
 
     const user = await this.prisma.users.findUnique({
@@ -431,8 +429,7 @@ export class AuthService {
     // Always return generic message for security (don't reveal if email exists)
     if (!user) {
       return {
-        message:
-          'Jika email terdaftar, email verifikasi akan dikirim ulang.',
+        message: 'Jika email terdaftar, email verifikasi akan dikirim ulang.',
       };
     }
 
@@ -467,8 +464,7 @@ export class AuthService {
     await this.sendVerificationAndSaveToken(user.user_id, user.email);
 
     return {
-      message:
-        'Jika email terdaftar, email verifikasi akan dikirim ulang.',
+      message: 'Jika email terdaftar, email verifikasi akan dikirim ulang.',
     };
   }
 
@@ -483,8 +479,7 @@ export class AuthService {
     // Always return generic message for security
     if (!user) {
       return {
-        message:
-          'Jika email terdaftar, link reset password akan dikirim.',
+        message: 'Jika email terdaftar, link reset password akan dikirim.',
       };
     }
 
@@ -502,8 +497,7 @@ export class AuthService {
     await this.mailService.sendResetPasswordEmail(user.email, reset_token);
 
     return {
-      message:
-        'Jika email terdaftar, link reset password akan dikirim.',
+      message: 'Jika email terdaftar, link reset password akan dikirim.',
     };
   }
 
@@ -610,8 +604,19 @@ export class AuthService {
     userId: string,
     dto: UpdateProfileDto,
   ): Promise<SafeUser> {
+    const currentUser = await this.prisma.users.findUnique({
+      where: { user_id: userId },
+    });
+
+    if (!currentUser) {
+      throw new UnauthorizedException('User tidak ditemukan');
+    }
+
+    const normalizedEmail = dto.email?.trim().toLowerCase();
+    const emailChanged =
+      normalizedEmail !== undefined && normalizedEmail !== currentUser.email;
+
     if (dto.email) {
-      const normalizedEmail = dto.email.trim().toLowerCase();
       const existing = await this.prisma.users.findUnique({
         where: { email: normalizedEmail },
       });
@@ -621,26 +626,48 @@ export class AuthService {
       }
     }
 
-    const updated = await this.prisma.users.update({
-      where: { user_id: userId },
-      data: {
-        ...(dto.first_name !== undefined && {
-          first_name: dto.first_name.trim(),
-        }),
-        ...(dto.last_name !== undefined && {
-          last_name: dto.last_name.trim(),
-        }),
-        ...(dto.email !== undefined && {
-          email: dto.email.trim().toLowerCase(),
-        }),
-        ...(dto.no_telp !== undefined && {
-          no_telp: dto.no_telp.trim(),
-        }),
-        ...(dto.address !== undefined && {
-          address: dto.address.trim(),
-        }),
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const nextUser = await tx.users.update({
+        where: { user_id: userId },
+        data: {
+          ...(dto.first_name !== undefined && {
+            first_name: dto.first_name.trim(),
+          }),
+          ...(dto.last_name !== undefined && {
+            last_name: dto.last_name.trim(),
+          }),
+          ...(normalizedEmail !== undefined && {
+            email: normalizedEmail,
+          }),
+          ...(emailChanged &&
+            currentUser.role === 'LEMBAGA' && {
+              is_email_verified: false,
+              email_verification_token: null,
+              email_verification_expires: null,
+              verification_send_count: 0,
+            }),
+          ...(dto.no_telp !== undefined && {
+            no_telp: dto.no_telp.trim(),
+          }),
+          ...(dto.address !== undefined && {
+            address: dto.address.trim(),
+          }),
+        },
+      });
+
+      if (emailChanged && currentUser.role === 'LEMBAGA') {
+        await tx.lembaga_budaya.updateMany({
+          where: { user_id: userId },
+          data: { email: normalizedEmail },
+        });
+      }
+
+      return nextUser;
     });
+
+    if (emailChanged && currentUser.role === 'LEMBAGA' && normalizedEmail) {
+      await this.sendVerificationAndSaveToken(userId, normalizedEmail);
+    }
 
     return this.toSafeUser(updated);
   }

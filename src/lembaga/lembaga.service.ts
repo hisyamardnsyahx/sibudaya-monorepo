@@ -9,6 +9,7 @@ import { UploadService } from '../common/upload/upload.service';
 import {
   UpdateKepalaLembagaDto,
   UpdateLembagaProfileDto,
+  UploadSertifikatNikDto,
 } from './dto/lembaga.dto';
 
 @Injectable()
@@ -21,7 +22,7 @@ export class LembagaService {
   private async findLembagaByUserOrThrow(userId: string) {
     const lembaga = await this.prisma.lembaga_budaya.findUnique({
       where: { user_id: userId },
-      include: { kepala_lembaga: true },
+      include: { kepala_lembaga: true, sertifikat_nik: true },
     });
 
     if (!lembaga) {
@@ -104,6 +105,41 @@ export class LembagaService {
           nama_belakang: dto.nama_belakang.trim(),
         }),
         ...(filePath !== undefined && { file_ktp: filePath }),
+      },
+    });
+  }
+
+  async uploadSertifikatNik(
+    userId: string,
+    dto: UploadSertifikatNikDto,
+    file: Express.Multer.File,
+  ) {
+    if (!file) {
+      throw new BadRequestException('File sertifikat NIK wajib diunggah');
+    }
+
+    const lembaga = await this.findLembagaByUserOrThrow(userId);
+    const filePath = this.uploadService.replaceFileFromMulter(
+      file,
+      lembaga.sertifikat_nik?.file_path,
+    );
+
+    return this.prisma.sertifikat_nik.upsert({
+      where: { lembaga_id: lembaga.lembaga_id },
+      create: {
+        lembaga_id: lembaga.lembaga_id,
+        nomor_nik: dto.nomor_nik.trim(),
+        file_path: filePath,
+        tanggal_terbit: new Date(dto.tanggal_terbit),
+        tanggal_berlaku_sampai: new Date(dto.tanggal_berlaku_sampai),
+      },
+      update: {
+        nomor_nik: dto.nomor_nik.trim(),
+        file_path: filePath,
+        tanggal_terbit: new Date(dto.tanggal_terbit),
+        tanggal_berlaku_sampai: new Date(dto.tanggal_berlaku_sampai),
+        status_verifikasi: 'PENDING',
+        catatan_admin: null,
       },
     });
   }

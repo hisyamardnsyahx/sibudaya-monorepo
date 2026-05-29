@@ -45,6 +45,10 @@ export class PengajuanSubmissionService {
       throw new BadRequestException('Paket fasilitasi tidak valid');
     }
 
+    if (paket) {
+      await this.assertPackageQuotaAvailable(paket.paket_id, paket.kuota);
+    }
+
     if (paket && paket.frekuensi_pengajuan === 'SEKALI_SETAHUN') {
       const currentYear = new Date().getFullYear();
       const startOfYear = new Date(`${currentYear}-01-01T00:00:00.000Z`);
@@ -136,6 +140,10 @@ export class PengajuanSubmissionService {
       throw new BadRequestException('Paket fasilitasi tidak valid');
     }
 
+    if (paket) {
+      await this.assertPackageQuotaAvailable(paket.paket_id, paket.kuota);
+    }
+
     if (paket && paket.frekuensi_pengajuan === 'SEKALI_SETAHUN') {
       const currentYear = new Date().getFullYear();
       const startOfYear = new Date(`${currentYear}-01-01T00:00:00.000Z`);
@@ -208,5 +216,20 @@ export class PengajuanSubmissionService {
     }
 
     return lembaga;
+  }
+
+  private async assertPackageQuotaAvailable(paketId: string, kuota: number) {
+    const usedQuota = await this.prisma.pengajuan.count({
+      where: {
+        paket_id: paketId,
+        status: { notIn: [STATUS.DITOLAK] },
+      },
+    });
+
+    if (usedQuota >= kuota) {
+      throw new BadRequestException(
+        'Kuota paket fasilitasi sudah habis. Silakan pilih paket lain.',
+      );
+    }
   }
 }
