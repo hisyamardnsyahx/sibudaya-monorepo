@@ -14,7 +14,6 @@ import {
   authApi,
   setTokens,
   clearTokens,
-  getAccessToken,
   getRefreshToken,
 } from "./api";
 
@@ -41,12 +40,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Cek session saat pertama kali mount
   const refreshUser = useCallback(async () => {
-    if (!getAccessToken() && !getRefreshToken()) {
-      setUser(null);
-      setIsLoading(false);
-      return;
-    }
-
     try {
       const me = await authApi.getMe();
       setUser(me);
