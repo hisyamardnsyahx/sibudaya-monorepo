@@ -950,26 +950,30 @@ export default function AdminStatusDetailPage() {
         setActionLoading(true);
         setTimelineRejectReasonError(null);
         if (timelineRejectMode === "revision") {
-          await adminPengajuanApi.updateTimelineStatus(data.pengajuan_id, {
-            step: mapTimelineStepToApi(timelineRejectStep),
-            status: "REVISION",
-            note: reason,
-          });
+          await adminPengajuanApi.updateTimelineStatus(
+            data.pengajuan_id,
+            {
+              step: mapTimelineStepToApi(timelineRejectStep),
+              status: "REVISION",
+              note: reason,
+            },
+            timelineRejectSuratFile ?? undefined,
+          );
         } else if (timelineRejectStep.key === "SURVEY") {
           await adminPengajuanApi.tolakSurvey(data.pengajuan_id, reason, timelineRejectSuratFile ?? undefined);
         } else {
           const apiStep = mapStepKeyToApi(timelineRejectStep.key);
           if (!apiStep) return;
 
-          if (timelineRejectSuratFile) {
-            showToast("Lampiran surat penolakan belum didukung untuk tahap ini. Status tetap ditolak tanpa lampiran.", "error");
-          }
-
-          await adminPengajuanApi.updateTimelineStatus(data.pengajuan_id, {
-            step: apiStep,
-            status: "REJECTED",
-            note: reason,
-          });
+          await adminPengajuanApi.updateTimelineStatus(
+            data.pengajuan_id,
+            {
+              step: apiStep,
+              status: "REJECTED",
+              note: reason,
+            },
+            timelineRejectSuratFile ?? undefined,
+          );
         }
 
         setTimelineRejectStep(null);
@@ -1036,7 +1040,7 @@ export default function AdminStatusDetailPage() {
 
                       const validationMessage = validateUploadFile(selectedFile, {
                         ...pdfUploadValidation,
-                        label: "Surat penolakan",
+                        label: timelineRejectMode === "revision" ? "Surat revisi" : "Surat penolakan",
                       });
 
                       if (validationMessage) {
@@ -1301,7 +1305,7 @@ export default function AdminStatusDetailPage() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="text-[14px] font-medium text-[rgba(38,43,67,0.9)]">
-                          Lampiran surat penolakan (opsional)
+                          {timelineRejectMode === "revision" ? "Lampiran surat revisi (opsional)" : "Lampiran surat penolakan (opsional)"}
                         </p>
                         <p className="mt-0.5 truncate text-[13px] text-[rgba(38,43,67,0.64)]">
                           {timelineRejectSuratFile ? timelineRejectSuratFile.name : "Klik untuk unggah file PDF"}
