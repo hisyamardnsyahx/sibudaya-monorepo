@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { AuthService } from './auth.service';
 
 describe('AuthService profile updates', () => {
@@ -89,5 +90,47 @@ describe('AuthService profile updates', () => {
       'new@example.com',
       expect.any(String),
     );
+  });
+
+  it('rejects refresh token for unverified lembaga users', async () => {
+    const user = {
+      user_id: 'user-1',
+      email: 'new@example.com',
+      role: 'LEMBAGA',
+      login_type: 'NIK_LEMBAGA',
+      nik_lembaga: 'NIK-1',
+      created_at: new Date('2026-01-01T00:00:00.000Z'),
+      is_email_verified: false,
+    };
+    const prisma = {
+      users: {
+        findUnique: jest.fn().mockResolvedValue(user),
+      },
+    };
+    const jwtService = {
+      verify: jest.fn().mockReturnValue({
+        sub: 'user-1',
+        email: 'new@example.com',
+        role: 'LEMBAGA',
+      }),
+      sign: jest.fn(),
+    };
+    const configService = {
+      getOrThrow: jest.fn().mockReturnValue('secret'),
+      get: jest.fn().mockReturnValue('15m'),
+    };
+
+    const service = new AuthService(
+      prisma as never,
+      jwtService as never,
+      configService as never,
+      { sendVerificationEmail: jest.fn() } as never,
+      {} as never,
+    );
+
+    await expect(service.refreshTokens('refresh-token')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+    expect(jwtService.sign).not.toHaveBeenCalled();
   });
 });

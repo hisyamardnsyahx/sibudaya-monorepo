@@ -583,6 +583,12 @@ export class AuthService {
       throw new UnauthorizedException('User tidak ditemukan');
     }
 
+    if (user.role === 'LEMBAGA' && !user.is_email_verified) {
+      throw new ForbiddenException(
+        'Email belum diverifikasi. Silakan cek email Anda dan klik link verifikasi untuk mengaktifkan akun.',
+      );
+    }
+
     const newPayload: JwtPayload = {
       sub: user.user_id,
       email: user.email,

@@ -19,7 +19,10 @@ import {
 } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { createDiskStorage } from '../../common/upload/multer-storage.util';
-import { imageFilter, MAX_FILE_SIZE } from '../../common/upload/file-filter.util';
+import {
+  imageFilter,
+  MAX_FILE_SIZE,
+} from '../../common/upload/file-filter.util';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Role, Roles } from '../../auth/decorators/roles.decorator';
@@ -249,7 +252,9 @@ export class AdminAccountController {
   }
 
   @Patch('admins/:user_id/avatar')
-  @ApiOperation({ summary: '[SUPER_ADMIN] Upload/Update foto profil (avatar) admin' })
+  @ApiOperation({
+    summary: '[SUPER_ADMIN] Upload/Update foto profil (avatar) admin',
+  })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     // We need to import FileInterceptor and createDiskStorage.

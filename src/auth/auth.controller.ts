@@ -138,8 +138,7 @@ export class AuthController {
   }
 
   @ApiOperation({
-    summary:
-      'Kirim ulang email verifikasi (dibatasi maksimal 3x per jam)',
+    summary: 'Kirim ulang email verifikasi (dibatasi maksimal 3x per jam)',
   })
   @ApiResponse({
     status: 200,
@@ -155,8 +154,7 @@ export class AuthController {
   // ─── Login ─────────────────────────────────────────────────────────────────
 
   @ApiOperation({
-    summary:
-      'Login dengan NIK lembaga atau email dan password',
+    summary: 'Login dengan NIK lembaga atau email dan password',
   })
   @ApiBody({ type: LoginDto })
   @ApiResponse({

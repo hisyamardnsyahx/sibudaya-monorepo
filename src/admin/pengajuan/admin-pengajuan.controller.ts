@@ -58,19 +58,25 @@ export class AdminPengajuanController {
   }
 
   @Get('statistik/paket')
-  @ApiOperation({ summary: 'Statistik pengajuan disetujui & ditolak per paket fasilitasi' })
+  @ApiOperation({
+    summary: 'Statistik pengajuan disetujui & ditolak per paket fasilitasi',
+  })
   getStatistikPaket(@Query('jenis_fasilitasi_id') jenisFasilitasiId?: number) {
     return this.service.getStatistikPaket(jenisFasilitasiId);
   }
 
   @Get('export/csv')
-  @ApiOperation({ summary: 'Export riwayat pengajuan ke file CSV (Excel-compatible)' })
+  @ApiOperation({
+    summary: 'Export riwayat pengajuan ke file CSV (Excel-compatible)',
+  })
   async exportCsv(@Query() filter: FilterPengajuanDto, @Res() res: Response) {
     return this.service.exportCsv(filter, res);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Daftar semua pengajuan (dengan filter & pagination)' })
+  @ApiOperation({
+    summary: 'Daftar semua pengajuan (dengan filter & pagination)',
+  })
   findAll(@Query() filter: FilterPengajuanDto) {
     return this.service.findAll(filter);
   }

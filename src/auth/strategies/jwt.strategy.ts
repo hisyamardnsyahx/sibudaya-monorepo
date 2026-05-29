@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
@@ -62,12 +66,19 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
         last_name: true,
         no_telp: true,
         address: true,
+        is_email_verified: true,
       },
     });
 
     if (!user) {
       throw new UnauthorizedException(
         'Token tidak valid atau user tidak ditemukan',
+      );
+    }
+
+    if (user.role === 'LEMBAGA' && !user.is_email_verified) {
+      throw new ForbiddenException(
+        'Email belum diverifikasi. Silakan cek email Anda dan klik link verifikasi untuk mengaktifkan akun.',
       );
     }
 
