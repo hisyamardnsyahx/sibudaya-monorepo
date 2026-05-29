@@ -1892,7 +1892,6 @@ function PentasTabContent({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [uploadTarget, setUploadTarget] = useState<"proposal" | "laporan">("proposal");
-  const [saving, setSaving] = useState(false);
   const [pdfPreview, setPdfPreview] = useState<PdfPreviewState | null>(null);
 
   const closePdfPreview = useCallback(() => {
@@ -1936,7 +1935,6 @@ function PentasTabContent({
   };
 
   const withSave = async (fn: () => Promise<unknown>, successMessage: string) => {
-    setSaving(true);
     try {
       await fn();
       onRefetch();
@@ -1944,8 +1942,6 @@ function PentasTabContent({
     } catch (e: unknown) {
       const msg = normalizeDuplicatePaketMessage(extractApiErrorMessage(e, "Terjadi kesalahan"));
       showToast(msg, "error");
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -2102,7 +2098,6 @@ function SaranaPrasaranaTabContent({
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [showUploadDialog, setShowUploadDialog] = useState(false);
   const [uploadTarget, setUploadTarget] = useState<"proposal" | "laporan">("proposal");
-  const [saving, setSaving] = useState(false);
   const [pdfPreview, setPdfPreview] = useState<PdfPreviewState | null>(null);
 
   const closePdfPreview = useCallback(() => {
@@ -2138,7 +2133,6 @@ function SaranaPrasaranaTabContent({
   };
 
   const withSave = async (fn: () => Promise<unknown>, successMessage: string) => {
-    setSaving(true);
     try {
       await fn();
       onRefetch();
@@ -2146,8 +2140,6 @@ function SaranaPrasaranaTabContent({
     } catch (e: unknown) {
       const msg = normalizeDuplicatePaketMessage(extractApiErrorMessage(e, "Terjadi kesalahan"));
       showToast(msg, "error");
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -2292,20 +2284,15 @@ function SaranaPrasaranaTabContent({
 export default function PengaturanFasilitasiPage() {
   const [activeTab, setActiveTab] = useState<TabId>("general");
   const [fasilitasiData, setFasilitasiData] = useState<ApiFasilitasi[]>([]);
-  const [loadingData, setLoadingData] = useState(false);
 
   const loadData = useCallback(async () => {
-    setLoadingData(true);
-    try {
-      const data = await adminFasilitasiApi.getAll();
-      setFasilitasiData(data);
-    } finally {
-      setLoadingData(false);
-    }
+    const data = await adminFasilitasiApi.getAll();
+    setFasilitasiData(data);
   }, []);
 
   useEffect(() => {
-    loadData();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void loadData();
   }, [loadData]);
 
   const pentas = fasilitasiData.find((j) => j.jenis_fasilitasi_id === 1) ?? null;

@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { authApi, lembagaApi } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
@@ -81,7 +81,7 @@ export default function MyProfilePage() {
 
   const [editError, setEditError] = useState<string | null>(null);
 
-  const loadProfile = async () => {
+  const loadProfile = useCallback(async () => {
     setLoading(true);
     try {
       const me = await authApi.getMe();
@@ -99,11 +99,11 @@ export default function MyProfilePage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
     void loadProfile();
-  }, []);
+  }, [loadProfile]);
 
   const displayName = useMemo(() => {
     if (!profile) return user?.email ?? "User";
