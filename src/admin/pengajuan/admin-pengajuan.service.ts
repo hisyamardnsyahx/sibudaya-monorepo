@@ -607,6 +607,7 @@ export class AdminPengajuanService {
   async updateTimelineStatus(
     pengajuanId: string,
     dto: UpdateTimelineStatusDto,
+    suratFile?: Express.Multer.File,
   ) {
     const pengajuan = await this.findDetailOrThrow(pengajuanId);
     const isPentas = pengajuan.jenis_fasilitasi_id === 1;
@@ -620,6 +621,13 @@ export class AdminPengajuanService {
           : STATUS.DALAM_PROSES;
     const isRevision = dto.status === 'REVISION';
     const rejectionNote = dto.note?.trim();
+    const suratPath =
+      targetStatus === STATUS.DITOLAK && suratFile
+        ? this.uploadService.replaceFileFromMulter(
+            suratFile,
+            pengajuan.surat_penolakan_file,
+          )
+        : undefined;
 
     if (targetStatus === STATUS.DITOLAK && !rejectionNote) {
       throw new BadRequestException(
@@ -647,6 +655,7 @@ export class AdminPengajuanService {
               ...(targetStatus !== STATUS.DITOLAK
                 ? { catatan_pemeriksaan: null }
                 : {}),
+              ...(suratPath ? { surat_penolakan_file: suratPath } : {}),
             },
           });
 
@@ -703,6 +712,7 @@ export class AdminPengajuanService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status: STATUS.DALAM_PROSES,
+              ...(suratPath ? { surat_penolakan_file: suratPath } : {}),
             },
           });
 
@@ -745,6 +755,7 @@ export class AdminPengajuanService {
                 targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : STATUS.DALAM_PROSES,
+              ...(suratPath ? { surat_penolakan_file: suratPath } : {}),
             },
           });
 
@@ -790,6 +801,7 @@ export class AdminPengajuanService {
                 targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : STATUS.DALAM_PROSES,
+              ...(suratPath ? { surat_penolakan_file: suratPath } : {}),
             },
           });
 
@@ -846,6 +858,7 @@ export class AdminPengajuanService {
                   : !isPentas && targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
                   : STATUS.DALAM_PROSES,
+              ...(suratPath ? { surat_penolakan_file: suratPath } : {}),
             },
           });
           break;
@@ -884,6 +897,7 @@ export class AdminPengajuanService {
                   : targetStatus === STATUS.SELESAI
                   ? STATUS.SELESAI
                   : STATUS.DALAM_PROSES,
+              ...(suratPath ? { surat_penolakan_file: suratPath } : {}),
             },
           });
           break;
