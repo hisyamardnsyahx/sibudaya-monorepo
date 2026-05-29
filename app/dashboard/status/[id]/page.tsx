@@ -621,7 +621,6 @@ export default function UserStatusDetailPage() {
   const namaKegiatan = data.lembaga_budaya?.nama_lembaga ?? data.judul_kegiatan ?? data.jenis_kegiatan ?? "-";
   const tanggalPengajuan = formatDate(data.tanggal_pengajuan);
   const canRevisePengajuan = data.status !== "DITOLAK" && data.status_pemeriksaan === "DITOLAK";
-  const suratPenolakanTitle = overallStatus === "revision" ? "Surat Revisi" : "Surat Penolakan";
 
   return (
     <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
@@ -931,24 +930,6 @@ export default function UserStatusDetailPage() {
                   </div>
                 </div>
               </div>
-
-          {data.surat_penolakan_file && overallStatus !== "revision" ? (
-            <div className="mt-6 rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
-              <h2 className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">
-                {suratPenolakanTitle}
-              </h2>
-              <p className="mt-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.7)]">
-                {suratPenolakanTitle} dari admin tersedia dan dapat diakses melalui tautan berikut.
-              </p>
-              <button
-                type="button"
-                onClick={() => openPdfPreview(data.surat_penolakan_file!, suratPenolakanTitle)}
-                className="mt-4 inline-flex items-center justify-center rounded-[8px] bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
-              >
-                Buka {suratPenolakanTitle}
-              </button>
-            </div>
-          ) : null}
         </section>
       </div>
 
