@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
@@ -387,25 +387,25 @@ export default function LembagaBudayaPage() {
   const [deleteTarget, setDeleteTarget] = useState<AdminLembaga | null>(null);
   const [filePreview, setFilePreview] = useState<FilePreviewState | null>(null);
 
-  const loadLembaga = async () => {
+  const loadLembaga = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await adminLembagaApi.getAll();
       setLembagaList(data);
-      if (selectedLembaga) {
-        const refreshed = data.find((item) => item.lembaga_id === selectedLembaga.lembaga_id);
-        if (refreshed) setSelectedLembaga(refreshed);
-      }
+      setSelectedLembaga((current) => {
+        if (!current) return current;
+        return data.find((item) => item.lembaga_id === current.lembaga_id) ?? current;
+      });
     } catch (error) {
       showToast(getApiErrorMessage(error, "Gagal memuat daftar lembaga budaya."), "error");
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [showToast]);
 
   useEffect(() => {
     void loadLembaga();
-  }, []);
+  }, [loadLembaga]);
 
   useEffect(() => {
     return () => releaseFilePreview(filePreview);
