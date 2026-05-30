@@ -741,7 +741,7 @@ export default function LembagaBudayaPage() {
                 <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <TextField label="Nama Lembaga" value={form.nama_lembaga} onChange={(value) => updateField("nama_lembaga", value)} />
                   <TextField label="NIK Lembaga" value={form.nik_lembaga} onChange={(value) => updateField("nik_lembaga", value)} />
-                  <TextField label="Jenis Kesenian" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
+                  <TextField label="Jenis Lembaga" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
                   <TextField label="Tanggal Berlaku" type="date" value={form.masa_berlaku_sampai} onChange={(value) => updateField("masa_berlaku_sampai", value)} />
                   <TextField label="Alamat" value={form.alamat} onChange={(value) => updateField("alamat", value)} />
                   <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path ?? selectedLembaga.sertifikat_file} onPreview={openFilePreview} onChange={setSertifikatFile} />
