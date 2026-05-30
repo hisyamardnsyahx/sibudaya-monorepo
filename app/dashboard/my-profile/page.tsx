@@ -22,10 +22,18 @@ const EMPTY_FORM: ProfileForm = {
   address: "",
 };
 
+const EMPTY_PASSWORD_FORM = {
+  currentPassword: "",
+  password: "",
+  confirmPassword: "",
+};
+
 type ProfileView = SafeUser & {
   fallback_first_name?: string | null;
   fallback_last_name?: string | null;
 };
+
+type ProfileTab = "informasi" | "lembaga" | "keamanan";
 
 function getApiErrorMessage(error: unknown, fallback: string) {
   const apiErr = error as { message?: string | string[] };
@@ -69,18 +77,99 @@ function withLembagaNameFallback(user: SafeUser, lembaga: Lembaga | null): Profi
   };
 }
 
+function UserProfileIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" strokeWidth="2" />
+    </svg>
+  );
+}
+
+function LockIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="11" width="18" height="11" rx="2" stroke="currentColor" strokeWidth="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function BoxIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+      <path d="m3.27 6.96 8.73 5.04 8.73-5.04M12 22.08V12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function TabButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex min-w-0 items-center justify-center gap-2 rounded-lg border px-5 py-2.5 text-[14px] font-medium transition-colors ${
+        active ? "border-[#c23513] bg-[#c23513] text-white" : "border-[#c23513] bg-white text-[#c23513] hover:bg-[rgba(194,53,19,0.04)]"
+      }`}
+    >
+      {icon} {label}
+    </button>
+  );
+}
+
+function TextField({
+  label,
+  value,
+  type = "text",
+  onChange,
+}: {
+  label: string;
+  value: string;
+  type?: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="relative">
+      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+        {label}
+      </label>
+      <input
+        type={type}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513]"
+      />
+    </div>
+  );
+}
+
+function InfoField({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="relative">
+      <p className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+        {label}
+      </p>
+      <div className="flex min-h-[52px] items-center rounded-lg border border-[rgba(38,43,67,0.16)] bg-[rgba(38,43,67,0.03)] px-4 text-[15px] text-[rgba(38,43,67,0.9)]">
+        <span className="min-w-0 break-words">{value || "-"}</span>
+      </div>
+    </div>
+  );
+}
+
 export default function MyProfilePage() {
   const { showToast } = useToast();
   const { user, refreshUser } = useAuth();
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [lembagaProfile, setLembagaProfile] = useState<Lembaga | null>(null);
   const [editForm, setEditForm] = useState<ProfileForm>(EMPTY_FORM);
-
+  const [passwordForm, setPasswordForm] = useState(EMPTY_PASSWORD_FORM);
   const [loading, setLoading] = useState(true);
   const [submittingEdit, setSubmittingEdit] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
-
+  const [submittingPassword, setSubmittingPassword] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<ProfileTab>("informasi");
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -122,13 +211,6 @@ export default function MyProfilePage() {
         ? "Admin"
         : "User";
 
-  const handleOpenEdit = () => {
-    if (!profile) return;
-    setEditForm(toProfileForm(profile));
-    setEditError(null);
-    setShowEditModal(true);
-  };
-
   const handleEditSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!profile) return;
@@ -151,9 +233,10 @@ export default function MyProfilePage() {
     setSubmittingEdit(true);
     try {
       const updated = await authApi.updateMe(payload);
-      setProfile(updated);
+      const profileView = withLembagaNameFallback(updated, lembagaProfile);
+      setProfile(profileView);
+      setEditForm(toProfileForm(profileView));
       await refreshUser();
-      setShowEditModal(false);
       showToast("Profil berhasil diperbarui.", "success");
     } catch (err) {
       setEditError(getApiErrorMessage(err, "Gagal memperbarui profil."));
@@ -162,179 +245,185 @@ export default function MyProfilePage() {
     }
   };
 
+  const handlePasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setPasswordError(null);
+
+    if (!passwordForm.currentPassword.trim() || !passwordForm.password.trim() || !passwordForm.confirmPassword.trim()) {
+      setPasswordError("Semua kolom password wajib diisi.");
+      return;
+    }
+
+    if (passwordForm.password.length < 8) {
+      setPasswordError("Password baru minimal 8 karakter.");
+      return;
+    }
+
+    if (passwordForm.password !== passwordForm.confirmPassword) {
+      setPasswordError("Password baru dan konfirmasi password tidak cocok.");
+      return;
+    }
+
+    setSubmittingPassword(true);
+    try {
+      await authApi.changePassword({
+        current_password: passwordForm.currentPassword,
+        password: passwordForm.password,
+        confirm_password: passwordForm.confirmPassword,
+      });
+      setPasswordForm(EMPTY_PASSWORD_FORM);
+      showToast("Password berhasil diperbarui.", "success");
+    } catch (err) {
+      setPasswordError(getApiErrorMessage(err, "Gagal memperbarui password."));
+    } finally {
+      setSubmittingPassword(false);
+    }
+  };
+
   return (
     <div className="h-full overflow-y-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-8">
-      <div className="mx-auto flex w-full max-w-225 flex-col gap-4">
+      <div className="mx-auto flex w-full max-w-225 flex-col gap-6">
         {loading ? (
-          <section className="rounded-xl border border-[rgba(38,43,67,0.12)] bg-white p-6 text-[14px] text-[#7a8398] shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+          <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-6 text-[14px] text-[#7a8398] shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
             Memuat data profil...
           </section>
         ) : profile ? (
           <>
-            <section className="rounded-xl border border-[rgba(38,43,67,0.12)] bg-white p-4 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-5">
-              <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center">
+            <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
+              <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+                <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
                   <div
-                    className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-[#c23513] text-[30px] font-semibold text-white sm:size-24 sm:text-[34px]"
+                    className="flex size-24 shrink-0 items-center justify-center rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513]"
                     aria-label={`Avatar profil ${displayName}`}
                   >
                     {profileInitial}
                   </div>
-
-                  <div className="min-w-0">
-                    <h2 className="break-words text-[22px] font-semibold leading-7 text-[#383f55] sm:text-[28px] sm:leading-9">
+                  <div className="flex min-w-0 flex-col gap-2">
+                    <h2 className="break-words text-[24px] font-semibold leading-8 text-[rgba(38,43,67,0.9)] sm:text-[26px]">
                       {displayName}
                     </h2>
-                    <p className="mt-1 flex min-w-0 items-center gap-2 text-[14px] font-medium text-[#6b7389] sm:text-[16px]">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M4 21C4 17.6863 7.58172 15 12 15C16.4183 15 20 17.6863 20 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      <span className="min-w-0 truncate">{roleLabel}</span>
-                    </p>
+                    <div className="flex flex-col gap-1 text-[15px] text-[rgba(38,43,67,0.7)] lg:flex-row lg:gap-6">
+                      <p>
+                        <span className="font-medium text-[rgba(38,43,67,0.9)]">Role:</span> {roleLabel}
+                      </p>
+                      <p>
+                        <span className="font-medium text-[rgba(38,43,67,0.9)]">Email:</span> {profile.email || "-"}
+                      </p>
+                    </div>
                   </div>
                 </div>
+              </div>
+            </section>
 
-                <div className="flex items-center gap-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-4">
+              <TabButton active={activeTab === "informasi"} onClick={() => setActiveTab("informasi")} icon={<UserProfileIcon />} label="Informasi Akun" />
+              {profile.role === "LEMBAGA" ? (
+                <TabButton active={activeTab === "lembaga"} onClick={() => setActiveTab("lembaga")} icon={<BoxIcon />} label="Data Lembaga" />
+              ) : null}
+              <TabButton active={activeTab === "keamanan"} onClick={() => setActiveTab("keamanan")} icon={<LockIcon />} label="Keamanan Akun" />
+            </div>
+
+            {activeTab === "informasi" ? (
+              <form onSubmit={handleEditSubmit} className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
+                <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Profil</p>
+                <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <TextField label="Nama Depan" value={editForm.firstName} onChange={(value) => setEditForm((prev) => ({ ...prev, firstName: value }))} />
+                  <TextField label="Nama Belakang" value={editForm.lastName} onChange={(value) => setEditForm((prev) => ({ ...prev, lastName: value }))} />
+                  <TextField label="Email" type="email" value={editForm.email} onChange={(value) => setEditForm((prev) => ({ ...prev, email: value }))} />
+                  <TextField label="Nomor HP" value={editForm.phone} onChange={(value) => setEditForm((prev) => ({ ...prev, phone: value }))} />
+                  <TextField label="Alamat" value={editForm.address} onChange={(value) => setEditForm((prev) => ({ ...prev, address: value }))} />
+                  <InfoField label="Role" value={roleLabel} />
+                </div>
+
+                {editError && <p className="text-[12px] text-[#c23513]">{editError}</p>}
+
+                <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
                   <button
                     type="button"
-                    onClick={handleOpenEdit}
-                    className="w-full rounded-md bg-[#f5b126] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#dd9e22] sm:w-auto"
+                    onClick={() => {
+                      setEditError(null);
+                      setEditForm(toProfileForm(profile));
+                    }}
+                    className="rounded-lg bg-[#ffebee] px-6 py-2.5 text-[14px] font-medium text-[#ff4d49] transition-colors hover:bg-[#ffcdd2]"
                   >
-                    Edit Profile
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingEdit}
+                    className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {submittingEdit ? "Menyimpan..." : "Simpan Perubahan"}
                   </button>
                 </div>
-              </div>
-            </section>
+              </form>
+            ) : null}
 
-            <section className="rounded-xl border border-[rgba(38,43,67,0.12)] bg-white p-4 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-5">
-              <p className="text-[13px] uppercase tracking-wide text-[#a3a9b8]">About</p>
+            {activeTab === "lembaga" && profile.role === "LEMBAGA" ? (
+              <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
+                <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Lembaga</p>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <InfoField label="Nama Lembaga" value={lembagaProfile?.nama_lembaga || "-"} />
+                  <InfoField label="NIK Lembaga" value={String(lembagaProfile?.nik_lembaga ?? "-")} />
+                  <InfoField label="Jenis Lembaga" value={lembagaProfile?.jenis_kesenian || "-"} />
+                  <InfoField label="Alamat Lembaga" value={lembagaProfile?.alamat || "-"} />
+                </div>
+              </section>
+            ) : null}
 
-              <div className="mt-4 grid gap-3 text-[15px] text-[#626b81] sm:text-[16px]">
-                <p className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3">
-                  <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M4 21C4 17.6863 7.58172 15 12 15C16.4183 15 20 17.6863 20 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="min-w-0 break-words">Nama Depan: {getFirstName(profile) || "-"}</span>
+            {activeTab === "keamanan" ? (
+              <form onSubmit={handlePasswordSubmit} className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
+                <h3 className="mb-2 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Reset Password</h3>
+                <p className="mb-6 text-[14px] leading-6 text-[rgba(38,43,67,0.65)]">
+                  Masukkan password lama dan password baru untuk memperbarui keamanan akun.
                 </p>
-                <p className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3">
-                  <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                    <path d="M4 21C4 17.6863 7.58172 15 12 15C16.4183 15 20 17.6863 20 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="min-w-0 break-words">Nama Belakang: {getLastName(profile) || "-"}</span>
-                </p>
-                <p className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3">
-                  <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M3 6.75C3 5.7835 3.7835 5 4.75 5H19.25C20.2165 5 21 5.7835 21 6.75V17.25C21 18.2165 20.2165 19 19.25 19H4.75C3.7835 19 3 18.2165 3 17.25V6.75Z" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M4 7L12 13L20 7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="min-w-0 break-words">Email: {profile.email}</span>
-                </p>
-                {profile.role === "LEMBAGA" ? (
-                  <p className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3">
-                    <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M4 5.75C4 4.7835 4.7835 4 5.75 4H18.25C19.2165 4 20 4.7835 20 5.75V18.25C20 19.2165 19.2165 20 18.25 20H5.75C4.7835 20 4 19.2165 4 18.25V5.75Z" stroke="currentColor" strokeWidth="1.8" />
-                      <path d="M8 8H16M8 12H16M8 16H12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                    </svg>
-                    <span className="min-w-0 break-words">Jenis Lembaga: {lembagaProfile?.jenis_kesenian || "-"}</span>
-                  </p>
-                ) : null}
-                <p className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3">
-                  <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M22 16.92V19.92C22 20.4723 21.5523 20.92 21 20.92C11.6112 20.92 4 13.3088 4 3.92C4 3.36772 4.44772 2.92 5 2.92H8C8.55228 2.92 9 3.36772 9 3.92V6.92C9 7.47228 8.55228 7.92 8 7.92H6.92C7.49483 10.2712 9.32877 12.1052 11.68 12.68V11.6C11.68 11.0477 12.1277 10.6 12.68 10.6H15.68C16.2323 10.6 16.68 11.0477 16.68 11.6V14.6C16.68 15.1523 16.2323 15.6 15.68 15.6H14.6C15.1748 17.9512 17.0088 19.7852 19.36 20.36V19.28C19.36 18.7277 19.8077 18.28 20.36 18.28H21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="min-w-0 break-words">Nomor Hp: {profile.no_telp || "-"}</span>
-                </p>
-                <p className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3">
-                  <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M4 4H20V6H4V4ZM4 7H13V20L9 16L5 20V7H4Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  <span className="min-w-0 break-words">Alamat: {profile.address || "-"}</span>
-                </p>
-              </div>
-            </section>
+                <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <TextField
+                    label="Password Lama"
+                    type="password"
+                    value={passwordForm.currentPassword}
+                    onChange={(value) => setPasswordForm((prev) => ({ ...prev, currentPassword: value }))}
+                  />
+                  <TextField
+                    label="Password Baru"
+                    type="password"
+                    value={passwordForm.password}
+                    onChange={(value) => setPasswordForm((prev) => ({ ...prev, password: value }))}
+                  />
+                  <TextField
+                    label="Konfirmasi Password Baru"
+                    type="password"
+                    value={passwordForm.confirmPassword}
+                    onChange={(value) => setPasswordForm((prev) => ({ ...prev, confirmPassword: value }))}
+                  />
+                </div>
+
+                {passwordError && <p className="text-[12px] text-[#c23513]">{passwordError}</p>}
+
+                <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-start">
+                  <button
+                    type="submit"
+                    disabled={submittingPassword}
+                    className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {submittingPassword ? "Menyimpan..." : "Simpan Password"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPasswordError(null);
+                      setPasswordForm(EMPTY_PASSWORD_FORM);
+                    }}
+                    className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
+                  >
+                    Reset
+                  </button>
+                </div>
+              </form>
+            ) : null}
           </>
         ) : null}
       </div>
-
-      {showEditModal && profile && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(17,24,39,0.45)] px-4 py-6">
-          <div className="max-h-[90vh] w-full max-w-107.5 overflow-y-auto rounded-xl bg-white p-5 shadow-2xl">
-            <h2 className="text-[22px] font-semibold text-[#262b43] sm:text-[24px]">Edit Profil</h2>
-            <p className="mt-1 text-[14px] text-[#6d788d]">Perbarui data profil akun Anda</p>
-
-            <form className="mt-4 space-y-3" onSubmit={handleEditSubmit}>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  type="text"
-                  value={editForm.firstName}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, firstName: event.target.value }))}
-                  placeholder="Nama depan"
-                  className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[14px] outline-none focus:border-[#c23513]"
-                />
-                <input
-                  type="text"
-                  value={editForm.lastName}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, lastName: event.target.value }))}
-                  placeholder="Nama belakang"
-                  className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[14px] outline-none focus:border-[#c23513]"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <input
-                  type="email"
-                  value={editForm.email}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, email: event.target.value }))}
-                  placeholder="Email"
-                  className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[14px] outline-none focus:border-[#c23513]"
-                  required
-                />
-                <input
-                  type="text"
-                  value={editForm.phone}
-                  onChange={(event) => setEditForm((prev) => ({ ...prev, phone: event.target.value }))}
-                  placeholder="Nomor Hp"
-                  className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[14px] outline-none focus:border-[#c23513]"
-                />
-              </div>
-
-              <input
-                type="text"
-                value={editForm.address}
-                onChange={(event) => setEditForm((prev) => ({ ...prev, address: event.target.value }))}
-                placeholder="Alamat"
-                className="w-full rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[14px] outline-none focus:border-[#c23513]"
-              />
-
-              {editError && <p className="text-[12px] text-[#c23513]">{editError}</p>}
-
-              <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowEditModal(false);
-                    setEditError(null);
-                    setEditForm(toProfileForm(profile));
-                  }}
-                  className="rounded-md border border-[#f39d8d] px-4 py-2 text-[13px] font-semibold text-[#c23513]"
-                >
-                  Kembali
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingEdit}
-                  className="rounded-md bg-[#f5b126] px-4 py-2 text-[13px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {submittingEdit ? "Menyimpan..." : "Simpan"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
