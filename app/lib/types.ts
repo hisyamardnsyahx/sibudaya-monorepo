@@ -73,6 +73,12 @@ export interface UpdateMyProfileDto {
   address?: string;
 }
 
+export interface ChangeMyPasswordDto {
+  current_password: string;
+  password: string;
+  confirm_password: string;
+}
+
 export interface ApiError {
   statusCode: number;
   message: string | string[];

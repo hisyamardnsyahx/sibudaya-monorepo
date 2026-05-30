@@ -6,6 +6,7 @@ import type {
   VerifyEmailDto,
   ResetPasswordDto,
   UpdateMyProfileDto,
+  ChangeMyPasswordDto,
   SafeUser,
   JenisFasilitasi,
   PaketFasilitasi,
@@ -364,6 +365,14 @@ export const authApi = {
   /** Update data profil user yang sedang login */
   updateMe(dto: UpdateMyProfileDto): Promise<SafeUser> {
     return apiFetch<SafeUser>("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify(dto),
+    });
+  },
+
+  /** Ubah password user yang sedang login */
+  changePassword(dto: ChangeMyPasswordDto): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/auth/me/password", {
       method: "PATCH",
       body: JSON.stringify(dto),
     });
