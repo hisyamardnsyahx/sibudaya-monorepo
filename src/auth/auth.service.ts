@@ -15,6 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { UploadService } from '../common/upload/upload.service';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { JwtPayload } from './strategies/jwt.strategy';
 
 type RegisterFiles = {
@@ -676,5 +677,53 @@ export class AuthService {
     }
 
     return this.toSafeUser(updated);
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
+    if (dto.password !== dto.confirm_password) {
+      throw new BadRequestException(
+        'Password baru dan konfirmasi password tidak cocok.',
+      );
+    }
+
+    const user = await this.prisma.users.findUnique({
+      where: { user_id: userId },
+    });
+
+    if (!user || !user.password_hash) {
+      throw new UnauthorizedException('User tidak ditemukan');
+    }
+
+    const isCurrentPasswordValid = await bcrypt.compare(
+      dto.current_password,
+      user.password_hash,
+    );
+
+    if (!isCurrentPasswordValid) {
+      throw new UnauthorizedException('Password lama tidak sesuai.');
+    }
+
+    const isSamePassword = await bcrypt.compare(
+      dto.password,
+      user.password_hash,
+    );
+
+    if (isSamePassword) {
+      throw new BadRequestException(
+        'Password baru harus berbeda dari password sebelumnya.',
+      );
+    }
+
+    const password_hash = await bcrypt.hash(dto.password, this.SALT_ROUNDS);
+
+    await this.prisma.users.update({
+      where: { user_id: userId },
+      data: { password_hash },
+    });
+
+    return { message: 'Password berhasil diperbarui.' };
   }
 }

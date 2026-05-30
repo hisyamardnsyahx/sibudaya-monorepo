@@ -35,6 +35,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { createDiskStorage } from '../common/upload/multer-storage.util';
 import {
   imageAndPdfFilter,
@@ -265,6 +266,18 @@ export class AuthController {
   @Patch('me')
   updateProfile(@CurrentUser() user: SafeUser, @Body() dto: UpdateProfileDto) {
     return this.authService.updateProfile(user.user_id, dto);
+  }
+
+  @ApiOperation({ summary: 'Ubah password user yang sedang login' })
+  @ApiBearerAuth('access-token')
+  @ApiResponse({ status: 200, description: 'Password berhasil diperbarui' })
+  @UseGuards(JwtAuthGuard)
+  @Patch('me/password')
+  changePassword(
+    @CurrentUser() user: SafeUser,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(user.user_id, dto);
   }
 
   // ─── Admin-only examples ──────────────────────────────────────────────────
