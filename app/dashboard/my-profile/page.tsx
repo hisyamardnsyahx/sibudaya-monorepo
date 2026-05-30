@@ -73,6 +73,7 @@ export default function MyProfilePage() {
   const { showToast } = useToast();
   const { user, refreshUser } = useAuth();
   const [profile, setProfile] = useState<ProfileView | null>(null);
+  const [lembagaProfile, setLembagaProfile] = useState<Lembaga | null>(null);
   const [editForm, setEditForm] = useState<ProfileForm>(EMPTY_FORM);
 
   const [loading, setLoading] = useState(true);
@@ -92,6 +93,7 @@ export default function MyProfilePage() {
       }
 
       const profileView = withLembagaNameFallback(me, lembaga);
+      setLembagaProfile(lembaga);
       setProfile(profileView);
       setEditForm(toProfileForm(profileView));
     } catch (err) {
@@ -230,6 +232,15 @@ export default function MyProfilePage() {
                   </svg>
                   <span className="min-w-0 break-words">Email: {profile.email}</span>
                 </p>
+                {profile.role === "LEMBAGA" ? (
+                  <p className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3">
+                    <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <path d="M4 5.75C4 4.7835 4.7835 4 5.75 4H18.25C19.2165 4 20 4.7835 20 5.75V18.25C20 19.2165 19.2165 20 18.25 20H5.75C4.7835 20 4 19.2165 4 18.25V5.75Z" stroke="currentColor" strokeWidth="1.8" />
+                      <path d="M8 8H16M8 12H16M8 16H12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                    </svg>
+                    <span className="min-w-0 break-words">Jenis Lembaga: {lembagaProfile?.jenis_kesenian || "-"}</span>
+                  </p>
+                ) : null}
                 <p className="grid grid-cols-[20px_minmax(0,1fr)] items-start gap-3">
                   <svg className="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                     <path d="M22 16.92V19.92C22 20.4723 21.5523 20.92 21 20.92C11.6112 20.92 4 13.3088 4 3.92C4 3.36772 4.44772 2.92 5 2.92H8C8.55228 2.92 9 3.36772 9 3.92V6.92C9 7.47228 8.55228 7.92 8 7.92H6.92C7.49483 10.2712 9.32877 12.1052 11.68 12.68V11.6C11.68 11.0477 12.1277 10.6 12.68 10.6H15.68C16.2323 10.6 16.68 11.0477 16.68 11.6V14.6C16.68 15.1523 16.2323 15.6 15.68 15.6H14.6C15.1748 17.9512 17.0088 19.7852 19.36 20.36V19.28C19.36 18.7277 19.8077 18.28 20.36 18.28H21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

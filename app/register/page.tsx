@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { authApi } from "@/app/lib/api";
+import { authApi, fasilitasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById } from "@/app/lib/diy-wilayah";
-import type { RegionItem, RegisterDto } from "@/app/lib/types";
+import type { JenisLembagaMaster, RegionItem, RegisterDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
 const UploadIcon = ({ className }: { className?: string }) => (
@@ -72,6 +72,8 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [jenisLembagaOptions, setJenisLembagaOptions] = useState<JenisLembagaMaster[]>([]);
+  const [loadingJenisLembaga, setLoadingJenisLembaga] = useState(true);
 
   const InputClass = "min-w-0 w-full h-11 sm:h-[46px] border border-gray-200 rounded-[8px] px-4 text-[13px] sm:text-[14px] text-gray-700 placeholder-gray-400 focus:outline-none focus:border-[#c23513] focus:ring-1 focus:ring-[#c23513] bg-white transition-shadow";
   const DisabledSelectClass = "disabled:bg-gray-50 disabled:text-gray-400 disabled:cursor-not-allowed";
@@ -94,6 +96,25 @@ export default function RegisterPage() {
     () => getDiyDistrictById(form.kabupaten_kota, form.kecamatan)?.villages ?? [],
     [form.kabupaten_kota, form.kecamatan],
   );
+
+  useEffect(() => {
+    let ignore = false;
+
+    fasilitasiApi.getJenisLembaga()
+      .then((items) => {
+        if (!ignore) setJenisLembagaOptions(items);
+      })
+      .catch(() => {
+        if (!ignore) setError("Gagal memuat pilihan jenis lembaga.");
+      })
+      .finally(() => {
+        if (!ignore) setLoadingJenisLembaga(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   function updateField(name: keyof typeof form, value: string) {
     setForm((current) => ({ ...current, [name]: value }));
@@ -124,6 +145,7 @@ export default function RegisterPage() {
 
     if (currentStep === 1) {
       if (!isFilled(form.nama_lembaga)) newErrors.nama_lembaga = "Nama lembaga wajib diisi.";
+      if (!isFilled(form.jenis_kesenian) || form.jenis_kesenian === "-") newErrors.jenis_kesenian = "Jenis lembaga wajib dipilih.";
       if (!isFilled(form.nik_lembaga)) newErrors.nik_lembaga = "NIK lembaga wajib diisi.";
       if (!isFilled(form.masa_berlaku_sampai)) newErrors.masa_berlaku_sampai = "Masa berlaku NIK wajib diisi.";
       if (!sertifikatFile) newErrors.sertifikat_file = "Sertifikat NIK wajib diunggah.";
@@ -374,6 +396,32 @@ export default function RegisterPage() {
                   <div>
                     <input type="text" placeholder="Nama Lembaga" required className={InputClass} value={form.nama_lembaga} onChange={(e) => updateField("nama_lembaga", e.target.value)} />
                     {renderError('nama_lembaga')}
+                  </div>
+                  <div>
+                    <div className="relative">
+                      <select
+                        className={`${InputClass} ${DisabledSelectClass} appearance-none ${form.jenis_kesenian && form.jenis_kesenian !== "-" ? "text-gray-700" : "text-gray-400"}`}
+                        required
+                        value={form.jenis_kesenian}
+                        disabled={loadingJenisLembaga || jenisLembagaOptions.length === 0}
+                        onChange={(e) => updateField("jenis_kesenian", e.target.value)}
+                      >
+                        <option value="-" disabled>
+                          {loadingJenisLembaga
+                            ? "Memuat Jenis Lembaga..."
+                            : jenisLembagaOptions.length === 0
+                              ? "Jenis Lembaga belum tersedia"
+                              : "Jenis Lembaga"}
+                        </option>
+                        {jenisLembagaOptions.map((item) => (
+                          <option key={item.jenis_lembaga_id} value={item.nama}>
+                            {item.nama}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronRightIcon className="absolute right-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-gray-400 pointer-events-none" />
+                    </div>
+                    {renderError('jenis_kesenian')}
                   </div>
                   <div>
                     <input type="text" placeholder="Nomor Induk Kebudayaan" required className={InputClass} value={form.nik_lembaga} onChange={(e) => updateField("nik_lembaga", e.target.value)} />
