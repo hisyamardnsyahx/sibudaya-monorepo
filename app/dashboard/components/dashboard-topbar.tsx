@@ -2,12 +2,12 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, useRef, useEffect, useCallback, type ComponentType } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, type ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
-import { notifikasiApi } from "@/app/lib/api";
+import { lembagaApi, notifikasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
-import type { Notifikasi } from "@/app/lib/types";
+import type { Lembaga, Notifikasi, SafeUser } from "@/app/lib/types";
 import { getDashboardNavItems, type DashboardNavIcon } from "./dashboard-nav-items";
 
 function BellIcon() {
@@ -129,18 +129,25 @@ const mobileNavIcons: Record<DashboardNavIcon, ComponentType<{ active: boolean }
   users: MobileUsersIcon,
 };
 
-function UserAvatar({
-  email,
-  firstName,
-  lastName,
-}: {
-  email?: string;
-  firstName?: string | null;
-  lastName?: string | null;
-}) {
-  const fullName = `${firstName ?? ""} ${lastName ?? ""}`.trim();
-  const initialSource = fullName || email || "";
-  const initial = initialSource ? initialSource.charAt(0).toUpperCase() : "U";
+function getLembagaFallbackName(lembaga: Lembaga | null) {
+  const kepala = lembaga?.kepala_lembaga;
+  return [
+    kepala?.nama_depan ?? lembaga?.kepala_nama_depan,
+    kepala?.nama_belakang ?? lembaga?.kepala_nama_belakang,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+}
+
+function getDisplayName(user: SafeUser | null | undefined, lembaga: Lembaga | null) {
+  const authName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
+  const lembagaName = user?.role === "LEMBAGA" ? getLembagaFallbackName(lembaga) : "";
+  return authName || lembagaName || "User";
+}
+
+function UserAvatar({ name }: { name: string }) {
+  const initial = name.trim().charAt(0).toUpperCase() || "U";
 
   return (
     <div className="flex size-10 items-center justify-center rounded-full bg-[#c23513] text-[15px] font-semibold text-white">
@@ -167,10 +174,11 @@ export function DashboardTopbar() {
   const mobileMenuToggleRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const [notifications, setNotifications] = useState<Notifikasi[]>([]);
+  const [lembagaProfile, setLembagaProfile] = useState<{ userId: string; data: Lembaga } | null>(null);
 
-  const fullName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
-  const emailName = user?.email ? user.email.split("@")[0] : "";
-  const displayName = fullName || (emailName ? emailName.charAt(0).toUpperCase() + emailName.slice(1) : "User");
+  const currentLembagaProfile =
+    lembagaProfile && lembagaProfile.userId === user?.user_id ? lembagaProfile.data : null;
+  const displayName = useMemo(() => getDisplayName(user, currentLembagaProfile), [user, currentLembagaProfile]);
   const roleLabel =
     user?.role === "SUPER_ADMIN"
       ? "Super Admin"
@@ -192,6 +200,24 @@ export function DashboardTopbar() {
   useEffect(() => {
     fetchNotifications();
   }, [fetchNotifications]);
+
+  useEffect(() => {
+    let ignore = false;
+
+    if (user?.role !== "LEMBAGA" || !user.user_id) return;
+
+    lembagaApi.getMe()
+      .then((lembaga) => {
+        if (!ignore) setLembagaProfile({ userId: user.user_id, data: lembaga });
+      })
+      .catch(() => {
+        if (!ignore) setLembagaProfile((current) => (current?.userId === user.user_id ? null : current));
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [user?.role, user?.user_id]);
 
   async function handleMarkAllAsRead() {
     try {
@@ -403,34 +429,14 @@ export function DashboardTopbar() {
             className="cursor-pointer rounded-full focus:outline-none focus:ring-2 focus:ring-[#c23513] focus:ring-offset-2"
             aria-label="Menu profil"
           >
-            {user ? (
-              <UserAvatar email={user.email} firstName={user.first_name} lastName={user.last_name} />
-            ) : (
-              <Image
-                src={withBasePath("/figma/avatar-profile.jpg")}
-                alt="Foto profil"
-                width={40}
-                height={40}
-                className="size-10 rounded-full object-cover"
-              />
-            )}
+            <UserAvatar name={displayName} />
           </button>
 
           {showMenu && (
             <div className="absolute right-0 top-[calc(100%+8px)] z-30 w-67.5 overflow-hidden rounded-[14px] border border-[rgba(38,43,67,0.12)] bg-[#f9f9fb] p-3 shadow-[0_18px_48px_-20px_rgba(22,35,71,0.45)]">
               <div className="rounded-[10px] bg-white">
                 <div className="flex items-center gap-3 px-4 py-4">
-                  {user ? (
-                    <UserAvatar email={user.email} firstName={user.first_name} lastName={user.last_name} />
-                  ) : (
-                    <Image
-                      src={withBasePath("/figma/avatar-profile.jpg")}
-                      alt="Foto profil"
-                      width={40}
-                      height={40}
-                      className="size-10 rounded-full object-cover"
-                    />
-                  )}
+                  <UserAvatar name={displayName} />
                   <div className="min-w-0">
                     <p className="truncate text-[15px] font-semibold leading-5.5 text-[#3c4358]">
                       {displayName}
@@ -484,17 +490,7 @@ export function DashboardTopbar() {
               onClick={() => setShowMobileMenu(false)}
               aria-label="Buka profil saya"
             >
-              {user ? (
-                <UserAvatar email={user.email} firstName={user.first_name} lastName={user.last_name} />
-              ) : (
-                <Image
-                  src={withBasePath("/figma/avatar-profile.jpg")}
-                  alt="Foto profil"
-                  width={40}
-                  height={40}
-                  className="size-10 rounded-full object-cover"
-                />
-              )}
+              <UserAvatar name={displayName} />
               <div className="min-w-0">
                 <p className="truncate text-[14px] font-semibold leading-5.5 text-[#3c4358]">
                   {displayName}
