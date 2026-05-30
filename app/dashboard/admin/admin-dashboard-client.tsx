@@ -6,6 +6,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { adminLembagaApi, adminPengajuanApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import type { AdminDashboardSummary, FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
+import { buildVisitMonthOptions } from "./visit-month-options";
 
 type SubmissionStatus = "selesai" | "perlu_tindakan" | "perlu_revisi" | "dalam_proses" | "ditolak";
 
@@ -27,61 +28,11 @@ type DashboardStats = {
   periodeKunjungan: string;
 };
 
-type VisitMonthOption = {
-  value: string;
-  label: string;
-  startDate?: string;
-  endDate?: string;
-};
-
 const DEFAULT_DASHBOARD_STATS: DashboardStats = {
   nikTerdaftar: 0,
   kunjunganWeb: 0,
   periodeKunjungan: "Total kunjungan tercatat",
 };
-
-const INDONESIAN_MONTH_NAMES = [
-  "Januari",
-  "Februari",
-  "Maret",
-  "April",
-  "Mei",
-  "Juni",
-  "Juli",
-  "Agustus",
-  "September",
-  "Oktober",
-  "November",
-  "Desember",
-];
-
-function toDateParam(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function buildVisitMonthOptions(): VisitMonthOption[] {
-  const now = new Date();
-  const options: VisitMonthOption[] = [
-    { value: "all", label: "Semua Bulan" },
-  ];
-
-  for (let monthOffset = 0; monthOffset < 12; monthOffset += 1) {
-    const firstDay = new Date(now.getFullYear(), now.getMonth() - monthOffset, 1);
-    const lastDay = new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 0);
-    const value = `${firstDay.getFullYear()}-${String(firstDay.getMonth() + 1).padStart(2, "0")}`;
-    options.push({
-      value,
-      label: `${INDONESIAN_MONTH_NAMES[firstDay.getMonth()]} ${firstDay.getFullYear()}`,
-      startDate: toDateParam(firstDay),
-      endDate: toDateParam(lastDay),
-    });
-  }
-
-  return options;
-}
 
 function readNumber(...values: unknown[]): number | null {
   for (const value of values) {
