@@ -107,6 +107,8 @@ const emptyForm: FormState = {
   kepala_nama_belakang: "",
 };
 
+const LOCKED_FIELD_MESSAGE = "Data ini dikunci. Hubungi Kantor Dinas Kebudayaan yogyakarta untuk melakukan perubahan.";
+
 function getApiErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof Error && error.message) return error.message;
   return fallback;
@@ -226,12 +228,21 @@ function TextField({
   value,
   type = "text",
   onChange,
+  locked = false,
 }: {
   label: string;
   value: string;
   type?: string;
   onChange: (value: string) => void;
+  locked?: boolean;
 }) {
+  const [showLockedTooltip, setShowLockedTooltip] = useState(false);
+  const showTooltip = () => {
+    if (!locked) return;
+    setShowLockedTooltip(true);
+    window.setTimeout(() => setShowLockedTooltip(false), 2600);
+  };
+
   return (
     <div className="relative">
       <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
@@ -240,9 +251,20 @@ function TextField({
       <input
         type={type}
         value={value}
+        readOnly={locked}
+        aria-readonly={locked}
+        onClick={showTooltip}
+        onFocus={showTooltip}
         onChange={(event) => onChange(event.target.value)}
-        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+        className={`h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513] ${
+          locked ? "cursor-not-allowed bg-[rgba(38,43,67,0.035)] text-[rgba(38,43,67,0.68)]" : "bg-transparent"
+        }`}
       />
+      {showLockedTooltip ? (
+        <div className="absolute left-3 top-full z-20 mt-2 max-w-[320px] rounded-lg bg-[#262b43] px-3 py-2 text-[12px] font-medium leading-5 text-white shadow-[0_10px_28px_rgba(38,43,67,0.22)]">
+          {LOCKED_FIELD_MESSAGE}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -253,28 +275,46 @@ function FileField({
   accept = "application/pdf,image/*",
   onPreview,
   onChange,
+  locked = false,
 }: {
   label: string;
   currentPath?: string | null;
   accept?: string;
   onPreview: (path: string, fallbackTitle: string) => Promise<void>;
   onChange: (file: File | null) => void;
+  locked?: boolean;
 }) {
   const [fileName, setFileName] = useState("");
   const [isOpening, setIsOpening] = useState(false);
   const [openError, setOpenError] = useState("");
+  const [showLockedTooltip, setShowLockedTooltip] = useState(false);
+  const showTooltip = () => {
+    if (!locked) return;
+    setShowLockedTooltip(true);
+    window.setTimeout(() => setShowLockedTooltip(false), 2600);
+  };
 
   return (
     <div className="relative">
       <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
         {label}
       </label>
-      <div className="flex min-h-[52px] w-full flex-col justify-center gap-2 rounded-lg border border-[rgba(38,43,67,0.16)] px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        className={`flex min-h-[52px] w-full flex-col justify-center gap-2 rounded-lg border border-[rgba(38,43,67,0.16)] px-4 py-2 sm:flex-row sm:items-center sm:justify-between ${
+          locked ? "cursor-not-allowed bg-[rgba(38,43,67,0.035)]" : ""
+        }`}
+        onClick={showTooltip}
+        onFocus={showTooltip}
+      >
         {currentPath ? (
           <button
             type="button"
             disabled={isOpening}
             onClick={async () => {
+              if (locked) {
+                showTooltip();
+                return;
+              }
               setIsOpening(true);
               setOpenError("");
               try {
@@ -293,11 +333,14 @@ function FileField({
         ) : (
           <span className="text-[13px] text-[rgba(38,43,67,0.45)]">Belum ada file</span>
         )}
-        <label className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-[#c23513] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10]">
+        <label className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-[13px] font-medium text-white transition-colors ${
+          locked ? "cursor-not-allowed bg-[rgba(194,53,19,0.45)]" : "cursor-pointer bg-[#c23513] hover:bg-[#a62c10]"
+        }`}>
           {fileName || "Upload ulang"}
           <input
             type="file"
             accept={accept}
+            disabled={locked}
             className="sr-only"
             onChange={(event) => {
               const file = event.target.files?.[0] ?? null;
@@ -307,6 +350,11 @@ function FileField({
           />
         </label>
       </div>
+      {showLockedTooltip ? (
+        <div className="absolute left-3 top-full z-20 mt-2 max-w-[320px] rounded-lg bg-[#262b43] px-3 py-2 text-[12px] font-medium leading-5 text-white shadow-[0_10px_28px_rgba(38,43,67,0.22)]">
+          {LOCKED_FIELD_MESSAGE}
+        </div>
+      ) : null}
       {openError ? <p className="mt-1 text-[12px] text-red-600">{openError}</p> : null}
     </div>
   );
@@ -739,12 +787,12 @@ export default function LembagaBudayaPage() {
               <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                 <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Lembaga</p>
                 <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <TextField label="Nama Lembaga" value={form.nama_lembaga} onChange={(value) => updateField("nama_lembaga", value)} />
-                  <TextField label="NIK Lembaga" value={form.nik_lembaga} onChange={(value) => updateField("nik_lembaga", value)} />
-                  <TextField label="Jenis Lembaga" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
-                  <TextField label="Tanggal Berlaku" type="date" value={form.masa_berlaku_sampai} onChange={(value) => updateField("masa_berlaku_sampai", value)} />
-                  <TextField label="Alamat" value={form.alamat} onChange={(value) => updateField("alamat", value)} />
-                  <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path ?? selectedLembaga.sertifikat_file} onPreview={openFilePreview} onChange={setSertifikatFile} />
+                  <TextField locked label="Nama Lembaga" value={form.nama_lembaga} onChange={(value) => updateField("nama_lembaga", value)} />
+                  <TextField locked label="NIK Lembaga" value={form.nik_lembaga} onChange={(value) => updateField("nik_lembaga", value)} />
+                  <TextField locked label="Jenis Lembaga" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
+                  <TextField locked label="Tanggal Berlaku" type="date" value={form.masa_berlaku_sampai} onChange={(value) => updateField("masa_berlaku_sampai", value)} />
+                  <TextField locked label="Alamat" value={form.alamat} onChange={(value) => updateField("alamat", value)} />
+                  <FileField locked label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path ?? selectedLembaga.sertifikat_file} onPreview={openFilePreview} onChange={setSertifikatFile} />
                 </div>
 
                 <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Kepala Lembaga</p>
@@ -757,7 +805,7 @@ export default function LembagaBudayaPage() {
 
                 <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Informasi Akun</p>
                 <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <TextField label="Email" type="email" value={form.email} onChange={(value) => updateField("email", value)} />
+                  <TextField locked label="Email" type="email" value={form.email} onChange={(value) => updateField("email", value)} />
                   <TextField label="Nomor HP" value={form.no_hp} onChange={(value) => updateField("no_hp", value)} />
                 </div>
 
