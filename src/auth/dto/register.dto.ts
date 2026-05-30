@@ -17,7 +17,7 @@ export class RegisterDto {
 
   @ApiProperty({ example: 'Sanggar Tari' })
   @IsString()
-  @IsNotEmpty({ message: 'Jenis kesenian wajib diisi' })
+  @IsNotEmpty({ message: 'Jenis lembaga wajib diisi' })
   @MaxLength(50)
   jenis_kesenian: string;
 
