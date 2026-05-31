@@ -575,10 +575,15 @@ export default function AdminStatusDetailPage() {
       return;
     }
 
-    fasilitasiApi
-      .getPaketByJenis(1)
+    adminPengajuanApi
+      .getPaketTersedia(data.pengajuan_id)
       .then(setPaketOptions)
-      .catch(() => setPaketOptions(data.jenis_fasilitasi?.paket_fasilitasi ?? []));
+      .catch(() => {
+        fasilitasiApi
+          .getPaketByJenis(1)
+          .then(setPaketOptions)
+          .catch(() => setPaketOptions(data.jenis_fasilitasi?.paket_fasilitasi ?? []));
+      });
   }, [data]);
 
   useEffect(() => {
@@ -637,6 +642,11 @@ export default function AdminStatusDetailPage() {
           }
 
           const selectedPaket = paketOptions.find((paket) => paket.paket_id === paketId);
+          if (selectedPaket?.is_available === false) {
+            showToast(selectedPaket.unavailable_reason || "Paket ini tidak bisa dipilih untuk lembaga ini.", "error");
+            setActionLoading(false);
+            return;
+          }
           await adminPengajuanApi.setujui(data.pengajuan_id, {
             paket_id: paketId || undefined,
             catatan:
@@ -1525,16 +1535,20 @@ export default function AdminStatusDetailPage() {
             <div className="mt-6 space-y-2.5">
               {paketOptions.map((paket) => {
                 const isSelected = paketId === paket.paket_id;
+                const isUnavailable = paket.is_available === false;
                 return (
                   <button
                     key={paket.paket_id}
                     type="button"
-                    onClick={() => setPaketId(paket.paket_id)}
+                    onClick={() => {
+                      if (!isUnavailable) setPaketId(paket.paket_id);
+                    }}
+                    disabled={isUnavailable}
                     className={`flex w-full items-center gap-3 rounded-[10px] border px-4 py-4 text-left transition-colors ${
                       isSelected
                         ? "border-[#c23513] bg-[rgba(194,53,19,0.02)]"
                         : "border-[rgba(38,43,67,0.12)] bg-white"
-                    }`}
+                    } ${isUnavailable ? "cursor-not-allowed opacity-55" : ""}`}
                   >
                     <span className={`flex size-4 items-center justify-center rounded-full border-2 ${isSelected ? "border-[#c23513]" : "border-[#6d7285]"}`}>
                       <span className={`size-1.5 rounded-full ${isSelected ? "bg-[#c23513]" : "bg-transparent"}`} />
@@ -1543,6 +1557,12 @@ export default function AdminStatusDetailPage() {
                       {paket.nama_paket}
                       {paket.nilai_bantuan ? (
                         <span className="font-medium text-[#c23513]"> {`(Rp ${Number(paket.nilai_bantuan).toLocaleString("id-ID")})`}</span>
+                      ) : null}
+                      {paket.frekuensi_pengajuan === "SEKALI_SETAHUN" ? (
+                        <span className="ml-2 text-[13px] font-medium text-[rgba(38,43,67,0.55)]">1 kali per tahun</span>
+                      ) : null}
+                      {isUnavailable ? (
+                        <span className="mt-1 block text-[13px] leading-5 text-[#c23513]">{paket.unavailable_reason || "Tidak tersedia"}</span>
                       ) : null}
                     </span>
                   </button>

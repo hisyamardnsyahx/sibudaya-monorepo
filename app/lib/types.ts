@@ -99,6 +99,9 @@ export interface PaketFasilitasi {
   kuota: number;
   nilai_bantuan: string | null;
   catatan: string | null;
+  frekuensi_pengajuan?: "SEKALI_SETAHUN" | "BERKALI_KALI";
+  is_available?: boolean;
+  unavailable_reason?: string | null;
 }
 
 export interface PaketFasilitasiWithCount extends PaketFasilitasi {

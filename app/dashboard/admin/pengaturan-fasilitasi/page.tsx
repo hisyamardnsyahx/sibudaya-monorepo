@@ -1604,6 +1604,7 @@ function CombinedFasilitasiTable({
     totalDiajukan: string;
     kuotaPengajuan: string;
     danaPengajuan: string;
+    aturanPengajuan?: string;
   }>;
   onEdit: (index: number) => void;
   onDelete: (index: number) => void;
@@ -1639,6 +1640,9 @@ function CombinedFasilitasiTable({
                 {showDanaPembinaan ? (
                   <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Dana Pengajuan:</span> {item.danaPengajuan}</p>
                 ) : null}
+                {item.aturanPengajuan ? (
+                  <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Aturan Pengajuan:</span> {item.aturanPengajuan}</p>
+                ) : null}
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <button
@@ -1664,7 +1668,7 @@ function CombinedFasilitasiTable({
       </div>
 
       <div className="hidden overflow-x-auto md:block">
-        <div className={showDanaPembinaan ? "min-w-[800px]" : "min-w-[600px]"}>
+        <div className={showDanaPembinaan ? "min-w-[940px]" : "min-w-[740px]"}>
           <div className="flex items-center">
             <div className="flex flex-[1.5] items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
               <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Jenis</p>
@@ -1684,6 +1688,10 @@ function CombinedFasilitasiTable({
                 <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
               </div>
             )}
+            <div className="flex flex-1 items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
+              <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Aturan Pengajuan</p>
+              <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
+            </div>
             <div className="flex w-[200px] items-center justify-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
               <p className="text-[12px] font-semibold uppercase leading-5 tracking-[0.5px] text-[rgba(38,43,67,0.7)]">
                 ACTION
@@ -1718,6 +1726,11 @@ function CombinedFasilitasiTable({
                   </p>
                 </div>
               )}
+              <div className="flex flex-1 items-center px-5 py-3">
+                <p className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+                  {item.aturanPengajuan ?? "-"}
+                </p>
+              </div>
               <div className="flex w-[200px] items-center justify-center gap-2 px-5 py-3">
                 <button
                   type="button"
@@ -1757,14 +1770,15 @@ function CombinedFasilitasiDialog({
   onClose: () => void;
   title: string;
   submitLabel: string;
-  initialValue?: { jenis: string; kuotaPengajuan: string; danaPembinaan: string };
+  initialValue?: { jenis: string; kuotaPengajuan: string; danaPembinaan: string; aturanPengajuan?: "SEKALI_SETAHUN" | "BERKALI_KALI" };
   showDanaPembinaan?: boolean;
-  onSubmit: (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => void;
+  onSubmit: (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string; aturanPengajuan: "SEKALI_SETAHUN" | "BERKALI_KALI" }) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [jenis, setJenis] = useState(initialValue?.jenis ?? "");
   const [kuota, setKuota] = useState(initialValue?.kuotaPengajuan ?? "");
   const [dana, setDana] = useState(initialValue?.danaPembinaan ?? "");
+  const [aturan, setAturan] = useState<"SEKALI_SETAHUN" | "BERKALI_KALI">(initialValue?.aturanPengajuan ?? "BERKALI_KALI");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -1781,8 +1795,9 @@ function CombinedFasilitasiDialog({
     setJenis(initialValue?.jenis ?? "");
     setKuota(initialValue?.kuotaPengajuan ?? "");
     setDana(initialValue?.danaPembinaan ?? "");
+    setAturan(initialValue?.aturanPengajuan ?? "BERKALI_KALI");
     onClose();
-  }, [initialValue?.jenis, initialValue?.kuotaPengajuan, initialValue?.danaPembinaan, onClose]);
+  }, [initialValue?.jenis, initialValue?.kuotaPengajuan, initialValue?.danaPembinaan, initialValue?.aturanPengajuan, onClose]);
 
   const handleBackdropClick = useCallback(
     (e: React.MouseEvent<HTMLDialogElement>) => {
@@ -1802,6 +1817,7 @@ function CombinedFasilitasiDialog({
       jenis: trimmedJenis,
       kuotaPengajuan: kuota.trim(),
       danaPembinaan: dana.trim(),
+      aturanPengajuan: aturan,
     });
     handleClose();
   };
@@ -1857,6 +1873,18 @@ function CombinedFasilitasiDialog({
                 />
               </label>
             )}
+
+            <label className="flex flex-col gap-2">
+              <span className="text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">Aturan Pengajuan</span>
+              <select
+                value={aturan}
+                onChange={(e) => setAturan(e.target.value as "SEKALI_SETAHUN" | "BERKALI_KALI")}
+                className="h-11 rounded-lg border border-[rgba(38,43,67,0.18)] bg-white px-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513]"
+              >
+                <option value="SEKALI_SETAHUN">Hanya 1 kali per tahun</option>
+                <option value="BERKALI_KALI">Lebih dari 1 kali per tahun</option>
+              </select>
+            </label>
           </div>
 
           <div className="flex flex-col-reverse gap-3 px-5 pb-5 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
@@ -1881,6 +1909,10 @@ function CombinedFasilitasiDialog({
   );
 }
 
+
+function formatAturanPengajuan(value?: string | null) {
+  return value === "SEKALI_SETAHUN" ? "Hanya 1 kali per tahun" : "Lebih dari 1 kali per tahun";
+}
 
 function PentasTabContent({
   data,
@@ -1956,9 +1988,11 @@ function PentasTabContent({
     kuotaPengajuan: `${p.kuota}`,
     danaPengajuan: formatRupiah(p.nilai_bantuan),
     rawDanaPengajuan: p.nilai_bantuan,
+    aturanPengajuan: formatAturanPengajuan(p.frekuensi_pengajuan),
+    rawAturanPengajuan: p.frekuensi_pengajuan ?? "BERKALI_KALI",
   }));
 
-  const handleAdd = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => {
+  const handleAdd = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string; aturanPengajuan: "SEKALI_SETAHUN" | "BERKALI_KALI" }) => {
     if (isDuplicatePaket(payload.jenis)) {
       showToast("Paket Fasilitasi sudah ada", "error");
       return;
@@ -1969,12 +2003,13 @@ function PentasTabContent({
         nama_paket: payload.jenis,
         kuota: parseInt(payload.kuotaPengajuan) || 0,
         nilai_bantuan: parseNilai(payload.danaPembinaan),
+        frekuensi_pengajuan: payload.aturanPengajuan,
       }),
       "Jenis fasilitasi berhasil ditambahkan.",
     );
   };
 
-  const handleEdit = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => {
+  const handleEdit = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string; aturanPengajuan: "SEKALI_SETAHUN" | "BERKALI_KALI" }) => {
     if (editingIndex === null) return;
     const paket = pakets[editingIndex];
     if (!paket) return;
@@ -1989,6 +2024,7 @@ function PentasTabContent({
         nama_paket: payload.jenis,
         kuota: parseInt(payload.kuotaPengajuan) || 0,
         nilai_bantuan: parseNilai(payload.danaPembinaan),
+        frekuensi_pengajuan: payload.aturanPengajuan,
       }),
       "Jenis fasilitasi berhasil diperbarui.",
     );
@@ -2077,6 +2113,7 @@ function PentasTabContent({
             jenis: combinedItems[editingIndex].jenis,
             kuotaPengajuan: combinedItems[editingIndex].kuotaPengajuan,
             danaPembinaan: combinedItems[editingIndex].rawDanaPengajuan ? String(combinedItems[editingIndex].rawDanaPengajuan) : "0",
+            aturanPengajuan: combinedItems[editingIndex].rawAturanPengajuan,
           }}
           onSubmit={handleEdit}
         />
@@ -2153,9 +2190,11 @@ function SaranaPrasaranaTabContent({
     totalDiajukan: `${p._count.pengajuan}`,
     kuotaPengajuan: `${p.kuota}`,
     danaPengajuan: "-",
+    aturanPengajuan: formatAturanPengajuan(p.frekuensi_pengajuan),
+    rawAturanPengajuan: p.frekuensi_pengajuan ?? "BERKALI_KALI",
   }));
 
-  const handleAdd = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => {
+  const handleAdd = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string; aturanPengajuan: "SEKALI_SETAHUN" | "BERKALI_KALI" }) => {
     if (isDuplicatePaket(payload.jenis)) {
       showToast("Paket Fasilitasi sudah ada", "error");
       return;
@@ -2165,12 +2204,13 @@ function SaranaPrasaranaTabContent({
       adminFasilitasiApi.createKuota(JENIS_ID, {
         nama_paket: payload.jenis,
         kuota: parseInt(payload.kuotaPengajuan) || 0,
+        frekuensi_pengajuan: payload.aturanPengajuan,
       }),
       "Jenis fasilitasi hibah berhasil ditambahkan.",
     );
   };
 
-  const handleEdit = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string }) => {
+  const handleEdit = (payload: { jenis: string; kuotaPengajuan: string; danaPembinaan: string; aturanPengajuan: "SEKALI_SETAHUN" | "BERKALI_KALI" }) => {
     if (editingIndex === null) return;
     const paket = pakets[editingIndex];
     if (!paket) return;
@@ -2184,6 +2224,7 @@ function SaranaPrasaranaTabContent({
       adminFasilitasiApi.updateKuota(paket.paket_id, {
         nama_paket: payload.jenis,
         kuota: parseInt(payload.kuotaPengajuan) || 0,
+        frekuensi_pengajuan: payload.aturanPengajuan,
       }),
       "Jenis fasilitasi hibah berhasil diperbarui.",
     );
@@ -2275,6 +2316,7 @@ function SaranaPrasaranaTabContent({
             jenis: combinedItems[editingIndex].jenis,
             kuotaPengajuan: combinedItems[editingIndex].kuotaPengajuan,
             danaPembinaan: "",
+            aturanPengajuan: combinedItems[editingIndex].rawAturanPengajuan,
           }}
           onSubmit={handleEdit}
         />

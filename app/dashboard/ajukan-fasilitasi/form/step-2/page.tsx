@@ -27,6 +27,7 @@ import { fasilitasiApi } from "@/app/lib/api";
 import type { PaketFasilitasi } from "@/app/lib/types";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
+const STATIC_PENTAS_PACKAGE_OPTIONS = ["Pembinaan", "Pentas Seni"];
 
 type StoredStepTwoFormData = Partial<{
   namaKegiatan: string;
@@ -101,6 +102,9 @@ const stepTwoBaseSchema = z.object({
 function createStepTwoSchema(jenisId: number) {
   return stepTwoBaseSchema.superRefine((data, ctx) => {
     if (jenisId === 1) {
+      if (!data.selectedPaket.trim()) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["selectedPaket"], message: "Paket fasilitasi pentas wajib dipilih" });
+      }
       if (!data.namaKegiatan.trim()) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["namaKegiatan"], message: "Nama kegiatan wajib diisi" });
       }
@@ -208,7 +212,12 @@ export default function AjukanFasilitasiFormStep2Page() {
       tanggalMulai: initialFormData.tanggalMulai ?? "",
       tanggalSelesai: initialFormData.tanggalSelesai ?? "",
       alamatLokasi: initialFormData.alamatLokasi ?? "",
-      selectedPaket: initialFormData.selectedPaket ?? "",
+      selectedPaket:
+        jenisId === 1
+          ? STATIC_PENTAS_PACKAGE_OPTIONS.includes(initialFormData.selectedPaket ?? "")
+            ? initialFormData.selectedPaket ?? ""
+            : ""
+          : initialFormData.selectedPaket ?? "",
       selectedPaketId: initialFormData.selectedPaketId ?? "",
       namaPenerima: initialFormData.namaPenerima ?? "",
       email: initialFormData.email ?? "",
@@ -255,6 +264,8 @@ export default function AjukanFasilitasiFormStep2Page() {
       ...existing,
       ...(jenisId === 1
         ? {
+            selectedPaket: trim(values.selectedPaket),
+            selectedPaketId: "",
             namaKegiatan: trim(values.namaKegiatan),
             tujuanKegiatan: trim(values.tujuanKegiatan),
             tanggalMulai: values.tanggalMulai,
@@ -304,6 +315,32 @@ export default function AjukanFasilitasiFormStep2Page() {
           {jenisId === 1 && (
             <>
               <div className="grid gap-x-5 gap-y-6 md:grid-cols-2">
+                <div>
+                  <FieldLabel htmlFor="paketFasilitasiPentas">Paket Fasilitasi</FieldLabel>
+                  <Controller
+                    name="selectedPaket"
+                    control={control}
+                    render={({ field }) => (
+                      <SelectField
+                        id="paketFasilitasiPentas"
+                        name={field.name}
+                        placeholder="Pilih paket fasilitasi pentas"
+                        options={STATIC_PENTAS_PACKAGE_OPTIONS}
+                        value={field.value}
+                        isError={!!errors.selectedPaket}
+                        onChange={(e) => {
+                          field.onChange(e.target.value);
+                          setValue("selectedPaketId", "");
+                        }}
+                      />
+                    )}
+                  />
+                  {errors.selectedPaket ? (
+                    <ErrorText>{String(errors.selectedPaket.message)}</ErrorText>
+                  ) : (
+                    <HelperText>Pilih pembinaan atau pentas seni sesuai kebutuhan pengajuan</HelperText>
+                  )}
+                </div>
                 <div>
                   <FieldLabel htmlFor="namaKegiatan">Nama Kegiatan</FieldLabel>
                   <Controller
