@@ -32,6 +32,8 @@ function VerifyEmailContent() {
   const [message, setMessage] = useState(
     token ? "Sedang memverifikasi email..." : "Token verifikasi tidak ditemukan.",
   );
+  const [canResend, setCanResend] = useState(false);
+  const [isResending, setIsResending] = useState(false);
 
   useEffect(() => {
     if (!token) return;
@@ -45,6 +47,7 @@ function VerifyEmailContent() {
         const successMessage = data.message || "Email berhasil diverifikasi. Silakan login.";
         setState("success");
         setMessage(successMessage);
+        setCanResend(false);
         showToast(successMessage, "success");
       } catch (err) {
         if (ignore) return;
@@ -52,9 +55,13 @@ function VerifyEmailContent() {
         const errorMessage = Array.isArray(apiErr.message)
           ? apiErr.message.join(", ")
           : apiErr.message ?? "Verifikasi email gagal. Link mungkin sudah kedaluwarsa.";
+        const normalizedMessage = errorMessage.toLowerCase();
+        const isExpired = normalizedMessage.includes("expired") || normalizedMessage.includes("kadaluarsa") || normalizedMessage.includes("kedaluwarsa");
+        const displayMessage = isExpired ? "Link kadaluarsa." : errorMessage;
         setState("error");
-        setMessage(errorMessage);
-        showToast(errorMessage, "error");
+        setMessage(displayMessage);
+        setCanResend(isExpired);
+        showToast(displayMessage, "error");
       }
     }
 
@@ -67,6 +74,27 @@ function VerifyEmailContent() {
 
   const isLoading = state === "loading";
   const isSuccess = state === "success";
+
+  async function resendVerificationEmail() {
+    if (!token) return;
+    setIsResending(true);
+    try {
+      const data = await authApi.resendVerificationByToken({ token });
+      const successMessage = data.message || "Email verifikasi baru sudah dikirim. Silakan cek email Anda.";
+      setMessage(successMessage);
+      setCanResend(false);
+      showToast(successMessage, "success");
+    } catch (err) {
+      const apiErr = err as { message?: string | string[] };
+      const errorMessage = Array.isArray(apiErr.message)
+        ? apiErr.message.join(", ")
+        : apiErr.message ?? "Gagal mengirim ulang email verifikasi.";
+      setMessage(errorMessage);
+      showToast(errorMessage, "error");
+    } finally {
+      setIsResending(false);
+    }
+  }
 
   return (
     <main className="flex min-h-screen bg-white font-sans">
@@ -90,11 +118,17 @@ function VerifyEmailContent() {
           />
 
           <div className="mt-5">
-            <Link href="/login">
-              <AuthPrimaryButton type="button" disabled={isLoading}>
-                {isLoading ? "Memverifikasi..." : "Masuk"}
+            {canResend ? (
+              <AuthPrimaryButton type="button" disabled={isResending} onClick={() => void resendVerificationEmail()}>
+                {isResending ? "Mengirim..." : "Kirim Ulang Email Verifikasi"}
               </AuthPrimaryButton>
-            </Link>
+            ) : (
+              <Link href="/login">
+                <AuthPrimaryButton type="button" disabled={isLoading}>
+                  {isLoading ? "Memverifikasi..." : "Masuk"}
+                </AuthPrimaryButton>
+              </Link>
+            )}
           </div>
 
           {!isSuccess && !isLoading ? (
