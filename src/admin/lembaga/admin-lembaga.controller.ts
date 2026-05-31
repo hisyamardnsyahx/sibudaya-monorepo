@@ -14,7 +14,12 @@ import {
   FileFieldsInterceptor,
   FileInterceptor,
 } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiConsumes,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../auth/guards/roles.guard';
 import { Role, Roles } from '../../auth/decorators/roles.decorator';
@@ -45,13 +50,17 @@ export class AdminLembagaController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Detail lembaga budaya beserta riwayat pengajuannya' })
+  @ApiOperation({
+    summary: 'Detail lembaga budaya beserta riwayat pengajuannya',
+  })
   findOne(@Param('id') id: string) {
     return this.service.findLembagaById(id);
   }
 
   @Patch(':id/informasi')
-  @ApiOperation({ summary: 'Edit informasi lembaga budaya dan upload ulang dokumen' })
+  @ApiOperation({
+    summary: 'Edit informasi lembaga budaya dan upload ulang dokumen',
+  })
   @ApiConsumes('multipart/form-data')
   @UseInterceptors(
     FileFieldsInterceptor(

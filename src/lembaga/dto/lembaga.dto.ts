@@ -1,5 +1,11 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsDateString,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 export class UpdateLembagaProfileDto {
   @ApiPropertyOptional()
@@ -71,4 +77,22 @@ export class UpdateKepalaLembagaDto {
   @IsOptional()
   @MaxLength(100)
   nama_belakang?: string;
+}
+
+export class UploadSertifikatNikDto {
+  @ApiPropertyOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(100)
+  nomor_nik!: string;
+
+  @ApiPropertyOptional({ description: 'Format YYYY-MM-DD' })
+  @IsDateString()
+  @IsNotEmpty()
+  tanggal_terbit!: string;
+
+  @ApiPropertyOptional({ description: 'Format YYYY-MM-DD' })
+  @IsDateString()
+  @IsNotEmpty()
+  tanggal_berlaku_sampai!: string;
 }

@@ -19,7 +19,6 @@ describe('RegionService', () => {
     service = module.get<RegionService>(RegionService);
   });
 
-
   it('should be defined', () => {
     expect(service).toBeDefined();
   });

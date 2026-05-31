@@ -22,6 +22,22 @@ export class AdminLembagaService {
     private readonly uploadService: UploadService,
   ) {}
 
+  private isLembagaActive(lembaga: {
+    masa_berlaku_sampai?: Date | null;
+    users?: { is_email_verified?: boolean | null } | null;
+  }) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const expiryDate = lembaga.masa_berlaku_sampai
+      ? new Date(lembaga.masa_berlaku_sampai)
+      : null;
+    expiryDate?.setHours(0, 0, 0, 0);
+
+    return Boolean(
+      lembaga.users?.is_email_verified && expiryDate && expiryDate >= today,
+    );
+  }
+
   async findAllLembaga() {
     const lembagas = await this.prisma.lembaga_budaya.findMany({
       include: {
@@ -42,12 +58,8 @@ export class AdminLembagaService {
       },
     });
 
-    const now = new Date();
-
     return lembagas.map((lembaga) => {
-      // Status aktif/non-aktif berdasarkan masa_berlaku_sampai >= hari ini
-      const isAktif =
-        lembaga.masa_berlaku_sampai && lembaga.masa_berlaku_sampai >= now;
+      const isAktif = this.isLembagaActive(lembaga);
 
       return {
         lembaga_id: lembaga.lembaga_id,
@@ -140,6 +152,7 @@ export class AdminLembagaService {
         status: p.status,
         paket_disetujui: p.paket_fasilitasi?.nama_paket ?? '-',
       })),
+      status: this.isLembagaActive(lembaga) ? 'Aktif' : 'Non-Aktif',
     };
   }
 
@@ -187,10 +200,13 @@ export class AdminLembagaService {
     const ktpFile = files?.file_ktp?.[0];
 
     const sertifikatPath = sertifikatFile
-      ? this.uploadService.buildFilePathFromMulter(sertifikatFile)
+      ? this.uploadService.moveMulterFileToFolder(
+          sertifikatFile,
+          'uploads/sertifikat',
+        )
       : undefined;
     const ktpPath = ktpFile
-      ? this.uploadService.buildFilePathFromMulter(ktpFile)
+      ? this.uploadService.moveMulterFileToFolder(ktpFile, 'uploads/ktp')
       : undefined;
 
     const masaBerlakuSampai = dto.masa_berlaku_sampai
@@ -212,7 +228,10 @@ export class AdminLembagaService {
       // 2. Update Kepala Lembaga
       if (
         lembaga.kepala_lembaga &&
-        (dto.kepala_nama_depan || dto.kepala_nama_belakang || dto.kepala_nik_ktp || ktpPath)
+        (dto.kepala_nama_depan ||
+          dto.kepala_nama_belakang ||
+          dto.kepala_nik_ktp ||
+          ktpPath)
       ) {
         await tx.kepala_lembaga.update({
           where: { kepala_id: lembaga.kepala_lembaga.kepala_id },

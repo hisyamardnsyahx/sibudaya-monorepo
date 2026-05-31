@@ -94,12 +94,13 @@ export class PengajuanTimelineService {
         title: 'Pemeriksaan Data oleh Admin dan Penetapan Paket Fasilitas',
         status: pemeriksaanStatus,
         is_terminal: data.status === STATUS.DITOLAK && pemeriksaanRejected,
-        actions: pemeriksaanRejected && data.status !== STATUS.DITOLAK
-          ? {
-              can_batalkan_pengajuan: true,
-              can_perbarui_pengajuan: true,
-            }
-          : undefined,
+        actions:
+          pemeriksaanRejected && data.status !== STATUS.DITOLAK
+            ? {
+                can_batalkan_pengajuan: true,
+                can_perbarui_pengajuan: true,
+              }
+            : undefined,
       },
     ];
 
@@ -129,7 +130,8 @@ export class PengajuanTimelineService {
         status: forceBelumTersedia(
           pemeriksaanRejected ? STATUS.BELUM_TERSEDIA : laporanStatus,
         ),
-        is_terminal: data.status === STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK,
+        is_terminal:
+          data.status === STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK,
         actions:
           data.status !== STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK
             ? { can_unggah_ulang_laporan: true }
@@ -156,7 +158,8 @@ export class PengajuanTimelineService {
         status: forceBelumTersedia(
           pemeriksaanRejected ? STATUS.BELUM_TERSEDIA : laporanStatus,
         ),
-        is_terminal: data.status === STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK,
+        is_terminal:
+          data.status === STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK,
         actions:
           data.status !== STATUS.DITOLAK && laporanStatus === STATUS.DITOLAK
             ? { can_unggah_ulang_laporan: true }

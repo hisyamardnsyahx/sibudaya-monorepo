@@ -119,7 +119,8 @@ export class UpdateTimelineStatusDto {
   status: 'IN_PROGRESS' | 'COMPLETED' | 'REJECTED' | 'REVISION';
 
   @ApiPropertyOptional({
-    description: 'Alasan penolakan/revisi. Wajib saat status = REJECTED atau REVISION',
+    description:
+      'Alasan penolakan/revisi. Wajib saat status = REJECTED atau REVISION',
   })
   @ValidateIf(
     (o: UpdateTimelineStatusDto) =>
