@@ -303,7 +303,10 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
     created_at: new Date('2026-01-01T00:00:00.000Z'),
   };
 
-  function createService(foundUser: typeof user | null = user) {
+  function createService(
+    foundUser: typeof user | null = user,
+    verifyImpl: () => { sub: string; type: string } = () => ({ sub: 'user-1', type: 'password_reset' }),
+  ) {
     const prisma = {
       users: {
         findFirst: jest.fn().mockResolvedValue(foundUser),
@@ -331,23 +334,31 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
     return { service, prisma, jwtService, mailService };
   }
 
-  it('rejects unregistered NIK lembaga', async () => {
+  it('returns generic message for unregistered NIK lembaga without sending email', async () => {
     const { service, mailService } = createService(null);
 
     await expect(
       service.forgotPasswordByNikAndEmail('NIK-UNKNOWN'),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).resolves.toEqual({
+      message: 'Jika NIK terdaftar, email reset akan dikirim.',
+    });
     expect(mailService.sendResetPasswordEmail).not.toHaveBeenCalled();
   });
 
-  it('asks for email when NIK lembaga is registered', async () => {
-    const { service, mailService } = createService();
+  it('sends reset password email for registered NIK lembaga without exposing registration status', async () => {
+    const { service, mailService, jwtService } = createService();
 
     await expect(service.forgotPasswordByNikAndEmail('NIK-1')).resolves.toEqual({
-      message: 'NIK lembaga terdaftar. Masukkan email akun Anda.',
-      email_required: true,
+      message: 'Jika NIK terdaftar, email reset akan dikirim.',
     });
-    expect(mailService.sendResetPasswordEmail).not.toHaveBeenCalled();
+    expect(jwtService.sign).toHaveBeenCalledWith(
+      { sub: 'user-1', email: 'lembaga@example.com', type: 'password_reset' },
+      { secret: 'secret', expiresIn: '30m' },
+    );
+    expect(mailService.sendResetPasswordEmail).toHaveBeenCalledWith(
+      'lembaga@example.com',
+      'reset-token',
+    );
   });
 
   it('rejects email that does not match the NIK account', async () => {
@@ -391,7 +402,10 @@ describe('AuthService resetPassword', () => {
     password_reset_expires: new Date('2099-01-01T00:30:00.000Z'),
   };
 
-  function createService(foundUser: typeof user | null = user) {
+  function createService(
+    foundUser: typeof user | null = user,
+    verifyImpl: () => { sub: string; type: string } = () => ({ sub: 'user-1', type: 'password_reset' }),
+  ) {
     const prisma = {
       users: {
         findUnique: jest
@@ -409,9 +423,7 @@ describe('AuthService resetPassword', () => {
         update: jest.fn().mockResolvedValue({}),
       },
     };
-    const jwtService = {
-      verify: jest.fn().mockReturnValue({ sub: 'user-1', type: 'password_reset' }),
-    };
+    const jwtService = { verify: jest.fn(verifyImpl) };
     const configService = {
       getOrThrow: jest.fn().mockReturnValue('secret'),
     };
@@ -446,6 +458,27 @@ describe('AuthService resetPassword', () => {
     await expect(
       service.resetPassword(token, 'new-password-456', 'new-password-456'),
     ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('rejects expired reset JWT with user-friendly message', async () => {
+    const { service } = createService(user, () => {
+      throw new Error('jwt expired');
+    });
+
+    await expect(
+      service.resetPassword(token, 'new-password-123', 'new-password-123'),
+    ).rejects.toThrow('Link kadaluarsa. Silakan minta reset ulang.');
+  });
+
+  it('rejects reset link after 30 minute expiry window with user-friendly message', async () => {
+    const { service } = createService({
+      ...user,
+      password_reset_expires: new Date('2000-01-01T00:00:00.000Z'),
+    });
+
+    await expect(
+      service.resetPassword(token, 'new-password-123', 'new-password-123'),
+    ).rejects.toThrow('Link kadaluarsa. Silakan minta reset ulang.');
   });
 });
 

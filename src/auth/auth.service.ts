@@ -53,6 +53,8 @@ const VERIFICATION_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
 
 /** Password reset token validity — 30 minutes (ms) */
 const PASSWORD_RESET_TOKEN_EXPIRY_MS = 30 * 60 * 1000;
+const PASSWORD_RESET_NIK_GENERIC_MESSAGE =
+  'Jika NIK terdaftar, email reset akan dikirim.';
 
 const EXPIRED_NIK_MESSAGE =
   'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.';
@@ -602,14 +604,12 @@ export class AuthService {
     });
 
     if (!user) {
-      throw new BadRequestException('NIK lembaga tidak terdaftar.');
+      return { message: PASSWORD_RESET_NIK_GENERIC_MESSAGE };
     }
 
     if (!normalizedEmail) {
-      return {
-        message: 'NIK lembaga terdaftar. Masukkan email akun Anda.',
-        email_required: true,
-      };
+      await this.sendPasswordResetEmail(user);
+      return { message: PASSWORD_RESET_NIK_GENERIC_MESSAGE };
     }
 
     if (user.email.toLowerCase() !== normalizedEmail) {
@@ -618,6 +618,12 @@ export class AuthService {
       );
     }
 
+    await this.sendPasswordResetEmail(user);
+
+    return { message: 'Link reset password sudah dikirim ke email Anda.' };
+  }
+
+  private async sendPasswordResetEmail(user: { user_id: string; email: string }) {
     const resetPayload = {
       sub: user.user_id,
       email: user.email,
@@ -640,8 +646,6 @@ export class AuthService {
     });
 
     await this.mailService.sendResetPasswordEmail(user.email, reset_token);
-
-    return { message: 'Link reset password sudah dikirim ke email Anda.' };
   }
 
   async resetPassword(
