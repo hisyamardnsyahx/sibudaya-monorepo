@@ -252,6 +252,7 @@ export class AdminLembagaService {
         data: {
           ...(dto.nama_lembaga && { nama_lembaga: dto.nama_lembaga }),
           ...(dto.nik_lembaga && { nik_lembaga: dto.nik_lembaga }),
+          ...(dto.jenis_kesenian && { jenis_kesenian: dto.jenis_kesenian }),
           ...(dto.email && { email: dto.email.toLowerCase() }),
           ...(dto.no_hp && { no_hp: dto.no_hp }),
           ...(dto.alamat && { alamat: dto.alamat }),
@@ -260,6 +261,11 @@ export class AdminLembagaService {
           ...(dto.kecamatan && { kecamatan: dto.kecamatan }),
           ...(dto.kelurahan_desa && { kelurahan_desa: dto.kelurahan_desa }),
           ...(dto.kode_pos && { kode_pos: dto.kode_pos }),
+          ...(dto.nomor_rekening && { nomor_rekening: dto.nomor_rekening }),
+          ...(dto.nama_pemegang_rekening && {
+            nama_pemegang_rekening: dto.nama_pemegang_rekening,
+          }),
+          ...(dto.nama_bank && { nama_bank: dto.nama_bank }),
           ...(masaBerlakuSampai && { masa_berlaku_sampai: masaBerlakuSampai }),
           ...(sertifikatPath && { sertifikat_file: sertifikatPath }),
         },

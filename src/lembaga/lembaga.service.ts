@@ -104,6 +104,7 @@ export class LembagaService {
         ...(dto.nama_belakang !== undefined && {
           nama_belakang: dto.nama_belakang.trim(),
         }),
+        ...(dto.nik_ktp !== undefined && { nik_ktp: dto.nik_ktp.trim() }),
         ...(filePath !== undefined && { file_ktp: filePath }),
       },
     });
