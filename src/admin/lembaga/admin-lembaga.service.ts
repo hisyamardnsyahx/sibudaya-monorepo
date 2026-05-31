@@ -66,6 +66,7 @@ export class AdminLembagaService {
         user_id: lembaga.user_id,
         nama_lembaga: lembaga.nama_lembaga,
         nik_lembaga: lembaga.nik_lembaga,
+        jenis_lembaga: lembaga.jenis_kesenian,
         alamat: lembaga.alamat,
         total_pengajuan: lembaga._count.pengajuan,
         status: isAktif ? 'Aktif' : 'Non-Aktif',
