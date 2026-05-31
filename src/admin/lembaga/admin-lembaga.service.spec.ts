@@ -7,6 +7,9 @@ describe('AdminLembagaService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
+    sertifikat_nik: {
+      updateMany: jest.Mock;
+    };
     users: {
       findUnique: jest.Mock;
       update: jest.Mock;
@@ -65,6 +68,31 @@ describe('AdminLembagaService', () => {
     ]);
   });
 
+  it('returns jenis lembaga from registered lembaga data in admin list', async () => {
+    const prisma = {
+      lembaga_budaya: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            lembaga_id: 'lembaga-1',
+            user_id: 'user-1',
+            nama_lembaga: 'Sanggar A',
+            nik_lembaga: 'NIK-1',
+            jenis_kesenian: 'Sanggar',
+            alamat: 'Alamat',
+            masa_berlaku_sampai: new Date('2099-12-31'),
+            users: { is_email_verified: true },
+            _count: { pengajuan: 0 },
+          },
+        ]),
+      },
+    };
+    const service = new AdminLembagaService(prisma as never, {} as never);
+
+    await expect(service.findAllLembaga()).resolves.toEqual([
+      expect.objectContaining({ jenis_lembaga: 'Sanggar' }),
+    ]);
+  });
+
   it('stores admin document uploads in routable category folders', async () => {
     const lembaga = {
       lembaga_id: 'lembaga-1',
@@ -85,6 +113,9 @@ describe('AdminLembagaService', () => {
       users: {
         findUnique: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
+      },
+      sertifikat_nik: {
+        updateMany: jest.fn(),
       },
       kepala_lembaga: {
         update: jest.fn(),
@@ -131,6 +162,13 @@ describe('AdminLembagaService', () => {
       data: {
         masa_berlaku_sampai: new Date('2026-12-31'),
         sertifikat_file: 'uploads/sertifikat/sertifikat.pdf',
+      },
+    });
+    expect(prisma.sertifikat_nik.updateMany).toHaveBeenCalledWith({
+      where: { lembaga_id: 'lembaga-1' },
+      data: {
+        tanggal_berlaku_sampai: new Date('2026-12-31'),
+        file_path: 'uploads/sertifikat/sertifikat.pdf',
       },
     });
     expect(prisma.kepala_lembaga.update).toHaveBeenCalledWith({

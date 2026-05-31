@@ -181,10 +181,15 @@ export class AuthService {
 
   private isLembagaNikExpired(user: {
     role?: string | null;
-    lembaga_budaya?: { masa_berlaku_sampai?: Date | null } | null;
+    lembaga_budaya?: {
+      masa_berlaku_sampai?: Date | null;
+      sertifikat_nik?: { tanggal_berlaku_sampai?: Date | null } | null;
+    } | null;
   }): boolean {
     if (user.role !== 'LEMBAGA') return false;
-    const expiryDate = user.lembaga_budaya?.masa_berlaku_sampai;
+    const expiryDate =
+      user.lembaga_budaya?.masa_berlaku_sampai ??
+      user.lembaga_budaya?.sertifikat_nik?.tanggal_berlaku_sampai;
     if (!expiryDate) return true;
 
     const today = new Date();
@@ -197,7 +202,10 @@ export class AuthService {
 
   private assertLembagaNikActive(user: {
     role?: string | null;
-    lembaga_budaya?: { masa_berlaku_sampai?: Date | null } | null;
+    lembaga_budaya?: {
+      masa_berlaku_sampai?: Date | null;
+      sertifikat_nik?: { tanggal_berlaku_sampai?: Date | null } | null;
+    } | null;
   }): void {
     if (this.isLembagaNikExpired(user)) {
       throw new ForbiddenException(EXPIRED_NIK_MESSAGE);
@@ -216,7 +224,12 @@ export class AuthService {
       },
       include: {
         lembaga_budaya: {
-          select: { masa_berlaku_sampai: true },
+          select: {
+            masa_berlaku_sampai: true,
+            sertifikat_nik: {
+              select: { tanggal_berlaku_sampai: true },
+            },
+          },
         },
       },
     });
@@ -251,7 +264,12 @@ export class AuthService {
       where: { email: normalizedEmail },
       include: {
         lembaga_budaya: {
-          select: { masa_berlaku_sampai: true },
+          select: {
+            masa_berlaku_sampai: true,
+            sertifikat_nik: {
+              select: { tanggal_berlaku_sampai: true },
+            },
+          },
         },
       },
     });
@@ -533,13 +551,17 @@ export class AuthService {
     };
   }
 
-  async resendVerificationEmailByToken(token: string): Promise<{ message: string }> {
+  async resendVerificationEmailByToken(
+    token: string,
+  ): Promise<{ message: string }> {
     const user = await this.prisma.users.findFirst({
       where: { email_verification_token: token.trim() },
     });
 
     if (!user) {
-      throw new BadRequestException('Token verifikasi tidak valid atau sudah digunakan.');
+      throw new BadRequestException(
+        'Token verifikasi tidak valid atau sudah digunakan.',
+      );
     }
 
     if (user.is_email_verified) {
@@ -548,7 +570,9 @@ export class AuthService {
 
     await this.resendVerificationEmail(user.email);
 
-    return { message: 'Email verifikasi baru sudah dikirim. Silakan cek email Anda.' };
+    return {
+      message: 'Email verifikasi baru sudah dikirim. Silakan cek email Anda.',
+    };
   }
 
   // ─── Password Recovery ─────────────────────────────────────────────────────
@@ -625,7 +649,10 @@ export class AuthService {
     return { message: 'Link reset password sudah dikirim ke email Anda.' };
   }
 
-  private async sendPasswordResetEmail(user: { user_id: string; email: string }) {
+  private async sendPasswordResetEmail(user: {
+    user_id: string;
+    email: string;
+  }) {
     const resetPayload = {
       sub: user.user_id,
       email: user.email,
