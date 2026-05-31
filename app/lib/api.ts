@@ -44,6 +44,7 @@ import type {
   RegionItem,
 } from "./types";
 import { getApiBaseCandidates } from "./api-config";
+import { displayDiyRegionValue } from "./diy-wilayah";
 
 // ─── Base URL ────────────────────────────────────────────────────────────────
 
@@ -997,6 +998,14 @@ function normalizeAdminLembagaItem(response: AdminLembagaResponse | unknown): Ad
     kepala_nama_depan: readString(source, ["kepala_nama_depan", "nama_depan"]) ?? readString(kepala, ["nama_depan", "first_name"]),
     kepala_nama_belakang: readString(source, ["kepala_nama_belakang", "nama_belakang"]) ?? readString(kepala, ["nama_belakang", "last_name"]),
     kepala_file_ktp: readString(source, ["kepala_file_ktp", "file_ktp"]) ?? readString(kepala, ["file_ktp", "ktp_file"]),
+    provinsi: displayDiyRegionValue("provinsi", readString(source, ["provinsi"])),
+    kabupaten_kota: displayDiyRegionValue("kabupaten_kota", readString(source, ["kabupaten_kota", "kabupatenKota"])),
+    kecamatan: displayDiyRegionValue("kecamatan", readString(source, ["kecamatan"])),
+    kelurahan_desa: displayDiyRegionValue("kelurahan_desa", readString(source, ["kelurahan_desa", "kelurahanDesa", "desa_kelurahan"])),
+    kode_pos: readString(source, ["kode_pos", "kodePos"]),
+    nomor_rekening: readString(source, ["nomor_rekening", "nomorRekening"]),
+    nama_pemegang_rekening: readString(source, ["nama_pemegang_rekening", "namaPemegangRekening"]),
+    nama_bank: readString(source, ["nama_bank", "namaBank"]),
   };
 }
 

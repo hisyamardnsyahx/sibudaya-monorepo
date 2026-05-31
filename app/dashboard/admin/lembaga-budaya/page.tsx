@@ -6,6 +6,7 @@ import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
+import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
 
 function SearchIcon() {
   return (
@@ -100,8 +101,16 @@ const emptyForm: FormState = {
   masa_berlaku_sampai: "",
   jenis_kesenian: "",
   alamat: "",
+  provinsi: "",
+  kabupaten_kota: "",
+  kecamatan: "",
+  kelurahan_desa: "",
+  kode_pos: "",
   email: "",
   no_hp: "",
+  nomor_rekening: "",
+  nama_pemegang_rekening: "",
+  nama_bank: "",
   kepala_nik_ktp: "",
   kepala_nama_depan: "",
   kepala_nama_belakang: "",
@@ -206,6 +215,10 @@ function mergeLembagaData(current: AdminLembaga, detail: AdminLembaga): AdminLem
 }
 
 function buildForm(lembaga: AdminLembaga): FormState {
+  const provinsi = normalizeDiyRegionId("provinsi", fieldValue(lembaga, "provinsi"));
+  const kabupatenKota = normalizeDiyRegionId("kabupaten_kota", fieldValue(lembaga, "kabupaten_kota"));
+  const kecamatan = normalizeDiyRegionId("kecamatan", fieldValue(lembaga, "kecamatan"), kabupatenKota);
+
   return {
     ...emptyForm,
     nama_lembaga: fieldValue(lembaga, "nama_lembaga"),
@@ -213,8 +226,16 @@ function buildForm(lembaga: AdminLembaga): FormState {
     masa_berlaku_sampai: toDateInput(lembaga.masa_berlaku_sampai || lembaga.sertifikat_nik?.tanggal_berlaku_sampai),
     jenis_kesenian: fieldValue(lembaga, "jenis_kesenian"),
     alamat: fieldValue(lembaga, "alamat"),
+    provinsi,
+    kabupaten_kota: kabupatenKota,
+    kecamatan,
+    kelurahan_desa: normalizeDiyRegionId("kelurahan_desa", fieldValue(lembaga, "kelurahan_desa"), kecamatan),
+    kode_pos: fieldValue(lembaga, "kode_pos"),
     email: getAccountField(lembaga, "email"),
     no_hp: getAccountField(lembaga, "no_telp"),
+    nomor_rekening: fieldValue(lembaga, "nomor_rekening"),
+    nama_pemegang_rekening: fieldValue(lembaga, "nama_pemegang_rekening"),
+    nama_bank: fieldValue(lembaga, "nama_bank"),
     kepala_nik_ktp: fieldValue(lembaga, "kepala_nik_ktp"),
     kepala_nama_depan: fieldValue(lembaga, "kepala_nama_depan"),
     kepala_nama_belakang: fieldValue(lembaga, "kepala_nama_belakang"),
@@ -243,6 +264,42 @@ function TextField({
         onChange={(event) => onChange(event.target.value)}
         className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
       />
+    </div>
+  );
+}
+
+function SelectField({
+  label,
+  value,
+  options,
+  disabled = false,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: { id: string; label: string }[];
+  disabled?: boolean;
+  placeholder: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="relative">
+      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+        {label}
+      </label>
+      <select
+        value={value}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-[52px] w-full appearance-none rounded-lg border border-[rgba(38,43,67,0.16)] bg-white px-4 pr-10 text-[15px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513] disabled:cursor-not-allowed disabled:bg-[rgba(38,43,67,0.035)] disabled:text-[rgba(38,43,67,0.45)]"
+      >
+        <option value="" disabled>{placeholder}</option>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>{option.label}</option>
+        ))}
+      </select>
+      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[rgba(38,43,67,0.45)]">›</span>
     </div>
   );
 }
@@ -601,6 +658,9 @@ export default function LembagaBudayaPage() {
   const avatarPath = selectedLembaga?.avatar_url || selectedLembaga?.avatar;
   const pentasRows = getPengajuanList(selectedLembaga, 1);
   const hibahRows = getPengajuanList(selectedLembaga, 2);
+  const regencyOptions = DIY_REGENCIES.map((item) => ({ id: item.id, label: item.nama ?? item.name ?? item.id }));
+  const districtOptions = getDiyRegencyById(form.kabupaten_kota)?.districts.map((item) => ({ id: item.id, label: item.nama ?? item.name ?? item.id })) ?? [];
+  const villageOptions = getDiyDistrictById(form.kabupaten_kota, form.kecamatan)?.villages.map((item) => ({ id: item.id, label: item.nama ?? item.name ?? item.id })) ?? [];
 
   return (
     <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
@@ -764,8 +824,19 @@ export default function LembagaBudayaPage() {
             <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)]">
               <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
                 <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
-                  <div className="flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513]">
-                    {avatarPath ? <ProtectedImage path={avatarPath} alt="" className="h-full w-full object-cover" /> : initials(selectedLembaga.nama_lembaga)}
+                  <div className="relative size-24 shrink-0">
+                    <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513]">
+                      {avatarPath ? <ProtectedImage path={avatarPath} alt="" className="h-full w-full object-cover" /> : initials(selectedLembaga.nama_lembaga)}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => avatarInputRef.current?.click()}
+                      disabled={isSaving}
+                      className="absolute -bottom-2 -right-2 flex size-9 items-center justify-center rounded-full border-2 border-white bg-[#c23513] text-white shadow-[0_4px_14px_rgba(38,43,67,0.22)] transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                      aria-label="Ubah avatar lembaga"
+                    >
+                      <CameraIcon />
+                    </button>
                   </div>
                   <div className="flex min-w-0 flex-col gap-2">
                     <h2 className="break-words text-[24px] font-semibold leading-8 text-[rgba(38,43,67,0.9)] sm:text-[26px]">{selectedLembaga.nama_lembaga}</h2>
@@ -778,11 +849,10 @@ export default function LembagaBudayaPage() {
 
                 <button
                   type="button"
-                  onClick={() => avatarInputRef.current?.click()}
-                  disabled={isSaving}
-                  className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#f1e4de] px-4 py-2.5 text-[14px] font-medium text-[#c23513] transition hover:bg-[#e9d2c8] disabled:opacity-60 sm:w-auto"
+                  onClick={() => setDeleteTarget(selectedLembaga)}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#ff4d49] px-4 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#d93c39] sm:w-auto"
                 >
-                  <CameraIcon /> Upload Avatar
+                  <DeleteIcon /> Hapus Akun
                 </button>
                 <input ref={avatarInputRef} type="file" accept="image/*" className="sr-only" onChange={(event) => void uploadAvatar(event.target.files?.[0] ?? null)} />
               </div>
@@ -804,6 +874,11 @@ export default function LembagaBudayaPage() {
                   <TextField label="Jenis Lembaga" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
                   <TextField label="Tanggal Berlaku" type="date" value={form.masa_berlaku_sampai} onChange={(value) => updateField("masa_berlaku_sampai", value)} />
                   <TextField label="Alamat" value={form.alamat} onChange={(value) => updateField("alamat", value)} />
+                  <SelectField label="Provinsi" value={form.provinsi} options={[{ id: DIY_PROVINCE.id, label: DIY_PROVINCE.nama ?? DIY_PROVINCE.name ?? DIY_PROVINCE.id }]} placeholder="Pilih Provinsi" onChange={(value) => updateField("provinsi", value)} />
+                  <SelectField label="Kota/Kabupaten" value={form.kabupaten_kota} options={regencyOptions} disabled={!form.provinsi} placeholder="Pilih Kota/Kabupaten" onChange={(value) => { updateField("kabupaten_kota", value); updateField("kecamatan", ""); updateField("kelurahan_desa", ""); }} />
+                  <SelectField label="Kecamatan" value={form.kecamatan} options={districtOptions} disabled={!form.kabupaten_kota} placeholder="Pilih Kecamatan" onChange={(value) => { updateField("kecamatan", value); updateField("kelurahan_desa", ""); }} />
+                  <SelectField label="Desa/Kelurahan" value={form.kelurahan_desa} options={villageOptions} disabled={!form.kecamatan} placeholder="Pilih Desa/Kelurahan" onChange={(value) => updateField("kelurahan_desa", value)} />
+                  <TextField label="Kode Pos" value={form.kode_pos} onChange={(value) => updateField("kode_pos", value)} />
                   <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path ?? selectedLembaga.sertifikat_file} onPreview={openFilePreview} onChange={setSertifikatFile} />
                 </div>
 
@@ -819,6 +894,9 @@ export default function LembagaBudayaPage() {
                 <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <TextField label="Email" type="email" value={form.email} onChange={(value) => updateField("email", value)} />
                   <TextField label="Nomor HP" value={form.no_hp} onChange={(value) => updateField("no_hp", value)} />
+                  <TextField label="Nomor Rekening" value={form.nomor_rekening} onChange={(value) => updateField("nomor_rekening", value)} />
+                  <TextField label="Nama Pemegang Rekening" value={form.nama_pemegang_rekening} onChange={(value) => updateField("nama_pemegang_rekening", value)} />
+                  <TextField label="Nama Bank" value={form.nama_bank} onChange={(value) => updateField("nama_bank", value)} />
                 </div>
 
                 <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
@@ -848,12 +926,6 @@ export default function LembagaBudayaPage() {
                       Reset
                     </button>
                   </div>
-                </section>
-                <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
-                  <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Hapus Akun</h3>
-                  <button type="button" onClick={() => setDeleteTarget(selectedLembaga)} className="rounded-lg bg-[#ff4d49] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#d93c39]">
-                    Hapus Akun
-                  </button>
                 </section>
               </div>
             )}
