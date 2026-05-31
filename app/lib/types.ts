@@ -230,7 +230,6 @@ export interface UpdateAdminLembagaInformasiDto {
   nik_lembaga?: string;
   masa_berlaku_sampai?: string;
   jenis_kesenian?: string;
-  jenis_lembaga?: string;
   alamat?: string;
   provinsi?: string;
   kabupaten_kota?: string;
