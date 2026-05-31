@@ -31,3 +31,35 @@ describe('AdminFasilitasiService quota counts', () => {
     });
   });
 });
+
+describe('AdminFasilitasiService deletePaket', () => {
+  it('soft deletes paket even when old pengajuan still reference it', async () => {
+    const prisma = {
+      paket_fasilitasi: {
+        findUnique: jest.fn().mockResolvedValue({
+          paket_id: 'paket-used',
+          deleted_at: null,
+          _count: { pengajuan: 2 },
+        }),
+        update: jest.fn().mockResolvedValue({ paket_id: 'paket-used' }),
+        delete: jest.fn(),
+      },
+      pengajuan: {
+        count: jest.fn(),
+      },
+    };
+    const service = new AdminFasilitasiService(prisma as never, {} as never);
+
+    await expect(service.deletePaket('paket-used')).resolves.toEqual({
+      message: 'Paket fasilitasi berhasil dihapus',
+      paket_id: 'paket-used',
+    });
+
+    expect(prisma.paket_fasilitasi.update).toHaveBeenCalledWith({
+      where: { paket_id: 'paket-used' },
+      data: { deleted_at: expect.any(Date) },
+    });
+    expect(prisma.paket_fasilitasi.delete).not.toHaveBeenCalled();
+    expect(prisma.pengajuan.count).not.toHaveBeenCalled();
+  });
+});
