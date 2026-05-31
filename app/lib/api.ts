@@ -349,6 +349,14 @@ export const authApi = {
     });
   },
 
+  resendVerificationByToken(dto: VerifyEmailDto): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/auth/resend-verification-token", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      skipAuthRefresh: true,
+    });
+  },
+
   /** Verifikasi email lewat token dari email */
   verifyEmail(dto: VerifyEmailDto): Promise<{ message: string }> {
     return apiFetch<{ message: string }>("/auth/verify-email", {
