@@ -64,7 +64,7 @@ export const resetPasswordSchema = z
     confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
-    message: "Password dan konfirmasi password tidak cocok",
+    message: "Konfirmasi password tidak cocok.",
     path: ["confirmPassword"],
   });
 
