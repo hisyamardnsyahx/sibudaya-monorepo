@@ -7,6 +7,8 @@ import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
+import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
+import { formatLembagaLocation } from "@/app/lib/lembaga-location";
 
 function SearchIcon() {
   return (
@@ -141,7 +143,7 @@ function toDateInput(value?: string | null): string {
 }
 
 function getLocation(lembaga: AdminLembaga): string {
-  return lembaga.kelurahan_desa || lembaga.kecamatan || lembaga.kabupaten_kota || lembaga.provinsi || "-";
+  return formatLembagaLocation(lembaga);
 }
 
 function getTotalPengajuan(lembaga: AdminLembaga): number {
@@ -591,11 +593,12 @@ export default function LembagaBudayaPage() {
         sertifikat_file: sertifikatFile,
         file_ktp: ktpFile,
       });
-      setSelectedLembaga(updated);
-      setForm(buildForm(updated));
+      const merged = mergeLembagaData(selectedLembaga, updated);
+      setSelectedLembaga(merged);
+      setForm(buildForm(merged));
       setSertifikatFile(null);
       setKtpFile(null);
-      setLembagaList((rows) => rows.map((item) => (item.lembaga_id === updated.lembaga_id ? updated : item)));
+      setLembagaList((rows) => rows.map((item) => (item.lembaga_id === merged.lembaga_id ? mergeLembagaData(item, merged) : item)));
       showToast("Informasi lembaga berhasil diperbarui.", "success");
     } catch (error) {
       showToast(getApiErrorMessage(error, "Gagal memperbarui informasi lembaga."), "error");
@@ -879,7 +882,7 @@ export default function LembagaBudayaPage() {
                   <SelectField label="Kecamatan" value={form.kecamatan} options={districtOptions} disabled={!form.kabupaten_kota} placeholder="Pilih Kecamatan" onChange={(value) => { updateField("kecamatan", value); updateField("kelurahan_desa", ""); }} />
                   <SelectField label="Desa/Kelurahan" value={form.kelurahan_desa} options={villageOptions} disabled={!form.kecamatan} placeholder="Pilih Desa/Kelurahan" onChange={(value) => updateField("kelurahan_desa", value)} />
                   <TextField label="Kode Pos" value={form.kode_pos} onChange={(value) => updateField("kode_pos", value)} />
-                  <FileField label="Sertifikat NIK" currentPath={selectedLembaga.sertifikat_nik?.file_path ?? selectedLembaga.sertifikat_file} onPreview={openFilePreview} onChange={setSertifikatFile} />
+                  <FileField label="Sertifikat NIK" currentPath={getCurrentSertifikatPath(selectedLembaga)} onPreview={openFilePreview} onChange={setSertifikatFile} />
                 </div>
 
                 <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Kepala Lembaga</p>
