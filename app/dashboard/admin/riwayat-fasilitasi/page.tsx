@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { adminPengajuanApi } from "@/app/lib/api";
+import { createRiwayatFasilitasiWorkbook } from "@/app/lib/riwayat-fasilitasi-xlsx";
 import type { FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
 
 type TabKey = "pentas" | "hibah";
@@ -12,9 +13,12 @@ type RiwayatRow = {
   id: string;
   kegiatan: string;
   tanggal: string;
+  tanggalExport: string;
   tanggalTime: number;
   status: RiwayatStatus;
   paket: string;
+  amount: number;
+  note: string;
 };
 
 function CheckIcon() {
@@ -105,6 +109,28 @@ function formatDate(value?: string | null): string {
   return date.toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
 }
 
+function formatExportDate(value?: string | null): string {
+  if (!value) return "-";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString("id-ID", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+function toNumber(value?: string | number | null): number {
+  if (typeof value === "number") return Number.isFinite(value) ? value : 0;
+  if (!value) return 0;
+  return Number(String(value).replace(/[^\d.-]/g, "")) || 0;
+}
+
+function getRejectionNote(row: Pengajuan): string {
+  return row.catatan_pemeriksaan?.trim()
+    || row.survey_lapangan?.catatan?.trim()
+    || row.surat_persetujuan?.catatan?.trim()
+    || row.pengiriman_sarana?.catatan?.trim()
+    || row.laporan_kegiatan?.catatan_admin?.trim()
+    || "-";
+}
+
 function statusFromPengajuan(row: Pengajuan): RiwayatStatus {
   const hasTerminalRejectedStep =
     row.status === "DITOLAK" ||
@@ -123,13 +149,18 @@ function statusFromPengajuan(row: Pengajuan): RiwayatStatus {
 
 function mapPengajuan(row: Pengajuan): RiwayatRow {
   const date = row.tanggal_pengajuan ? new Date(row.tanggal_pengajuan) : null;
+  const status = statusFromPengajuan(row);
+  const amount = toNumber(row.pencairan_dana?.total_dana ?? row.paket_fasilitasi?.nilai_bantuan ?? row.total_pengajuan_dana);
   return {
     id: row.pengajuan_id,
     kegiatan: row.judul_kegiatan || row.jenis_kegiatan || row.lembaga_budaya?.nama_lembaga || "Pengajuan",
     tanggal: formatDate(row.tanggal_pengajuan),
+    tanggalExport: formatExportDate(row.tanggal_pengajuan),
     tanggalTime: date && !Number.isNaN(date.getTime()) ? date.getTime() : 0,
-    status: statusFromPengajuan(row),
+    status,
     paket: row.paket_fasilitasi?.nama_paket || "-",
+    amount,
+    note: status === "ditolak" || status === "perlu_revisi" ? getRejectionNote(row) : "-",
   };
 }
 
@@ -232,22 +263,31 @@ export default function RiwayatFasilitasiPage() {
     return Array.from(packageNames).map((name) => ({ name, count: counts.get(name) ?? 0 }));
   }, [filteredRows]);
 
-  function exportCsv() {
-    const header = ["Nama Kegiatan", "Tanggal Pengajuan", "Status", "Paket Disetujui"];
-    const csvRows = filteredRows.map((row) => [
-      row.kegiatan,
-      row.tanggal,
-      statusStyles[row.status].label,
-      row.paket,
-    ]);
-    const csv = [header, ...csvRows]
-      .map((line) => line.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  function exportXlsx() {
+    const dateRangeLabel = startDate || endDate
+      ? `${formatExportDate(startDate) === "-" ? "Semua" : formatExportDate(startDate)} - ${formatExportDate(endDate) === "-" ? "Semua" : formatExportDate(endDate)}`
+      : "Semua tanggal";
+    const categoryLabel = activeTab === "pentas" ? "Pengajuan Pentas" : "Pengajuan Hibah";
+    const blob = createRiwayatFasilitasiWorkbook(
+      filteredRows.map((row) => ({
+        id: row.id,
+        kegiatan: row.kegiatan,
+        tanggal: row.tanggalExport,
+        statusLabel: statusStyles[row.status].label,
+        paket: row.paket,
+        amount: row.amount,
+        note: row.note,
+      })),
+      {
+        categoryLabel,
+        dateRangeLabel,
+        title: `LAPORAN RIWAYAT FASILITASI ${activeTab === "pentas" ? "PENTAS" : "HIBAH"}`,
+      },
+    );
     const url = URL.createObjectURL(blob);
     const anchor = document.createElement("a");
     anchor.href = url;
-    anchor.download = `riwayat-fasilitasi-${activeTab}.csv`;
+    anchor.download = `riwayat-fasilitasi-${activeTab}.xlsx`;
     anchor.click();
     URL.revokeObjectURL(url);
   }
@@ -287,7 +327,7 @@ export default function RiwayatFasilitasiPage() {
           </div>
           <button
             type="button"
-            onClick={exportCsv}
+            onClick={exportXlsx}
             disabled={filteredRows.length === 0}
             className="flex w-full shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-[#f1e4de] px-4 py-2 font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >

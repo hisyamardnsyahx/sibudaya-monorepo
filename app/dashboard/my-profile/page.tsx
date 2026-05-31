@@ -35,6 +35,8 @@ type ProfileView = SafeUser & {
 
 type ProfileTab = "informasi" | "lembaga" | "keamanan";
 
+const LOCKED_FIELD_MESSAGE = "Data ini dikunci. Hubungi Kantor Dinas Kebudayaan yogyakarta untuk melakukan perubahan.";
+
 function getApiErrorMessage(error: unknown, fallback: string) {
   const apiErr = error as { message?: string | string[] };
   if (Array.isArray(apiErr?.message)) return apiErr.message.join(". ");
@@ -66,6 +68,16 @@ function getProfileInitial(user: ProfileView | null, fallbackEmail?: string) {
   const email = user?.email ?? fallbackEmail ?? "";
   if (email) return email.charAt(0).toUpperCase();
   return "U";
+}
+
+function getAccountDisplayName(profile: ProfileView | null, lembaga: Lembaga | null, fallbackEmail?: string) {
+  if (profile?.role === "LEMBAGA") {
+    const lembagaName = lembaga?.nama_lembaga?.trim();
+    if (lembagaName) return lembagaName;
+  }
+
+  const fullName = `${getFirstName(profile)} ${getLastName(profile)}`.trim();
+  return fullName || profile?.email || fallbackEmail || "User";
 }
 
 function withLembagaNameFallback(user: SafeUser, lembaga: Lembaga | null): ProfileView {
@@ -157,6 +169,36 @@ function InfoField({ label, value }: { label: string; value: string }) {
   );
 }
 
+function LockedInfoField({ label, value }: { label: string; value: string }) {
+  const [showLockedTooltip, setShowLockedTooltip] = useState(false);
+  const showTooltip = () => {
+    setShowLockedTooltip(true);
+    window.setTimeout(() => setShowLockedTooltip(false), 2600);
+  };
+
+  return (
+    <div className="relative">
+      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+        {label}
+      </label>
+      <input
+        type="text"
+        value={value || "-"}
+        readOnly
+        aria-readonly="true"
+        onClick={showTooltip}
+        onFocus={showTooltip}
+        className="h-[52px] w-full cursor-not-allowed rounded-lg border border-[rgba(38,43,67,0.16)] bg-[rgba(38,43,67,0.035)] px-4 text-[15px] text-[rgba(38,43,67,0.68)] outline-none focus:border-[#c23513]"
+      />
+      {showLockedTooltip ? (
+        <div className="absolute left-3 top-full z-20 mt-2 max-w-[320px] rounded-lg bg-[#262b43] px-3 py-2 text-[12px] font-medium leading-5 text-white shadow-[0_10px_28px_rgba(38,43,67,0.22)]">
+          {LOCKED_FIELD_MESSAGE}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function MyProfilePage() {
   const { showToast } = useToast();
   const { user, refreshUser } = useAuth();
@@ -197,19 +239,19 @@ export default function MyProfilePage() {
   }, [loadProfile]);
 
   const displayName = useMemo(() => {
-    if (!profile) return user?.email ?? "User";
-    const full = `${getFirstName(profile)} ${getLastName(profile)}`.trim();
-    return full || profile.email || "User";
-  }, [profile, user?.email]);
+    return getAccountDisplayName(profile, lembagaProfile, user?.email);
+  }, [lembagaProfile, profile, user?.email]);
 
-  const profileInitial = useMemo(() => getProfileInitial(profile, user?.email), [profile, user?.email]);
+  const profileInitial = useMemo(() => displayName.trim().charAt(0).toUpperCase() || getProfileInitial(profile, user?.email), [displayName, profile, user?.email]);
 
   const roleLabel =
     profile?.role === "SUPER_ADMIN"
       ? "Super Admin"
       : profile?.role === "ADMIN"
         ? "Admin"
-        : "User";
+        : profile?.role === "LEMBAGA"
+          ? "Lembaga Budaya"
+          : "User";
 
   const handleEditSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -363,10 +405,11 @@ export default function MyProfilePage() {
               <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                 <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Lembaga</p>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <InfoField label="Nama Lembaga" value={lembagaProfile?.nama_lembaga || "-"} />
-                  <InfoField label="NIK Lembaga" value={String(lembagaProfile?.nik_lembaga ?? "-")} />
-                  <InfoField label="Jenis Lembaga" value={lembagaProfile?.jenis_kesenian || "-"} />
-                  <InfoField label="Alamat Lembaga" value={lembagaProfile?.alamat || "-"} />
+                  <LockedInfoField label="Nama Lembaga" value={lembagaProfile?.nama_lembaga || "-"} />
+                  <LockedInfoField label="NIK Lembaga" value={String(lembagaProfile?.nik_lembaga ?? "-")} />
+                  <LockedInfoField label="Jenis Lembaga" value={lembagaProfile?.jenis_kesenian || "-"} />
+                  <LockedInfoField label="Tanggal Berlaku" value={lembagaProfile?.masa_berlaku_sampai || lembagaProfile?.sertifikat_nik?.tanggal_berlaku_sampai || "-"} />
+                  <LockedInfoField label="Alamat Lembaga" value={lembagaProfile?.alamat || "-"} />
                 </div>
               </section>
             ) : null}
