@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { withBasePath } from "@/app/lib/base-path";
+import { getLoginPath } from "@/app/lib/auth-routes";
 
 type FacilityType = {
   title: string;
@@ -106,7 +106,7 @@ function FacilityTypeCard({ facility }: { facility: FacilityType }) {
       </div>
 
       <Link
-        href={withBasePath("/login")}
+        href={getLoginPath()}
         className="mt-auto inline-flex h-10.5 w-full items-center justify-center rounded-md bg-[#c23513] text-[14px] font-medium text-white shadow-sm transition-colors hover:bg-[#a62c10]"
       >
         Ajukan
@@ -255,7 +255,7 @@ export function HomeActions() {
           Jenis Fasilitasi
         </button>
         <Link
-          href={withBasePath("/login")}
+          href={getLoginPath()}
           className="inline-flex h-9.5 items-center justify-center rounded-lg bg-[#c23513] px-5.5 text-[15px] font-medium leading-5.5 text-white shadow-[0px_2px_6px_0px_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
         >
           Ajukan Fasilitasi

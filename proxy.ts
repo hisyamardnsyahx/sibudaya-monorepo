@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { getApiBaseCandidates } from "./app/lib/api-config";
+import { withBasePath } from "./app/lib/base-path";
 
 const SESSION_FETCH_TIMEOUT_MS = 4000;
 
@@ -118,7 +119,7 @@ export async function proxy(request: NextRequest) {
     const refreshed = await tryRefreshSession();
 
     if (!refreshed) {
-      return NextResponse.redirect(new URL("/login", request.url));
+      return NextResponse.redirect(new URL(withBasePath("/login"), request.url));
     }
   }
 

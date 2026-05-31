@@ -16,7 +16,12 @@ import {
   clearTokens,
   getRefreshToken,
 } from "./api";
-import { withBasePath } from "./base-path";
+import {
+  getAdminDashboardPath,
+  getLoginPath,
+  getLogoutRedirectPath,
+  getUserDashboardPath,
+} from "./auth-routes";
 
 // ─── Context shape ───────────────────────────────────────────────────────────
 
@@ -78,9 +83,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Redirect berdasarkan role
       if (data.user.role === "ADMIN" || data.user.role === "SUPER_ADMIN") {
-        router.push(withBasePath("/dashboard/admin"));
+        router.push(getAdminDashboardPath());
       } else {
-        router.push(withBasePath("/dashboard"));
+        router.push(getUserDashboardPath());
       }
     },
     [router],
@@ -90,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (dto: RegisterDto) => {
       await authApi.register(dto);
-      router.push(withBasePath("/login"));
+      router.push(getLoginPath());
     },
     [router],
   );
@@ -100,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void authApi.logout().catch(() => undefined).finally(() => {
       clearTokens();
       setUser(null);
-      router.push(withBasePath("/login"));
+      router.push(getLogoutRedirectPath());
     });
   }, [router]);
 

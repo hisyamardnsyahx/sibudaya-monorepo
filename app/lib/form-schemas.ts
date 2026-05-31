@@ -47,6 +47,12 @@ export const requestResetSchema = z.object({
     .refine((value) => !value || z.string().email().safeParse(value).success, "Format email tidak valid"),
 });
 
+export const kepalaNikKtpSchema = z
+  .string()
+  .trim()
+  .min(1, "NIK KTP wajib diisi.")
+  .max(16, "NIK KTP maksimal 16 karakter.");
+
 export const requestResetEmailSchema = z.object({
   email: z
     .string()

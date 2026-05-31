@@ -18,7 +18,7 @@ import {
   AuthPrimaryButton,
 } from "@/app/components/auth/auth-ui";
 import { authApi, isApiAuthEnabled } from "@/app/lib/api";
-import { withBasePath } from "@/app/lib/base-path";
+import { getLoginPath } from "@/app/lib/auth-routes";
 import { useToast } from "@/app/lib/toast-context";
 import {
   requestResetEmailSchema,
@@ -183,7 +183,7 @@ function ResetPasswordContent() {
         setSuccess("Password lokal berhasil diperbarui. Silakan login kembali.");
         showToast("Password lokal berhasil diperbarui. Silakan login kembali.", "success");
         resetForm({ newPassword: "", confirmPassword: "" });
-        router.replace(withBasePath("/login"));
+        router.replace(getLoginPath());
         return;
       }
 
@@ -195,7 +195,7 @@ function ResetPasswordContent() {
       setSuccess(data.message + " Silakan login dengan password baru.");
       showToast(data.message + " Silakan login dengan password baru.", "success");
       resetForm({ newPassword: "", confirmPassword: "" });
-      router.replace(withBasePath("/login"));
+      router.replace(getLoginPath());
     } catch (err: unknown) {
       const apiErr = err as { message?: string | string[]; statusCode?: number };
       if (Array.isArray(apiErr.message)) {
@@ -323,7 +323,7 @@ function ResetPasswordContent() {
 
         <div className="mt-4 flex w-full items-center justify-between">
           <Link
-            href={withBasePath("/login")}
+            href={getLoginPath()}
             className="flex items-center gap-1.5 text-[15px] font-normal leading-5.5 text-[#c23513] hover:underline"
           >
             <ArrowLeftIcon />
