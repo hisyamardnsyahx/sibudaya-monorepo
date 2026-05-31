@@ -1937,7 +1937,7 @@ function PentasTabContent({
   const withSave = async (fn: () => Promise<unknown>, successMessage: string) => {
     try {
       await fn();
-      onRefetch();
+      await onRefetch();
       showToast(successMessage, "success");
     } catch (e: unknown) {
       const msg = normalizeDuplicatePaketMessage(extractApiErrorMessage(e, "Terjadi kesalahan"));
@@ -2135,7 +2135,7 @@ function SaranaPrasaranaTabContent({
   const withSave = async (fn: () => Promise<unknown>, successMessage: string) => {
     try {
       await fn();
-      onRefetch();
+      await onRefetch();
       showToast(successMessage, "success");
     } catch (e: unknown) {
       const msg = normalizeDuplicatePaketMessage(extractApiErrorMessage(e, "Terjadi kesalahan"));
