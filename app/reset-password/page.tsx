@@ -99,7 +99,6 @@ function ResetPasswordContent() {
   const [, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
-  const [resetEmailSentTo, setResetEmailSentTo] = useState<string | null>(null);
   const [verifiedNik, setVerifiedNik] = useState("");
 
   // ─── Step 1: Cek NIK lembaga ─────────────────────────────────────────────
@@ -122,8 +121,8 @@ function ResetPasswordContent() {
       const data = await authApi.forgotPasswordByNik({ nik_lembaga: nik });
       setVerifiedNik(nik);
       setSuccess(data.message);
-      showToast(data.message || "NIK lembaga terdaftar. Masukkan email akun Anda.", "success");
-      setStep("email");
+      showToast(data.message || "Jika NIK terdaftar, email reset akan dikirim.", "success");
+      setStep("sent");
     } catch (err: unknown) {
       const apiErr = err as { message?: string | string[]; statusCode?: number };
       const message = Array.isArray(apiErr.message)
@@ -216,15 +215,15 @@ function ResetPasswordContent() {
       <AuthCard>
         <AuthLogo />
 
-        {step === "sent" && resetEmailSentTo ? (
+        {step === "sent" ? (
           <>
             <AuthHeading
               title="Cek Email Kamu"
-              description={`Link reset password sudah dikirim ke ${resetEmailSentTo}. Buka link tersebut untuk mengatur password baru.`}
+              description="Jika NIK terdaftar, email reset akan dikirim. Buka link tersebut untuk mengatur password baru."
               descriptionClassName="mx-auto max-w-[360px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
             />
 
-            <form onSubmit={onRequestReset} noValidate className="mt-5">
+            <form onSubmit={onCheckNik} noValidate className="mt-5">
               <AuthPrimaryButton loading={loading}>
                 Kirim Ulang Link
               </AuthPrimaryButton>
@@ -252,7 +251,7 @@ function ResetPasswordContent() {
               <AuthFieldError message={requestErrors.nik_lembaga?.message} />
 
               <AuthPrimaryButton loading={loading}>
-                Cek NIK Lembaga
+                Kirim
               </AuthPrimaryButton>
             </form>
           </>
