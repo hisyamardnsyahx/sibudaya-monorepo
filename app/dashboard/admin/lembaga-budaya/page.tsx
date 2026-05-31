@@ -252,11 +252,13 @@ function TextField({
   label,
   value,
   type = "text",
+  disabled = false,
   onChange,
 }: {
   label: string;
   value: string;
   type?: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   return (
@@ -267,8 +269,9 @@ function TextField({
       <input
         type={type}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
+        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513] disabled:cursor-not-allowed disabled:bg-[rgba(38,43,67,0.035)] disabled:text-[rgba(38,43,67,0.45)]"
       />
     </div>
   );
@@ -882,7 +885,7 @@ export default function LembagaBudayaPage() {
                 <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Lembaga</p>
                 <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <TextField label="Nama Lembaga" value={form.nama_lembaga} onChange={(value) => updateField("nama_lembaga", value)} />
-                  <TextField label="NIK Lembaga" value={form.nik_lembaga} onChange={(value) => updateField("nik_lembaga", value)} />
+                  <TextField label="NIK Lembaga" value={form.nik_lembaga} disabled onChange={(value) => updateField("nik_lembaga", value)} />
                   <TextField label="Jenis Lembaga" value={form.jenis_kesenian} onChange={(value) => updateField("jenis_kesenian", value)} />
                   <TextField label="Tanggal Berlaku" type="date" value={form.masa_berlaku_sampai} onChange={(value) => updateField("masa_berlaku_sampai", value)} />
                   <TextField label="Alamat" value={form.alamat} onChange={(value) => updateField("alamat", value)} />
