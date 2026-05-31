@@ -442,6 +442,8 @@ export default function LembagaBudayaPage() {
   const [sertifikatFile, setSertifikatFile] = useState<File | null>(null);
   const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [resetForm, setResetForm] = useState({ password: "", confirm_password: "" });
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [showResetConfirmPassword, setShowResetConfirmPassword] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AdminLembaga | null>(null);
   const [filePreview, setFilePreview] = useState<FilePreviewState | null>(null);
 
@@ -835,14 +837,14 @@ export default function LembagaBudayaPage() {
                 <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                   <h3 className="mb-6 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Reset Password</h3>
                   <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-                    <TextField label="Password Baru" type="password" value={resetForm.password} onChange={(value) => setResetForm((current) => ({ ...current, password: value }))} />
-                    <TextField label="Konfirmasi Password Baru" type="password" value={resetForm.confirm_password} onChange={(value) => setResetForm((current) => ({ ...current, confirm_password: value }))} />
+                    <PasswordField label="Password Baru" value={resetForm.password} visible={showResetPassword} onToggleVisible={() => setShowResetPassword((current) => !current)} onChange={(value) => setResetForm((current) => ({ ...current, password: value }))} />
+                    <PasswordField label="Konfirmasi Password Baru" value={resetForm.confirm_password} visible={showResetConfirmPassword} onToggleVisible={() => setShowResetConfirmPassword((current) => !current)} onChange={(value) => setResetForm((current) => ({ ...current, confirm_password: value }))} />
                   </div>
                   <div className="flex flex-col gap-3 sm:flex-row sm:justify-start">
                     <button type="button" onClick={() => void resetPassword()} disabled={isSaving} className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:opacity-60">
                       Simpan Password
                     </button>
-                    <button type="button" onClick={() => setResetForm({ password: "", confirm_password: "" })} className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]">
+                    <button type="button" onClick={() => { setResetForm({ password: "", confirm_password: "" }); setShowResetPassword(false); setShowResetConfirmPassword(false); }} className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]">
                       Reset
                     </button>
                   </div>
