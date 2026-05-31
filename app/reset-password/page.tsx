@@ -18,6 +18,7 @@ import {
   AuthPrimaryButton,
 } from "@/app/components/auth/auth-ui";
 import { authApi, isApiAuthEnabled } from "@/app/lib/api";
+import { withBasePath } from "@/app/lib/base-path";
 import { useToast } from "@/app/lib/toast-context";
 import {
   requestResetEmailSchema,
@@ -100,6 +101,7 @@ function ResetPasswordContent() {
   const [loading, setLoading] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [verifiedNik, setVerifiedNik] = useState("");
+  const [, setResetEmailSentTo] = useState("");
 
   // ─── Step 1: Cek NIK lembaga ─────────────────────────────────────────────
 
@@ -181,7 +183,7 @@ function ResetPasswordContent() {
         setSuccess("Password lokal berhasil diperbarui. Silakan login kembali.");
         showToast("Password lokal berhasil diperbarui. Silakan login kembali.", "success");
         resetForm({ newPassword: "", confirmPassword: "" });
-        router.replace("/login");
+        router.replace(withBasePath("/login"));
         return;
       }
 
@@ -193,7 +195,7 @@ function ResetPasswordContent() {
       setSuccess(data.message + " Silakan login dengan password baru.");
       showToast(data.message + " Silakan login dengan password baru.", "success");
       resetForm({ newPassword: "", confirmPassword: "" });
-      router.replace("/login");
+      router.replace(withBasePath("/login"));
     } catch (err: unknown) {
       const apiErr = err as { message?: string | string[]; statusCode?: number };
       if (Array.isArray(apiErr.message)) {
@@ -321,7 +323,7 @@ function ResetPasswordContent() {
 
         <div className="mt-4 flex w-full items-center justify-between">
           <Link
-            href="/login"
+            href={withBasePath("/login")}
             className="flex items-center gap-1.5 text-[15px] font-normal leading-5.5 text-[#c23513] hover:underline"
           >
             <ArrowLeftIcon />

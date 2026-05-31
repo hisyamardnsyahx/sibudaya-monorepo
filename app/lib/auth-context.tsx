@@ -16,6 +16,7 @@ import {
   clearTokens,
   getRefreshToken,
 } from "./api";
+import { withBasePath } from "./base-path";
 
 // ─── Context shape ───────────────────────────────────────────────────────────
 
@@ -77,9 +78,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       // Redirect berdasarkan role
       if (data.user.role === "ADMIN" || data.user.role === "SUPER_ADMIN") {
-        router.push("/dashboard/admin");
+        router.push(withBasePath("/dashboard/admin"));
       } else {
-        router.push("/dashboard");
+        router.push(withBasePath("/dashboard"));
       }
     },
     [router],
@@ -89,7 +90,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (dto: RegisterDto) => {
       await authApi.register(dto);
-      router.push("/login");
+      router.push(withBasePath("/login"));
     },
     [router],
   );
@@ -99,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void authApi.logout().catch(() => undefined).finally(() => {
       clearTokens();
       setUser(null);
-      router.push("/login");
+      router.push(withBasePath("/login"));
     });
   }, [router]);
 

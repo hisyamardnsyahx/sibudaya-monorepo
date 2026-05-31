@@ -123,7 +123,7 @@ function VerifyEmailContent() {
                 {isResending ? "Mengirim..." : "Kirim Ulang Email Verifikasi"}
               </AuthPrimaryButton>
             ) : (
-              <Link href="/login">
+              <Link href={withBasePath("/login")}>
                 <AuthPrimaryButton type="button" disabled={isLoading}>
                   {isLoading ? "Memverifikasi..." : "Masuk"}
                 </AuthPrimaryButton>
