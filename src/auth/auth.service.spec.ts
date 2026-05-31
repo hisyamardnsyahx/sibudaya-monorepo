@@ -230,7 +230,10 @@ describe('AuthService NIK validity on login', () => {
   const activePasswordHash =
     '$2b$12$JvIQB7MW4Q6PsNSKAdrP/e9mIhD4j5PPGDE8uuWA/Ig3KpV342j3.';
 
-  function createService(masaBerlakuSampai: Date | null) {
+  function createService(
+    masaBerlakuSampai: Date | null,
+    tanggalBerlakuSertifikat: Date | null = null,
+  ) {
     const user = {
       user_id: 'user-1',
       email: 'lembaga@example.com',
@@ -246,6 +249,9 @@ describe('AuthService NIK validity on login', () => {
       password_hash: activePasswordHash,
       lembaga_budaya: {
         masa_berlaku_sampai: masaBerlakuSampai,
+        sertifikat_nik: tanggalBerlakuSertifikat
+          ? { tanggal_berlaku_sampai: tanggalBerlakuSertifikat }
+          : null,
       },
     };
     const prisma = {
@@ -268,7 +274,9 @@ describe('AuthService NIK validity on login', () => {
   it('rejects NIK login when masa berlaku has expired with renewal message', async () => {
     const { service } = createService(new Date('2026-01-01T00:00:00.000Z'));
 
-    await expect(service.validateUserByNik('NIK-1', 'old-password')).rejects.toMatchObject({
+    await expect(
+      service.validateUserByNik('NIK-1', 'old-password'),
+    ).rejects.toMatchObject({
       message:
         'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.',
     });
@@ -277,7 +285,9 @@ describe('AuthService NIK validity on login', () => {
   it('rejects NIK login when masa berlaku is missing with renewal message', async () => {
     const { service } = createService(null);
 
-    await expect(service.validateUserByNik('NIK-1', 'old-password')).rejects.toMatchObject({
+    await expect(
+      service.validateUserByNik('NIK-1', 'old-password'),
+    ).rejects.toMatchObject({
       message:
         'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.',
     });
@@ -286,9 +296,25 @@ describe('AuthService NIK validity on login', () => {
   it('rejects lembaga email login when masa berlaku has expired with renewal message', async () => {
     const { service } = createService(new Date('2026-01-01T00:00:00.000Z'));
 
-    await expect(service.validateUserByEmail('lembaga@example.com', 'old-password')).rejects.toMatchObject({
+    await expect(
+      service.validateUserByEmail('lembaga@example.com', 'old-password'),
+    ).rejects.toMatchObject({
       message:
         'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.',
+    });
+  });
+
+  it('allows NIK login when masa berlaku is stored on sertifikat nik fallback', async () => {
+    const { service } = createService(
+      null,
+      new Date('2099-12-31T00:00:00.000Z'),
+    );
+
+    await expect(
+      service.validateUserByNik('NIK-1', 'old-password'),
+    ).resolves.toMatchObject({
+      user_id: 'user-1',
+      role: 'LEMBAGA',
     });
   });
 });
@@ -303,10 +329,7 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
     created_at: new Date('2026-01-01T00:00:00.000Z'),
   };
 
-  function createService(
-    foundUser: typeof user | null = user,
-    verifyImpl: () => { sub: string; type: string } = () => ({ sub: 'user-1', type: 'password_reset' }),
-  ) {
+  function createService(foundUser: typeof user | null = user) {
     const prisma = {
       users: {
         findFirst: jest.fn().mockResolvedValue(foundUser),
@@ -348,9 +371,11 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
   it('sends reset password email for registered NIK lembaga without exposing registration status', async () => {
     const { service, mailService, jwtService } = createService();
 
-    await expect(service.forgotPasswordByNikAndEmail('NIK-1')).resolves.toEqual({
-      message: 'Jika NIK terdaftar, email reset akan dikirim.',
-    });
+    await expect(service.forgotPasswordByNikAndEmail('NIK-1')).resolves.toEqual(
+      {
+        message: 'Jika NIK terdaftar, email reset akan dikirim.',
+      },
+    );
     expect(jwtService.sign).toHaveBeenCalledWith(
       { sub: 'user-1', email: 'lembaga@example.com', type: 'password_reset' },
       { secret: 'secret', expiresIn: '30m' },
@@ -375,7 +400,9 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
 
     await expect(
       service.forgotPasswordByNikAndEmail('NIK-1', 'LEMBAGA@example.com'),
-    ).resolves.toEqual({ message: 'Link reset password sudah dikirim ke email Anda.' });
+    ).resolves.toEqual({
+      message: 'Link reset password sudah dikirim ke email Anda.',
+    });
     expect(jwtService.sign).toHaveBeenCalledWith(
       { sub: 'user-1', email: 'lembaga@example.com', type: 'password_reset' },
       { secret: 'secret', expiresIn: '30m' },
@@ -397,14 +424,18 @@ describe('AuthService resetPassword', () => {
     login_type: 'NIK_LEMBAGA',
     nik_lembaga: 'NIK-1',
     created_at: new Date('2026-01-01T00:00:00.000Z'),
-    password_hash: '$2a$12$CPvJO24um7hJN7tETiAdkeF5hWmeQvz7JK2TsdsPrJsA4/Wwa13bO',
+    password_hash:
+      '$2a$12$CPvJO24um7hJN7tETiAdkeF5hWmeQvz7JK2TsdsPrJsA4/Wwa13bO',
     password_reset_token_hash: tokenHash,
     password_reset_expires: new Date('2099-01-01T00:30:00.000Z'),
   };
 
   function createService(
     foundUser: typeof user | null = user,
-    verifyImpl: () => { sub: string; type: string } = () => ({ sub: 'user-1', type: 'password_reset' }),
+    verifyImpl: () => { sub: string; type: string } = () => ({
+      sub: 'user-1',
+      type: 'password_reset',
+    }),
   ) {
     const prisma = {
       users: {
@@ -449,7 +480,7 @@ describe('AuthService resetPassword', () => {
     expect(prisma.users.update).toHaveBeenCalledWith({
       where: { user_id: 'user-1' },
       data: {
-        password_hash: expect.any(String),
+        password_hash: expect.any(String) as string,
         password_reset_token_hash: null,
         password_reset_expires: null,
       },
@@ -491,7 +522,9 @@ describe('AuthService resetPassword', () => {
 });
 
 describe('AuthService resendVerificationEmailByToken', () => {
-  function createService(user: { email: string; is_email_verified: boolean } | null) {
+  function createService(
+    user: { email: string; is_email_verified: boolean } | null,
+  ) {
     const prisma = {
       users: {
         findFirst: jest.fn().mockResolvedValue(user),
@@ -517,7 +550,9 @@ describe('AuthService resendVerificationEmailByToken', () => {
       is_email_verified: false,
     });
 
-    await expect(service.resendVerificationEmailByToken('old-token')).resolves.toEqual({
+    await expect(
+      service.resendVerificationEmailByToken('old-token'),
+    ).resolves.toEqual({
       message: 'Email verifikasi baru sudah dikirim. Silakan cek email Anda.',
     });
     expect(mailService.sendVerificationEmail).toHaveBeenCalledWith(
