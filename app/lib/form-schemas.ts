@@ -26,7 +26,7 @@ export const registerSchema = z
     password: z
       .string()
       .min(1, "Password wajib diisi")
-      .min(8, "Password minimal 8 karakter"),
+      .min(8, "Password minimal 8 karakter."),
     confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi"),
   })
   .refine((data) => data.password === data.confirmPassword, {
@@ -60,7 +60,7 @@ export const resetPasswordSchema = z
     newPassword: z
       .string()
       .min(1, "Password wajib diisi")
-      .min(8, "Password minimal 8 karakter"),
+      .min(8, "Password minimal 8 karakter."),
     confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
