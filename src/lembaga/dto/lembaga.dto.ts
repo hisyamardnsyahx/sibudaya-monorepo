@@ -77,6 +77,12 @@ export class UpdateKepalaLembagaDto {
   @IsOptional()
   @MaxLength(100)
   nama_belakang?: string;
+
+  @ApiPropertyOptional()
+  @IsString()
+  @IsOptional()
+  @MaxLength(16)
+  nik_ktp?: string;
 }
 
 export class UploadSertifikatNikDto {
