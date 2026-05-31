@@ -511,6 +511,24 @@ export class AuthService {
     };
   }
 
+  async resendVerificationEmailByToken(token: string): Promise<{ message: string }> {
+    const user = await this.prisma.users.findFirst({
+      where: { email_verification_token: token.trim() },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Token verifikasi tidak valid atau sudah digunakan.');
+    }
+
+    if (user.is_email_verified) {
+      return { message: 'Email sudah diverifikasi sebelumnya.' };
+    }
+
+    await this.resendVerificationEmail(user.email);
+
+    return { message: 'Email verifikasi baru sudah dikirim. Silakan cek email Anda.' };
+  }
+
   // ─── Password Recovery ─────────────────────────────────────────────────────
 
   async forgotPasswordByEmail(email: string): Promise<{ message: string }> {

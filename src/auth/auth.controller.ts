@@ -155,6 +155,15 @@ export class AuthController {
     return this.authService.resendVerificationEmail(dto.email);
   }
 
+  @ApiOperation({ summary: 'Kirim ulang email verifikasi dari token lama/expired' })
+  @ApiResponse({ status: 200, description: 'Email verifikasi dikirim ulang' })
+  @Post('resend-verification-token')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  resendVerificationByToken(@Body() dto: VerifyEmailDto) {
+    return this.authService.resendVerificationEmailByToken(dto.token);
+  }
+
   // ─── Login ─────────────────────────────────────────────────────────────────
 
   @ApiOperation({
