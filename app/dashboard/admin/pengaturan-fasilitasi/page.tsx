@@ -1611,6 +1611,15 @@ function CombinedFasilitasiTable({
   onAdd: () => void;
   showDanaPembinaan?: boolean;
 }) {
+  const desktopGridTemplateColumns = showDanaPembinaan
+    ? "minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.1fr) 176px"
+    : "minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 176px";
+
+  const headerCellClass = "flex min-h-22 min-w-0 items-center bg-[#f5f5f7] px-4 py-4 border-b border-[rgba(38,43,67,0.12)]";
+  const headerTextClass = "min-w-0 flex-1 break-words text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]";
+  const bodyCellClass = "flex min-w-0 items-center px-4 py-3";
+  const bodyTextClass = "min-w-0 break-words text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]";
+
   return (
     <div className="overflow-hidden rounded-[10px] bg-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]">
       <div className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -1667,32 +1676,32 @@ function CombinedFasilitasiTable({
         )}
       </div>
 
-      <div className="hidden overflow-x-auto md:block">
-        <div className={showDanaPembinaan ? "min-w-[940px]" : "min-w-[740px]"}>
-          <div className="flex items-center">
-            <div className="flex flex-[1.5] items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
-              <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Jenis</p>
+      <div className="hidden md:block">
+        <div>
+          <div className="grid items-stretch" style={{ gridTemplateColumns: desktopGridTemplateColumns }}>
+            <div className={headerCellClass}>
+              <p className={headerTextClass}>Jenis</p>
               <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
             </div>
-            <div className="flex flex-1 items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
-              <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Total Diajukan</p>
+            <div className={headerCellClass}>
+              <p className={headerTextClass}>Total Diajukan</p>
               <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
             </div>
-            <div className="flex flex-1 items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
-              <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Kuota Pengajuan</p>
+            <div className={headerCellClass}>
+              <p className={headerTextClass}>Kuota Pengajuan</p>
               <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
             </div>
             {showDanaPembinaan && (
-              <div className="flex flex-[1.2] items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
-                <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Dana Pengajuan</p>
+              <div className={headerCellClass}>
+                <p className={headerTextClass}>Dana Pengajuan</p>
                 <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
               </div>
             )}
-            <div className="flex flex-1 items-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
-              <p className="flex-1 text-[13px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">Aturan Pengajuan</p>
+            <div className={headerCellClass}>
+              <p className={headerTextClass}>Aturan Pengajuan</p>
               <div className="h-3.5 w-0.5 bg-[rgba(38,43,67,0.12)]" />
             </div>
-            <div className="flex w-[200px] items-center justify-center bg-[#f5f5f7] p-5 border-b border-[rgba(38,43,67,0.12)]">
+            <div className="flex min-h-22 min-w-0 items-center justify-center bg-[#f5f5f7] px-3 py-4 border-b border-[rgba(38,43,67,0.12)]">
               <p className="text-[12px] font-semibold uppercase leading-5 tracking-[0.5px] text-[rgba(38,43,67,0.7)]">
                 ACTION
               </p>
@@ -1702,40 +1711,41 @@ function CombinedFasilitasiTable({
           {items.map((item, index) => (
             <div
               key={`${item.paketId}-${index}`}
-              className="flex min-h-[60px] items-stretch border-b border-[rgba(38,43,67,0.12)]"
+              className="grid min-h-[60px] items-stretch border-b border-[rgba(38,43,67,0.12)]"
+              style={{ gridTemplateColumns: desktopGridTemplateColumns }}
             >
-              <div className="flex flex-[1.5] items-center px-5 py-3">
-                <p className="text-[14px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">
+              <div className={bodyCellClass}>
+                <p className="min-w-0 break-words text-[14px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">
                   {item.jenis}
                 </p>
               </div>
-              <div className="flex flex-1 items-center px-5 py-3">
-                <p className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+              <div className={bodyCellClass}>
+                <p className={bodyTextClass}>
                   {item.totalDiajukan} Pengajuan
                 </p>
               </div>
-              <div className="flex flex-1 items-center px-5 py-3">
-                <p className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+              <div className={bodyCellClass}>
+                <p className={bodyTextClass}>
                   {item.kuotaPengajuan} Pengajuan
                 </p>
               </div>
               {showDanaPembinaan && (
-                <div className="flex flex-[1.2] items-center px-5 py-3">
-                  <p className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+                <div className={bodyCellClass}>
+                  <p className={bodyTextClass}>
                     {item.danaPengajuan}
                   </p>
                 </div>
               )}
-              <div className="flex flex-1 items-center px-5 py-3">
-                <p className="text-[14px] leading-[22px] text-[rgba(38,43,67,0.7)]">
+              <div className={bodyCellClass}>
+                <p className={bodyTextClass}>
                   {item.aturanPengajuan ?? "-"}
                 </p>
               </div>
-              <div className="flex w-[200px] items-center justify-center gap-2 px-5 py-3">
+              <div className="flex min-w-0 items-center justify-center gap-2 px-3 py-3">
                 <button
                   type="button"
                   onClick={() => onEdit(index)}
-                  className="inline-flex items-center gap-[6px] rounded-lg border border-[#fdb528] px-4 py-2 text-[12px] font-medium leading-[18px] text-[#fdb528] transition-colors hover:bg-[rgba(253,181,40,0.08)]"
+                  className="inline-flex items-center gap-[6px] rounded-lg border border-[#fdb528] px-3 py-2 text-[12px] font-medium leading-[18px] text-[#fdb528] transition-colors hover:bg-[rgba(253,181,40,0.08)]"
                 >
                   <PencilIcon />
                   <span>Edit</span>
@@ -1743,7 +1753,7 @@ function CombinedFasilitasiTable({
                 <button
                   type="button"
                   onClick={() => onDelete(index)}
-                  className="inline-flex items-center gap-[6px] rounded-lg border border-[#ff4d49] px-4 py-2 text-[12px] font-medium leading-[18px] text-[#ff4d49] transition-colors hover:bg-[rgba(255,77,73,0.08)]"
+                  className="inline-flex items-center gap-[6px] rounded-lg border border-[#ff4d49] px-3 py-2 text-[12px] font-medium leading-[18px] text-[#ff4d49] transition-colors hover:bg-[rgba(255,77,73,0.08)]"
                 >
                   <DeleteIcon />
                   <span>Hapus</span>
