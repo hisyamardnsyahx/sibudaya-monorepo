@@ -470,6 +470,14 @@ describe('AuthService resetPassword', () => {
     ).rejects.toThrow('Link kadaluarsa. Silakan minta reset ulang.');
   });
 
+  it('rejects mismatched reset password confirmation with exact message', async () => {
+    const { service } = createService();
+
+    await expect(
+      service.resetPassword(token, 'new-password-123', 'different-password'),
+    ).rejects.toThrow('Konfirmasi password tidak cocok.');
+  });
+
   it('rejects reset link after 30 minute expiry window with user-friendly message', async () => {
     const { service } = createService({
       ...user,

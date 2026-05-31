@@ -657,9 +657,7 @@ export class AuthService {
   ): Promise<{ message: string }> {
     // Validate confirm password match
     if (newPassword !== confirmPassword) {
-      throw new BadRequestException(
-        'Password baru dan konfirmasi password tidak cocok.',
-      );
+      throw new BadRequestException('Konfirmasi password tidak cocok.');
     }
 
     let payload: { sub: string; type: string };
