@@ -152,6 +152,7 @@ export interface Lembaga {
   user_id: string;
   nama_lembaga: string;
   jenis_kesenian: string;
+  jenis_lembaga?: string | null;
   alamat: string;
   no_hp: string;
   email: string;
@@ -229,6 +230,7 @@ export interface UpdateAdminLembagaInformasiDto {
   nik_lembaga?: string;
   masa_berlaku_sampai?: string;
   jenis_kesenian?: string;
+  jenis_lembaga?: string;
   alamat?: string;
   provinsi?: string;
   kabupaten_kota?: string;

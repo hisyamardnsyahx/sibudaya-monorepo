@@ -348,7 +348,7 @@ export default function AjukanFasilitasiFormPage() {
               {errors.namaLembaga && <ErrorText>{String(errors.namaLembaga.message)}</ErrorText>}
             </div>
             <div>
-              <FieldLabel htmlFor="jenisKesenian">Jenis Kesenian</FieldLabel>
+              <FieldLabel htmlFor="jenisKesenian">Jenis Lembaga</FieldLabel>
               <Controller
                 name="jenisKesenian"
                 control={control}

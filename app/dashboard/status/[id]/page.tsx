@@ -963,7 +963,7 @@ export default function UserStatusDetailPage() {
                   <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[rgba(38,43,67,0.5)]">Data Lembaga Budaya</h3>
                   <dl className="space-y-2">
                     <DataRow label="Nama Lembaga" value={data.lembaga_budaya.nama_lembaga} />
-                    <DataRow label="Jenis Kesenian" value={data.lembaga_budaya.jenis_kesenian} />
+                    <DataRow label="Jenis Lembaga" value={data.lembaga_budaya.jenis_lembaga ?? data.lembaga_budaya.jenis_kesenian} />
                     <DataRow label="Alamat" value={data.lembaga_budaya.alamat} />
                     <DataRow label="No. HP" value={data.lembaga_budaya.no_hp} />
                     <DataRow label="Email" value={data.lembaga_budaya.email} />
