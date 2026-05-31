@@ -142,8 +142,12 @@ function getLembagaFallbackName(lembaga: Lembaga | null) {
 
 function getDisplayName(user: SafeUser | null | undefined, lembaga: Lembaga | null) {
   const authName = `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
-  const lembagaName = user?.role === "LEMBAGA" ? getLembagaFallbackName(lembaga) : "";
-  return authName || lembagaName || "User";
+  if (user?.role === "LEMBAGA") {
+    const lembagaName = lembaga?.nama_lembaga?.trim() || getLembagaFallbackName(lembaga);
+    return lembagaName || authName || user.email || "User";
+  }
+
+  return authName || user?.email || "User";
 }
 
 function UserAvatar({ name }: { name: string }) {
@@ -184,7 +188,9 @@ export function DashboardTopbar() {
       ? "Super Admin"
       : user?.role === "ADMIN"
         ? "Admin"
-        : "User";
+        : user?.role === "LEMBAGA"
+          ? "Lembaga Budaya"
+          : "User";
   const mobileNavItems = getDashboardNavItems(pathname, user?.role);
 
   const unreadCount = Array.isArray(notifications)
