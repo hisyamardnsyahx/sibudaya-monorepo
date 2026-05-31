@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { trim } from "lodash";
@@ -40,6 +40,7 @@ export default function ResetPasswordPage() {
 
 function ResetPasswordContent() {
   const { showToast } = useToast();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const tokenFromQuery = useMemo(() => trim(searchParams.get("token") ?? ""), [searchParams]);
   const [step, setStep] = useState<Step>(tokenFromQuery ? "reset" : "nik");
@@ -181,6 +182,7 @@ function ResetPasswordContent() {
         setSuccess("Password lokal berhasil diperbarui. Silakan login kembali.");
         showToast("Password lokal berhasil diperbarui. Silakan login kembali.", "success");
         resetForm({ newPassword: "", confirmPassword: "" });
+        router.replace("/login");
         return;
       }
 
@@ -192,6 +194,7 @@ function ResetPasswordContent() {
       setSuccess(data.message + " Silakan login dengan password baru.");
       showToast(data.message + " Silakan login dengan password baru.", "success");
       resetForm({ newPassword: "", confirmPassword: "" });
+      router.replace("/login");
     } catch (err: unknown) {
       const apiErr = err as { message?: string | string[]; statusCode?: number };
       if (Array.isArray(apiErr.message)) {
