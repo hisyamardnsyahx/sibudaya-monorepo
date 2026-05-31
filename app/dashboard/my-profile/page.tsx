@@ -5,8 +5,10 @@ import { authApi, lembagaApi } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
 import { displayDiyRegionValue } from "@/app/lib/diy-wilayah";
+import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
 import { getKepalaFullName, getKepalaKtpPath, getKepalaNik, splitKepalaFullName } from "@/app/lib/lembaga-profile";
+import { formatDateWib, getFileDisplayName } from "@/app/lib/profile-display";
 import type { Lembaga, SafeUser, UpdateMyProfileDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
@@ -60,6 +62,11 @@ type ProfileView = SafeUser & {
 };
 
 type ProfileTab = "informasi" | "lembaga" | "kepala" | "keamanan";
+
+type FilePreviewState = {
+  title: string;
+  url: string;
+};
 
 function getApiErrorMessage(error: unknown, fallback: string) {
   const apiErr = error as { message?: string | string[] };
@@ -216,22 +223,55 @@ function SelectField({ label, value, options, onChange }: { label: string; value
   );
 }
 
-function FileUploadField({ label, currentPath, fileName, onChange }: { label: string; currentPath?: string | null; fileName: string; onChange: (file: File | null) => void }) {
+function FileActionField({
+  label,
+  currentPath,
+  fallbackLabel,
+  fileName,
+  onPreview,
+  onChange,
+}: {
+  label: string;
+  currentPath?: string | null;
+  fallbackLabel: string;
+  fileName?: string;
+  onPreview: (path: string, title: string) => void;
+  onChange?: (file: File | null) => void;
+}) {
+  const hasCurrentFile = Boolean(currentPath);
+
   return (
     <div className="relative">
-      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+      <p className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
         {label}
-      </label>
-      <label className="flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-1 rounded-lg border border-[rgba(38,43,67,0.16)] bg-white px-4 py-2 text-[15px] text-[rgba(38,43,67,0.9)] transition-colors hover:border-[#c23513]">
-        <span className="min-w-0 truncate">{fileName || "Pilih file KTP"}</span>
-        <span className="text-[12px] text-[rgba(38,43,67,0.45)]">{currentPath ? "File tersimpan tersedia" : "Belum ada file tersimpan"}</span>
-        <input
-          type="file"
-          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*"
-          className="sr-only"
-          onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-        />
-      </label>
+      </p>
+      <div className="flex min-h-[52px] flex-col gap-3 rounded-lg border border-[rgba(38,43,67,0.16)] bg-white px-4 py-3 text-[15px] text-[rgba(38,43,67,0.9)] sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{fileName || getFileDisplayName(currentPath, fallbackLabel)}</p>
+          <p className="text-[12px] text-[rgba(38,43,67,0.45)]">{hasCurrentFile ? "File tersimpan tersedia" : "Belum ada file tersimpan"}</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={!currentPath}
+            onClick={() => currentPath && onPreview(currentPath, fallbackLabel)}
+            className="rounded-lg border border-[#c23513] bg-white px-4 py-2 text-[13px] font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.04)] disabled:cursor-not-allowed disabled:border-[rgba(38,43,67,0.16)] disabled:text-[rgba(38,43,67,0.35)]"
+          >
+            Lihat
+          </button>
+          {onChange ? (
+            <label className="cursor-pointer rounded-lg bg-[#c23513] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10]">
+              Ganti
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*"
+                className="sr-only"
+                onChange={(event) => onChange(event.target.files?.[0] ?? null)}
+              />
+            </label>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }
@@ -244,6 +284,38 @@ function InfoField({ label, value }: { label: string; value: string }) {
       </p>
       <div className="flex min-h-[52px] items-center rounded-lg border border-[rgba(38,43,67,0.16)] bg-[rgba(38,43,67,0.03)] px-4 text-[15px] text-[rgba(38,43,67,0.9)]">
         <span className="min-w-0 break-words">{value || "-"}</span>
+      </div>
+    </div>
+  );
+}
+
+function releaseFilePreview(preview: FilePreviewState | null) {
+  if (preview?.url) URL.revokeObjectURL(preview.url);
+}
+
+function FilePreviewModal({ preview, onClose }: { preview: FilePreviewState | null; onClose: () => void }) {
+  if (!preview) return null;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 px-4 py-6">
+      <div className="flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.28)]">
+        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-[rgba(38,43,67,0.12)] px-5">
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold text-[rgba(38,43,67,0.9)]">Preview File</p>
+            <p className="truncate text-[12px] text-[rgba(38,43,67,0.55)]">{preview.title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[22px] leading-none text-[rgba(38,43,67,0.65)] transition-colors hover:bg-[rgba(38,43,67,0.08)]"
+            aria-label="Tutup preview"
+          >
+            ×
+          </button>
+        </div>
+        <div className="min-h-0 flex-1 bg-[rgba(38,43,67,0.04)]">
+          <iframe src={preview.url} title={preview.title} className="h-full w-full border-0 bg-white" />
+        </div>
       </div>
     </div>
   );
@@ -269,6 +341,7 @@ export default function MyProfilePage() {
   const [kepalaError, setKepalaError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProfileTab>("informasi");
+  const [filePreview, setFilePreview] = useState<FilePreviewState | null>(null);
 
   const bankOptions = useMemo(() => bankList.data.filter((bank) => bank.is_active).map((bank) => bank.label), []);
 
@@ -299,6 +372,10 @@ export default function MyProfilePage() {
   useEffect(() => {
     void loadProfile();
   }, [loadProfile]);
+
+  useEffect(() => {
+    return () => releaseFilePreview(filePreview);
+  }, [filePreview]);
 
   const displayName = useMemo(() => {
     return getAccountDisplayName(profile, lembagaProfile, user?.email);
@@ -439,6 +516,25 @@ export default function MyProfilePage() {
   const handleKtpChange = (file: File | null) => {
     setKtpFile(file);
     setKepalaError(null);
+  };
+
+  const openFilePreview = async (path: string, title: string) => {
+    try {
+      const objectUrl = await fetchProtectedFileObjectUrl(path);
+      setFilePreview((current) => {
+        releaseFilePreview(current);
+        return { title, url: objectUrl };
+      });
+    } catch (err) {
+      showToast(getApiErrorMessage(err, "Gagal membuka file."), "error");
+    }
+  };
+
+  const closeFilePreview = () => {
+    setFilePreview((current) => {
+      releaseFilePreview(current);
+      return null;
+    });
   };
 
   return (
@@ -616,8 +712,8 @@ export default function MyProfilePage() {
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <InfoField label="Nama Lembaga" value={lembagaProfile?.nama_lembaga || "-"} />
                   <InfoField label="NIK Lembaga" value={String(lembagaProfile?.nik_lembaga ?? "-")} />
-                  <InfoField label="Sertifikat" value={getCurrentSertifikatPath(lembagaProfile) || "-"} />
-                  <InfoField label="Tgl Akhir Masa Berlaku" value={lembagaProfile?.masa_berlaku_sampai || lembagaProfile?.sertifikat_nik?.tanggal_berlaku_sampai || "-"} />
+                  <FileActionField label="Sertifikat" currentPath={getCurrentSertifikatPath(lembagaProfile)} fallbackLabel="Sertifikat NIK" onPreview={openFilePreview} />
+                  <InfoField label="Tgl Akhir Masa Berlaku" value={formatDateWib(lembagaProfile?.masa_berlaku_sampai || lembagaProfile?.sertifikat_nik?.tanggal_berlaku_sampai)} />
                   <InfoField label="Alamat" value={lembagaProfile?.alamat || "-"} />
                   <InfoField label="Provinsi" value={displayDiyRegionValue("provinsi", lembagaProfile?.provinsi) || "-"} />
                   <InfoField label="Kota/Kabupaten" value={displayDiyRegionValue("kabupaten_kota", lembagaProfile?.kabupaten_kota) || "-"} />
@@ -634,7 +730,7 @@ export default function MyProfilePage() {
                 <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <TextField label="Nama Kepala Lembaga" value={kepalaForm.namaKepala} onChange={(value) => setKepalaForm((prev) => ({ ...prev, namaKepala: value }))} />
                   <TextField label="NIK Kepala" value={kepalaForm.nikKepala} onChange={(value) => setKepalaForm((prev) => ({ ...prev, nikKepala: value }))} />
-                  <FileUploadField label="KTP" currentPath={getKepalaKtpPath(lembagaProfile)} fileName={ktpFile?.name ?? ""} onChange={handleKtpChange} />
+                  <FileActionField label="KTP" currentPath={getKepalaKtpPath(lembagaProfile)} fallbackLabel="KTP Kepala Lembaga" fileName={ktpFile?.name ?? ""} onPreview={openFilePreview} onChange={handleKtpChange} />
                 </div>
 
                 {kepalaError && <p className="text-[12px] text-[#c23513]">{kepalaError}</p>}
@@ -715,6 +811,7 @@ export default function MyProfilePage() {
           </>
         ) : null}
       </div>
+      <FilePreviewModal preview={filePreview} onClose={closeFilePreview} />
     </div>
   );
 }
