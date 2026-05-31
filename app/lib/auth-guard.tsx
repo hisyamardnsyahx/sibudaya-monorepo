@@ -3,10 +3,11 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
+import { withBasePath } from "@/app/lib/base-path";
 
 /**
  * AuthGuard — proteksi halaman dashboard.
- * Redirect ke /login jika user belum terautentikasi.
+ * Redirect ke halaman login jika user belum terautentikasi.
  */
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -14,7 +15,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.replace("/login");
+      router.replace(withBasePath("/login"));
     }
   }, [isLoading, isAuthenticated, router]);
 
@@ -67,7 +68,7 @@ export function AdminGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && user && user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") {
-      router.replace("/dashboard");
+      router.replace(withBasePath("/dashboard"));
     }
   }, [isLoading, user, router]);
 
@@ -90,7 +91,7 @@ export function SuperAdminGuard({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!isLoading && user && user.role !== "SUPER_ADMIN") {
-      router.replace("/dashboard/admin");
+      router.replace(withBasePath("/dashboard/admin"));
     }
   }, [isLoading, user, router]);
 
