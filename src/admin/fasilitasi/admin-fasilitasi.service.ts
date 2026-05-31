@@ -33,6 +33,23 @@ export class AdminFasilitasiService {
     return value.trim().replace(/\s+/g, ' ');
   }
 
+  private inferFrekuensiPengajuan(
+    jenisFasilitasiId: number,
+    namaPaket: string,
+    value?: string,
+  ): FrekuensiPengajuanValue {
+    if (value === 'SEKALI_SETAHUN') return 'SEKALI_SETAHUN';
+    if (value === 'BERKALI_KALI') return 'BERKALI_KALI';
+    if (jenisFasilitasiId !== 1) return 'BERKALI_KALI';
+
+    const normalized = namaPaket.trim().toLocaleLowerCase('id-ID');
+    if (['pembinaan', 'pembinaan sanggar', 'paket a', 'a', 'paket b', 'b'].includes(normalized)) {
+      return 'SEKALI_SETAHUN';
+    }
+
+    return 'BERKALI_KALI';
+  }
+
   findAllJenisLembaga() {
     return this.prisma.jenis_lembaga.findMany({
       orderBy: { jenis_lembaga_id: 'asc' },
@@ -249,10 +266,11 @@ export class AdminFasilitasiService {
     });
     if (!jenis) throw new NotFoundException('Jenis fasilitasi tidak ditemukan');
 
-    const frekuensiVal: FrekuensiPengajuanValue =
-      dto.frekuensi_pengajuan === 'SEKALI_SETAHUN'
-        ? 'SEKALI_SETAHUN'
-        : 'BERKALI_KALI';
+    const frekuensiVal = this.inferFrekuensiPengajuan(
+      jenisFasilitasiId,
+      dto.nama_paket,
+      dto.frekuensi_pengajuan,
+    );
 
     return this.prisma.paket_fasilitasi.create({
       data: {
@@ -285,10 +303,11 @@ export class AdminFasilitasiService {
         }),
         ...(dto.catatan !== undefined && { catatan: dto.catatan }),
         ...(dto.frekuensi_pengajuan !== undefined && {
-          frekuensi_pengajuan:
-            dto.frekuensi_pengajuan === 'SEKALI_SETAHUN'
-              ? 'SEKALI_SETAHUN'
-              : 'BERKALI_KALI',
+          frekuensi_pengajuan: this.inferFrekuensiPengajuan(
+            paket.jenis_fasilitasi_id,
+            dto.nama_paket ?? paket.nama_paket,
+            dto.frekuensi_pengajuan,
+          ),
         }),
       },
     });

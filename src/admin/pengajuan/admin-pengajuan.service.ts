@@ -66,6 +66,34 @@ export class AdminPengajuanService {
     return data;
   }
 
+  async findPaketTersedia(pengajuanId: string) {
+    const pengajuan = await this.findDetailOrThrow(pengajuanId);
+    const paketList = await this.prisma.paket_fasilitasi.findMany({
+      where: {
+        jenis_fasilitasi_id: pengajuan.jenis_fasilitasi_id,
+        deleted_at: null,
+      },
+      orderBy: { nama_paket: 'asc' },
+    });
+    const hasOneYearUsage = await this.hasOneYearPackageUsage(
+      pengajuan.lembaga_id,
+      pengajuan.jenis_fasilitasi_id,
+      pengajuan.pengajuan_id,
+    );
+
+    return paketList.map((paket) => {
+      const unavailable =
+        paket.frekuensi_pengajuan === 'SEKALI_SETAHUN' && hasOneYearUsage;
+      return {
+        ...paket,
+        is_available: !unavailable,
+        unavailable_reason: unavailable
+          ? 'Lembaga sudah menerima/mengajukan paket kategori 1 kali per tahun pada tahun ini.'
+          : null,
+      };
+    });
+  }
+
   // ── Step 2: Pemeriksaan ───────────────────────────────────────────────────
 
   async setujuiPemeriksaan(pengajuanId: string, dto: SetujuiPemeriksaanDto) {
@@ -92,6 +120,19 @@ export class AdminPengajuanService {
 
       if (!paket) {
         throw new BadRequestException('Paket fasilitasi tidak valid');
+      }
+
+      if (
+        paket.frekuensi_pengajuan === 'SEKALI_SETAHUN' &&
+        (await this.hasOneYearPackageUsage(
+          pengajuan.lembaga_id,
+          pengajuan.jenis_fasilitasi_id,
+          pengajuan.pengajuan_id,
+        ))
+      ) {
+        throw new BadRequestException(
+          'Lembaga sudah menerima/mengajukan paket kategori 1 kali per tahun pada tahun ini. Pilih paket berkali-kali atau tolak pengajuan.',
+        );
       }
     }
 
@@ -951,6 +992,30 @@ export class AdminPengajuanService {
     });
     if (!data) throw new NotFoundException('Pengajuan tidak ditemukan');
     return data;
+  }
+
+  private async hasOneYearPackageUsage(
+    lembagaId: string,
+    jenisFasilitasiId: number,
+    excludePengajuanId: string,
+  ) {
+    const currentYear = new Date().getFullYear();
+    const startOfYear = new Date(`${currentYear}-01-01T00:00:00.000Z`);
+    const endOfYear = new Date(`${currentYear + 1}-01-01T00:00:00.000Z`);
+
+    const existing = await this.prisma.pengajuan.findFirst({
+      where: {
+        pengajuan_id: { not: excludePengajuanId },
+        lembaga_id: lembagaId,
+        jenis_fasilitasi_id: jenisFasilitasiId,
+        tanggal_pengajuan: { gte: startOfYear, lt: endOfYear },
+        status: { notIn: [STATUS.DITOLAK] },
+        paket_fasilitasi: { frekuensi_pengajuan: 'SEKALI_SETAHUN' },
+      },
+      select: { pengajuan_id: true },
+    });
+
+    return Boolean(existing);
   }
 
   private assertPemeriksaanDisetujui(
