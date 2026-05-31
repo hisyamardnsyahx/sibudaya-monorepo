@@ -11,6 +11,7 @@ import {
   AuthPrimaryButton,
 } from "@/app/components/auth/auth-ui";
 import { authApi } from "@/app/lib/api";
+import { getLoginPath } from "@/app/lib/auth-routes";
 import { withBasePath } from "@/app/lib/base-path";
 import { useToast } from "@/app/lib/toast-context";
 
@@ -123,7 +124,7 @@ function VerifyEmailContent() {
                 {isResending ? "Mengirim..." : "Kirim Ulang Email Verifikasi"}
               </AuthPrimaryButton>
             ) : (
-              <Link href={withBasePath("/login")}>
+              <Link href={getLoginPath()}>
                 <AuthPrimaryButton type="button" disabled={isLoading}>
                   {isLoading ? "Memverifikasi..." : "Masuk"}
                 </AuthPrimaryButton>

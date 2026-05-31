@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { authApi, fasilitasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById } from "@/app/lib/diy-wilayah";
+import { kepalaNikKtpSchema } from "@/app/lib/form-schemas";
 import type { JenisLembagaMaster, RegionItem, RegisterDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
@@ -167,9 +168,11 @@ export default function RegisterPage() {
     }
 
     if (currentStep === 2) {
+      const kepalaNikKtpResult = kepalaNikKtpSchema.safeParse(form.kepala_nik_ktp);
+
       if (!isFilled(form.kepala_nama_depan)) newErrors.kepala_nama_depan = "Nama depan wajib diisi.";
       if (!isFilled(form.kepala_nama_belakang)) newErrors.kepala_nama_belakang = "Nama belakang wajib diisi.";
-      if (!isFilled(form.kepala_nik_ktp)) newErrors.kepala_nik_ktp = "NIK KTP wajib diisi.";
+      if (!kepalaNikKtpResult.success) newErrors.kepala_nik_ktp = kepalaNikKtpResult.error.issues[0]?.message ?? "NIK KTP tidak valid.";
       if (!ktpFile) newErrors.kepala_file_ktp = "Foto KTP wajib diunggah.";
 
       if (Object.keys(newErrors).length > 0) {
@@ -549,7 +552,7 @@ export default function RegisterPage() {
                   </div>
                   
                   <div>
-                    <input type="text" placeholder="NIK KTP" required className={InputClass} value={form.kepala_nik_ktp} onChange={(e) => updateField("kepala_nik_ktp", e.target.value)} />
+                    <input type="text" placeholder="NIK KTP" required maxLength={16} className={InputClass} value={form.kepala_nik_ktp} onChange={(e) => updateField("kepala_nik_ktp", e.target.value)} />
                     {renderError('kepala_nik_ktp')}
                   </div>
                   
