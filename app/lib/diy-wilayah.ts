@@ -2268,3 +2268,70 @@ export function getDiyRegencyById(regencyId: string) {
 export function getDiyDistrictById(regencyId: string, districtId: string) {
   return getDiyRegencyById(regencyId)?.districts.find((district) => district.id === districtId);
 }
+
+export type DiyRegionLevel = "provinsi" | "kabupaten_kota" | "kecamatan" | "kelurahan_desa";
+
+export function displayDiyRegionValue(level: DiyRegionLevel, value?: string | null): string {
+  const normalizedValue = value?.trim();
+  if (!normalizedValue) return "";
+
+  if (level === "provinsi") {
+    return normalizedValue === DIY_PROVINCE.id ? (DIY_PROVINCE.nama ?? DIY_PROVINCE.name ?? normalizedValue) : normalizedValue;
+  }
+
+  if (level === "kabupaten_kota") {
+    return DIY_REGENCIES.find((regency) => regency.id === normalizedValue)?.nama ?? normalizedValue;
+  }
+
+  for (const regency of DIY_REGENCIES) {
+    const district = regency.districts.find((item) => item.id === normalizedValue);
+    if (district && level === "kecamatan") return district.nama ?? normalizedValue;
+
+    if (level === "kelurahan_desa") {
+      for (const item of regency.districts) {
+        const village = item.villages.find((villageItem) => villageItem.id === normalizedValue);
+        if (village) return village.nama ?? normalizedValue;
+      }
+    }
+  }
+
+  return normalizedValue;
+}
+
+function sameRegionName(left?: string | null, right?: string | null): boolean {
+  return (left ?? "").trim().toLowerCase() === (right ?? "").trim().toLowerCase();
+}
+
+export function normalizeDiyRegionId(level: DiyRegionLevel, value?: string | null, parentId?: string): string {
+  const normalizedValue = value?.trim();
+  if (!normalizedValue) return "";
+
+  if (level === "provinsi") {
+    return normalizedValue === DIY_PROVINCE.id || sameRegionName(normalizedValue, DIY_PROVINCE.nama ?? DIY_PROVINCE.name)
+      ? DIY_PROVINCE.id
+      : normalizedValue;
+  }
+
+  if (level === "kabupaten_kota") {
+    return DIY_REGENCIES.find((regency) => regency.id === normalizedValue || sameRegionName(regency.nama ?? regency.name, normalizedValue))?.id ?? normalizedValue;
+  }
+
+  if (level === "kecamatan") {
+    const regencies = parentId ? DIY_REGENCIES.filter((regency) => regency.id === parentId) : DIY_REGENCIES;
+    for (const regency of regencies) {
+      const district = regency.districts.find((item) => item.id === normalizedValue || sameRegionName(item.nama ?? item.name, normalizedValue));
+      if (district) return district.id;
+    }
+    return normalizedValue;
+  }
+
+  const districts = parentId
+    ? DIY_REGENCIES.flatMap((regency) => regency.districts).filter((district) => district.id === parentId)
+    : DIY_REGENCIES.flatMap((regency) => regency.districts);
+  for (const district of districts) {
+    const village = district.villages.find((item) => item.id === normalizedValue || sameRegionName(item.nama ?? item.name, normalizedValue));
+    if (village) return village.id;
+  }
+
+  return normalizedValue;
+}

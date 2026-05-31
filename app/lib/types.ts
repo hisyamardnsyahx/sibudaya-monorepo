@@ -227,8 +227,16 @@ export interface UpdateAdminLembagaInformasiDto {
   masa_berlaku_sampai?: string;
   jenis_kesenian?: string;
   alamat?: string;
+  provinsi?: string;
+  kabupaten_kota?: string;
+  kecamatan?: string;
+  kelurahan_desa?: string;
+  kode_pos?: string;
   email?: string;
   no_hp?: string;
+  nomor_rekening?: string;
+  nama_pemegang_rekening?: string;
+  nama_bank?: string;
   kepala_nik_ktp?: string;
   kepala_nama_depan?: string;
   kepala_nama_belakang?: string;

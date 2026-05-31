@@ -4,6 +4,7 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { authApi, lembagaApi } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
+import { displayDiyRegionValue } from "@/app/lib/diy-wilayah";
 import type { Lembaga, SafeUser, UpdateMyProfileDto } from "@/app/lib/types";
 
 type ProfileForm = {
@@ -410,6 +411,18 @@ export default function MyProfilePage() {
                   <LockedInfoField label="Jenis Lembaga" value={lembagaProfile?.jenis_kesenian || "-"} />
                   <LockedInfoField label="Tanggal Berlaku" value={lembagaProfile?.masa_berlaku_sampai || lembagaProfile?.sertifikat_nik?.tanggal_berlaku_sampai || "-"} />
                   <LockedInfoField label="Alamat Lembaga" value={lembagaProfile?.alamat || "-"} />
+                  <LockedInfoField label="Provinsi" value={displayDiyRegionValue("provinsi", lembagaProfile?.provinsi) || "-"} />
+                  <LockedInfoField label="Kota/Kabupaten" value={displayDiyRegionValue("kabupaten_kota", lembagaProfile?.kabupaten_kota) || "-"} />
+                  <LockedInfoField label="Kecamatan" value={displayDiyRegionValue("kecamatan", lembagaProfile?.kecamatan) || "-"} />
+                  <LockedInfoField label="Desa/Kelurahan" value={displayDiyRegionValue("kelurahan_desa", lembagaProfile?.kelurahan_desa) || "-"} />
+                  <LockedInfoField label="Kode Pos" value={lembagaProfile?.kode_pos || "-"} />
+                </div>
+
+                <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Akun</p>
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <LockedInfoField label="Nomor Rekening" value={lembagaProfile?.nomor_rekening || "-"} />
+                  <LockedInfoField label="Nama Pemegang Rekening" value={lembagaProfile?.nama_pemegang_rekening || "-"} />
+                  <LockedInfoField label="Nama Bank" value={lembagaProfile?.nama_bank || "-"} />
                 </div>
               </section>
             ) : null}
