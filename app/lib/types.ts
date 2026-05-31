@@ -263,6 +263,12 @@ export interface UpdateLembagaDto {
   nama_pemegang_rekening?: string;
 }
 
+export interface UpdateKepalaLembagaDto {
+  nama_depan: string;
+  nama_belakang: string;
+  nik_ktp?: string;
+}
+
 export interface UploadSertifikatDto {
   nomor_nik: string;
   tanggal_terbit: string;

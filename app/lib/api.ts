@@ -8,6 +8,7 @@ import type {
   ResetPasswordDto,
   UpdateMyProfileDto,
   ChangeMyPasswordDto,
+  UpdateKepalaLembagaDto,
   SafeUser,
   JenisFasilitasi,
   PaketFasilitasi,
@@ -465,12 +466,13 @@ export const lembagaApi = {
   },
 
   updateKepalaLembaga(
-    dto: { nama_depan: string; nama_belakang: string },
+    dto: UpdateKepalaLembagaDto,
     fileKtp?: File,
   ): Promise<Lembaga> {
     const formData = new FormData();
     formData.append("nama_depan", dto.nama_depan);
     formData.append("nama_belakang", dto.nama_belakang);
+    if (dto.nik_ktp !== undefined) formData.append("nik_ktp", dto.nik_ktp);
     if (fileKtp) formData.append("file_ktp", fileKtp);
     return apiMultipartFetch<Lembaga>("/lembaga/kepala-lembaga", formData, "PATCH");
   },

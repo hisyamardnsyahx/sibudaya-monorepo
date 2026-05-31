@@ -5,7 +5,10 @@ import { authApi, lembagaApi } from "@/app/lib/api";
 import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
 import { displayDiyRegionValue } from "@/app/lib/diy-wilayah";
+import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
+import { getKepalaFullName, getKepalaKtpPath, getKepalaNik, splitKepalaFullName } from "@/app/lib/lembaga-profile";
 import type { Lembaga, SafeUser, UpdateMyProfileDto } from "@/app/lib/types";
+import bankList from "@/list_banks.json";
 
 type ProfileForm = {
   firstName: string;
@@ -13,6 +16,17 @@ type ProfileForm = {
   email: string;
   phone: string;
   address: string;
+};
+
+type LembagaAccountForm = {
+  nomorRekening: string;
+  namaPemegangRekening: string;
+  namaBank: string;
+};
+
+type KepalaForm = {
+  namaKepala: string;
+  nikKepala: string;
 };
 
 const EMPTY_FORM: ProfileForm = {
@@ -29,14 +43,23 @@ const EMPTY_PASSWORD_FORM = {
   confirmPassword: "",
 };
 
+const EMPTY_LEMBAGA_ACCOUNT_FORM: LembagaAccountForm = {
+  nomorRekening: "",
+  namaPemegangRekening: "",
+  namaBank: "",
+};
+
+const EMPTY_KEPALA_FORM: KepalaForm = {
+  namaKepala: "",
+  nikKepala: "",
+};
+
 type ProfileView = SafeUser & {
   fallback_first_name?: string | null;
   fallback_last_name?: string | null;
 };
 
-type ProfileTab = "informasi" | "lembaga" | "keamanan";
-
-const LOCKED_FIELD_MESSAGE = "Data ini dikunci. Hubungi Kantor Dinas Kebudayaan yogyakarta untuk melakukan perubahan.";
+type ProfileTab = "informasi" | "lembaga" | "kepala" | "keamanan";
 
 function getApiErrorMessage(error: unknown, fallback: string) {
   const apiErr = error as { message?: string | string[] };
@@ -87,6 +110,21 @@ function withLembagaNameFallback(user: SafeUser, lembaga: Lembaga | null): Profi
     ...user,
     fallback_first_name: kepala?.nama_depan ?? lembaga?.kepala_nama_depan ?? null,
     fallback_last_name: kepala?.nama_belakang ?? lembaga?.kepala_nama_belakang ?? null,
+  };
+}
+
+function toLembagaAccountForm(lembaga: Lembaga | null): LembagaAccountForm {
+  return {
+    nomorRekening: lembaga?.nomor_rekening ?? "",
+    namaPemegangRekening: lembaga?.nama_pemegang_rekening ?? "",
+    namaBank: lembaga?.nama_bank ?? "",
+  };
+}
+
+function toKepalaForm(lembaga: Lembaga | null): KepalaForm {
+  return {
+    namaKepala: getKepalaFullName(lembaga),
+    nikKepala: getKepalaNik(lembaga),
   };
 }
 
@@ -157,6 +195,47 @@ function TextField({
   );
 }
 
+function SelectField({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) {
+  return (
+    <div className="relative">
+      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+        {label}
+      </label>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-[52px] w-full appearance-none rounded-lg border border-[rgba(38,43,67,0.16)] bg-white px-4 pr-10 text-[15px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513]"
+      >
+        <option value="" disabled>Pilih {label}</option>
+        {options.map((option) => (
+          <option key={option} value={option}>{option}</option>
+        ))}
+      </select>
+      <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[rgba(38,43,67,0.45)]">›</span>
+    </div>
+  );
+}
+
+function FileUploadField({ label, currentPath, fileName, onChange }: { label: string; currentPath?: string | null; fileName: string; onChange: (file: File | null) => void }) {
+  return (
+    <div className="relative">
+      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
+        {label}
+      </label>
+      <label className="flex min-h-[52px] w-full cursor-pointer flex-col justify-center gap-1 rounded-lg border border-[rgba(38,43,67,0.16)] bg-white px-4 py-2 text-[15px] text-[rgba(38,43,67,0.9)] transition-colors hover:border-[#c23513]">
+        <span className="min-w-0 truncate">{fileName || "Pilih file KTP"}</span>
+        <span className="text-[12px] text-[rgba(38,43,67,0.45)]">{currentPath ? "File tersimpan tersedia" : "Belum ada file tersimpan"}</span>
+        <input
+          type="file"
+          accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*"
+          className="sr-only"
+          onChange={(event) => onChange(event.target.files?.[0] ?? null)}
+        />
+      </label>
+    </div>
+  );
+}
+
 function InfoField({ label, value }: { label: string; value: string }) {
   return (
     <div className="relative">
@@ -170,49 +249,28 @@ function InfoField({ label, value }: { label: string; value: string }) {
   );
 }
 
-function LockedInfoField({ label, value }: { label: string; value: string }) {
-  const [showLockedTooltip, setShowLockedTooltip] = useState(false);
-  const showTooltip = () => {
-    setShowLockedTooltip(true);
-    window.setTimeout(() => setShowLockedTooltip(false), 2600);
-  };
-
-  return (
-    <div className="relative">
-      <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
-        {label}
-      </label>
-      <input
-        type="text"
-        value={value || "-"}
-        readOnly
-        aria-readonly="true"
-        onClick={showTooltip}
-        onFocus={showTooltip}
-        className="h-[52px] w-full cursor-not-allowed rounded-lg border border-[rgba(38,43,67,0.16)] bg-[rgba(38,43,67,0.035)] px-4 text-[15px] text-[rgba(38,43,67,0.68)] outline-none focus:border-[#c23513]"
-      />
-      {showLockedTooltip ? (
-        <div className="absolute left-3 top-full z-20 mt-2 max-w-[320px] rounded-lg bg-[#262b43] px-3 py-2 text-[12px] font-medium leading-5 text-white shadow-[0_10px_28px_rgba(38,43,67,0.22)]">
-          {LOCKED_FIELD_MESSAGE}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 export default function MyProfilePage() {
   const { showToast } = useToast();
   const { user, refreshUser } = useAuth();
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [lembagaProfile, setLembagaProfile] = useState<Lembaga | null>(null);
   const [editForm, setEditForm] = useState<ProfileForm>(EMPTY_FORM);
+  const [lembagaAccountForm, setLembagaAccountForm] = useState<LembagaAccountForm>(EMPTY_LEMBAGA_ACCOUNT_FORM);
+  const [kepalaForm, setKepalaForm] = useState<KepalaForm>(EMPTY_KEPALA_FORM);
   const [passwordForm, setPasswordForm] = useState(EMPTY_PASSWORD_FORM);
+  const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(true);
   const [submittingEdit, setSubmittingEdit] = useState(false);
+  const [submittingLembagaAccount, setSubmittingLembagaAccount] = useState(false);
+  const [submittingKepala, setSubmittingKepala] = useState(false);
   const [submittingPassword, setSubmittingPassword] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [lembagaAccountError, setLembagaAccountError] = useState<string | null>(null);
+  const [kepalaError, setKepalaError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ProfileTab>("informasi");
+
+  const bankOptions = useMemo(() => bankList.data.filter((bank) => bank.is_active).map((bank) => bank.label), []);
 
   const loadProfile = useCallback(async () => {
     setLoading(true);
@@ -228,6 +286,9 @@ export default function MyProfilePage() {
       setLembagaProfile(lembaga);
       setProfile(profileView);
       setEditForm(toProfileForm(profileView));
+      setLembagaAccountForm(toLembagaAccountForm(lembaga));
+      setKepalaForm(toKepalaForm(lembaga));
+      setKtpFile(null);
     } catch (err) {
       showToast(getApiErrorMessage(err, "Gagal memuat data profil."), "error");
     } finally {
@@ -323,6 +384,63 @@ export default function MyProfilePage() {
     }
   };
 
+  const handleLembagaAccountSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!lembagaProfile) return;
+    setLembagaAccountError(null);
+
+    if (!lembagaAccountForm.nomorRekening.trim() || !lembagaAccountForm.namaPemegangRekening.trim() || !lembagaAccountForm.namaBank.trim()) {
+      setLembagaAccountError("Nomor rekening, nama pemegang rekening, dan nama bank wajib diisi.");
+      return;
+    }
+
+    setSubmittingLembagaAccount(true);
+    try {
+      const updated = await lembagaApi.updateMe({
+        nomor_rekening: lembagaAccountForm.nomorRekening.trim(),
+        nama_pemegang_rekening: lembagaAccountForm.namaPemegangRekening.trim(),
+        nama_bank: lembagaAccountForm.namaBank.trim(),
+      });
+      setLembagaProfile(updated);
+      setLembagaAccountForm(toLembagaAccountForm(updated));
+      showToast("Informasi akun lembaga berhasil diperbarui.", "success");
+    } catch (err) {
+      setLembagaAccountError(getApiErrorMessage(err, "Gagal memperbarui informasi akun lembaga."));
+    } finally {
+      setSubmittingLembagaAccount(false);
+    }
+  };
+
+  const handleKepalaSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setKepalaError(null);
+
+    if (!kepalaForm.namaKepala.trim() || !kepalaForm.nikKepala.trim()) {
+      setKepalaError("Nama kepala lembaga dan NIK kepala wajib diisi.");
+      return;
+    }
+
+    const nama = splitKepalaFullName(kepalaForm.namaKepala);
+    setSubmittingKepala(true);
+    try {
+      await lembagaApi.updateKepalaLembaga({ ...nama, nik_ktp: kepalaForm.nikKepala.trim() }, ktpFile ?? undefined);
+      const refreshed = await lembagaApi.getMe();
+      setLembagaProfile(refreshed);
+      setKepalaForm(toKepalaForm(refreshed));
+      setKtpFile(null);
+      showToast("Data kepala lembaga berhasil diperbarui.", "success");
+    } catch (err) {
+      setKepalaError(getApiErrorMessage(err, "Gagal memperbarui data kepala lembaga."));
+    } finally {
+      setSubmittingKepala(false);
+    }
+  };
+
+  const handleKtpChange = (file: File | null) => {
+    setKtpFile(file);
+    setKepalaError(null);
+  };
+
   return (
     <div className="h-full overflow-y-auto px-4 py-4 sm:px-6 lg:px-8 lg:py-8">
       <div className="mx-auto flex w-full max-w-225 flex-col gap-6">
@@ -361,12 +479,102 @@ export default function MyProfilePage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:gap-4">
               <TabButton active={activeTab === "informasi"} onClick={() => setActiveTab("informasi")} icon={<UserProfileIcon />} label="Informasi Akun" />
               {profile.role === "LEMBAGA" ? (
-                <TabButton active={activeTab === "lembaga"} onClick={() => setActiveTab("lembaga")} icon={<BoxIcon />} label="Data Lembaga" />
-              ) : null}
-              <TabButton active={activeTab === "keamanan"} onClick={() => setActiveTab("keamanan")} icon={<LockIcon />} label="Keamanan Akun" />
+                <>
+                  <TabButton active={activeTab === "lembaga"} onClick={() => setActiveTab("lembaga")} icon={<BoxIcon />} label="Data Lembaga" />
+                  <TabButton active={activeTab === "kepala"} onClick={() => setActiveTab("kepala")} icon={<UserProfileIcon />} label="Data Kepala Lembaga" />
+                </>
+              ) : (
+                <TabButton active={activeTab === "keamanan"} onClick={() => setActiveTab("keamanan")} icon={<LockIcon />} label="Keamanan Akun" />
+              )}
             </div>
 
-            {activeTab === "informasi" ? (
+            {activeTab === "informasi" && profile.role === "LEMBAGA" ? (
+              <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
+                <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Informasi Akun Lembaga</p>
+                <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <InfoField label="Email" value={profile.email || "-"} />
+                </div>
+
+                <form onSubmit={handlePasswordSubmit} className="mb-8 border-t border-[rgba(38,43,67,0.1)] pt-6">
+                  <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Ganti Password</p>
+                  <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <TextField
+                      label="Password Lama"
+                      type="password"
+                      value={passwordForm.currentPassword}
+                      onChange={(value) => setPasswordForm((prev) => ({ ...prev, currentPassword: value }))}
+                    />
+                    <TextField
+                      label="Password Baru"
+                      type="password"
+                      value={passwordForm.password}
+                      onChange={(value) => setPasswordForm((prev) => ({ ...prev, password: value }))}
+                    />
+                    <TextField
+                      label="Konfirmasi Password Baru"
+                      type="password"
+                      value={passwordForm.confirmPassword}
+                      onChange={(value) => setPasswordForm((prev) => ({ ...prev, confirmPassword: value }))}
+                    />
+                  </div>
+
+                  {passwordError && <p className="text-[12px] text-[#c23513]">{passwordError}</p>}
+
+                  <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-start">
+                    <button
+                      type="submit"
+                      disabled={submittingPassword}
+                      className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {submittingPassword ? "Menyimpan..." : "Ganti Password"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPasswordError(null);
+                        setPasswordForm(EMPTY_PASSWORD_FORM);
+                      }}
+                      className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </form>
+
+                <form onSubmit={handleLembagaAccountSubmit} className="border-t border-[rgba(38,43,67,0.1)] pt-6">
+                  <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Rekening</p>
+                  <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                    <TextField label="Nomor Rekening" value={lembagaAccountForm.nomorRekening} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, nomorRekening: value }))} />
+                    <TextField label="Nama Pemegang Rekening" value={lembagaAccountForm.namaPemegangRekening} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, namaPemegangRekening: value }))} />
+                    <SelectField label="Nama Bank" value={lembagaAccountForm.namaBank} options={bankOptions} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, namaBank: value }))} />
+                  </div>
+
+                  {lembagaAccountError && <p className="text-[12px] text-[#c23513]">{lembagaAccountError}</p>}
+
+                  <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLembagaAccountError(null);
+                        setLembagaAccountForm(toLembagaAccountForm(lembagaProfile));
+                      }}
+                      className="rounded-lg bg-[#ffebee] px-6 py-2.5 text-[14px] font-medium text-[#ff4d49] transition-colors hover:bg-[#ffcdd2]"
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submittingLembagaAccount}
+                      className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {submittingLembagaAccount ? "Menyimpan..." : "Simpan Rekening"}
+                    </button>
+                  </div>
+                </form>
+              </section>
+            ) : null}
+
+            {activeTab === "informasi" && profile.role !== "LEMBAGA" ? (
               <form onSubmit={handleEditSubmit} className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                 <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Profil</p>
                 <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -406,28 +614,55 @@ export default function MyProfilePage() {
               <section className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                 <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Lembaga</p>
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <LockedInfoField label="Nama Lembaga" value={lembagaProfile?.nama_lembaga || "-"} />
-                  <LockedInfoField label="NIK Lembaga" value={String(lembagaProfile?.nik_lembaga ?? "-")} />
-                  <LockedInfoField label="Jenis Lembaga" value={lembagaProfile?.jenis_kesenian || "-"} />
-                  <LockedInfoField label="Tanggal Berlaku" value={lembagaProfile?.masa_berlaku_sampai || lembagaProfile?.sertifikat_nik?.tanggal_berlaku_sampai || "-"} />
-                  <LockedInfoField label="Alamat Lembaga" value={lembagaProfile?.alamat || "-"} />
-                  <LockedInfoField label="Provinsi" value={displayDiyRegionValue("provinsi", lembagaProfile?.provinsi) || "-"} />
-                  <LockedInfoField label="Kota/Kabupaten" value={displayDiyRegionValue("kabupaten_kota", lembagaProfile?.kabupaten_kota) || "-"} />
-                  <LockedInfoField label="Kecamatan" value={displayDiyRegionValue("kecamatan", lembagaProfile?.kecamatan) || "-"} />
-                  <LockedInfoField label="Desa/Kelurahan" value={displayDiyRegionValue("kelurahan_desa", lembagaProfile?.kelurahan_desa) || "-"} />
-                  <LockedInfoField label="Kode Pos" value={lembagaProfile?.kode_pos || "-"} />
-                </div>
-
-                <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Akun</p>
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <LockedInfoField label="Nomor Rekening" value={lembagaProfile?.nomor_rekening || "-"} />
-                  <LockedInfoField label="Nama Pemegang Rekening" value={lembagaProfile?.nama_pemegang_rekening || "-"} />
-                  <LockedInfoField label="Nama Bank" value={lembagaProfile?.nama_bank || "-"} />
+                  <InfoField label="Nama Lembaga" value={lembagaProfile?.nama_lembaga || "-"} />
+                  <InfoField label="NIK Lembaga" value={String(lembagaProfile?.nik_lembaga ?? "-")} />
+                  <InfoField label="Sertifikat" value={getCurrentSertifikatPath(lembagaProfile) || "-"} />
+                  <InfoField label="Tgl Akhir Masa Berlaku" value={lembagaProfile?.masa_berlaku_sampai || lembagaProfile?.sertifikat_nik?.tanggal_berlaku_sampai || "-"} />
+                  <InfoField label="Alamat" value={lembagaProfile?.alamat || "-"} />
+                  <InfoField label="Provinsi" value={displayDiyRegionValue("provinsi", lembagaProfile?.provinsi) || "-"} />
+                  <InfoField label="Kota/Kabupaten" value={displayDiyRegionValue("kabupaten_kota", lembagaProfile?.kabupaten_kota) || "-"} />
+                  <InfoField label="Kecamatan" value={displayDiyRegionValue("kecamatan", lembagaProfile?.kecamatan) || "-"} />
+                  <InfoField label="Desa/Kelurahan" value={displayDiyRegionValue("kelurahan_desa", lembagaProfile?.kelurahan_desa) || "-"} />
+                  <InfoField label="Kode Pos" value={lembagaProfile?.kode_pos || "-"} />
                 </div>
               </section>
             ) : null}
 
-            {activeTab === "keamanan" ? (
+            {activeTab === "kepala" && profile.role === "LEMBAGA" ? (
+              <form onSubmit={handleKepalaSubmit} className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
+                <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Kepala Lembaga</p>
+                <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+                  <TextField label="Nama Kepala Lembaga" value={kepalaForm.namaKepala} onChange={(value) => setKepalaForm((prev) => ({ ...prev, namaKepala: value }))} />
+                  <TextField label="NIK Kepala" value={kepalaForm.nikKepala} onChange={(value) => setKepalaForm((prev) => ({ ...prev, nikKepala: value }))} />
+                  <FileUploadField label="KTP" currentPath={getKepalaKtpPath(lembagaProfile)} fileName={ktpFile?.name ?? ""} onChange={handleKtpChange} />
+                </div>
+
+                {kepalaError && <p className="text-[12px] text-[#c23513]">{kepalaError}</p>}
+
+                <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKepalaError(null);
+                      setKepalaForm(toKepalaForm(lembagaProfile));
+                      setKtpFile(null);
+                    }}
+                    className="rounded-lg bg-[#ffebee] px-6 py-2.5 text-[14px] font-medium text-[#ff4d49] transition-colors hover:bg-[#ffcdd2]"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={submittingKepala}
+                    className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {submittingKepala ? "Menyimpan..." : "Simpan Data Kepala"}
+                  </button>
+                </div>
+              </form>
+            ) : null}
+
+            {activeTab === "keamanan" && profile.role !== "LEMBAGA" ? (
               <form onSubmit={handlePasswordSubmit} className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                 <h3 className="mb-2 text-[16px] font-semibold text-[rgba(38,43,67,0.9)]">Reset Password</h3>
                 <p className="mb-6 text-[14px] leading-6 text-[rgba(38,43,67,0.65)]">
