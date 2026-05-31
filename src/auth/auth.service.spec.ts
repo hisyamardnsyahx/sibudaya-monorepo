@@ -373,3 +373,40 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
     );
   });
 });
+
+describe('AuthService resendVerificationEmailByToken', () => {
+  function createService(user: { email: string; is_email_verified: boolean } | null) {
+    const prisma = {
+      users: {
+        findFirst: jest.fn().mockResolvedValue(user),
+        findUnique: jest.fn().mockResolvedValue(user),
+        update: jest.fn(),
+      },
+    };
+    const mailService = { sendVerificationEmail: jest.fn() };
+    const service = new AuthService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      mailService as never,
+      {} as never,
+    );
+
+    return { service, mailService };
+  }
+
+  it('resends verification email from an old token when account is not verified', async () => {
+    const { service, mailService } = createService({
+      email: 'lembaga@example.com',
+      is_email_verified: false,
+    });
+
+    await expect(service.resendVerificationEmailByToken('old-token')).resolves.toEqual({
+      message: 'Email verifikasi baru sudah dikirim. Silakan cek email Anda.',
+    });
+    expect(mailService.sendVerificationEmail).toHaveBeenCalledWith(
+      'lembaga@example.com',
+      expect.any(String),
+    );
+  });
+});
