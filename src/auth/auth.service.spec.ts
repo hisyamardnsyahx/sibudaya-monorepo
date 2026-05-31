@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
+import * as crypto from 'crypto';
 import { AuthService } from './auth.service';
 
 describe('AuthService profile updates', () => {
@@ -306,6 +307,7 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
     const prisma = {
       users: {
         findFirst: jest.fn().mockResolvedValue(foundUser),
+        update: jest.fn(),
       },
     };
     const jwtService = {
@@ -371,6 +373,79 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
       'lembaga@example.com',
       'reset-token',
     );
+  });
+});
+
+describe('AuthService resetPassword', () => {
+  const token = 'valid-reset-token';
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const user = {
+    user_id: 'user-1',
+    email: 'lembaga@example.com',
+    role: 'LEMBAGA',
+    login_type: 'NIK_LEMBAGA',
+    nik_lembaga: 'NIK-1',
+    created_at: new Date('2026-01-01T00:00:00.000Z'),
+    password_hash: '$2a$12$CPvJO24um7hJN7tETiAdkeF5hWmeQvz7JK2TsdsPrJsA4/Wwa13bO',
+    password_reset_token_hash: tokenHash,
+    password_reset_expires: new Date('2099-01-01T00:30:00.000Z'),
+  };
+
+  function createService(foundUser: typeof user | null = user) {
+    const prisma = {
+      users: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValueOnce(foundUser)
+          .mockResolvedValueOnce(
+            foundUser
+              ? {
+                  ...foundUser,
+                  password_reset_token_hash: null,
+                  password_reset_expires: null,
+                }
+              : null,
+          ),
+        update: jest.fn().mockResolvedValue({}),
+      },
+    };
+    const jwtService = {
+      verify: jest.fn().mockReturnValue({ sub: 'user-1', type: 'password_reset' }),
+    };
+    const configService = {
+      getOrThrow: jest.fn().mockReturnValue('secret'),
+    };
+
+    const service = new AuthService(
+      prisma as never,
+      jwtService as never,
+      configService as never,
+      {} as never,
+      {} as never,
+    );
+
+    return { service, prisma };
+  }
+
+  it('changes password and clears reset token so link cannot be reused', async () => {
+    const { service, prisma } = createService();
+
+    await expect(
+      service.resetPassword(token, 'new-password-123', 'new-password-123'),
+    ).resolves.toEqual({ message: 'Password berhasil direset.' });
+
+    expect(prisma.users.update).toHaveBeenCalledWith({
+      where: { user_id: 'user-1' },
+      data: {
+        password_hash: expect.any(String),
+        password_reset_token_hash: null,
+        password_reset_expires: null,
+      },
+    });
+
+    await expect(
+      service.resetPassword(token, 'new-password-456', 'new-password-456'),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
   });
 });
 

@@ -51,12 +51,30 @@ const VERIFICATION_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 /** Verification token validity — 24 hours (ms) */
 const VERIFICATION_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
 
+/** Password reset token validity — 30 minutes (ms) */
+const PASSWORD_RESET_TOKEN_EXPIRY_MS = 30 * 60 * 1000;
+
 const EXPIRED_NIK_MESSAGE =
   'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.';
 
 @Injectable()
 export class AuthService {
   private readonly SALT_ROUNDS = 12;
+
+  private hashResetToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private isResetTokenHashMatch(token: string, storedHash: string): boolean {
+    const tokenHash = this.hashResetToken(token);
+    const tokenHashBuffer = Buffer.from(tokenHash, 'hex');
+    const storedHashBuffer = Buffer.from(storedHash, 'hex');
+
+    return (
+      tokenHashBuffer.length === storedHashBuffer.length &&
+      crypto.timingSafeEqual(tokenHashBuffer, storedHashBuffer)
+    );
+  }
 
   constructor(
     private readonly prisma: PrismaService,
@@ -555,6 +573,16 @@ export class AuthService {
       expiresIn: '30m',
     });
 
+    await this.prisma.users.update({
+      where: { user_id: user.user_id },
+      data: {
+        password_reset_token_hash: this.hashResetToken(reset_token),
+        password_reset_expires: new Date(
+          Date.now() + PASSWORD_RESET_TOKEN_EXPIRY_MS,
+        ),
+      },
+    });
+
     await this.mailService.sendResetPasswordEmail(user.email, reset_token);
 
     return {
@@ -601,6 +629,16 @@ export class AuthService {
       expiresIn: '30m',
     });
 
+    await this.prisma.users.update({
+      where: { user_id: user.user_id },
+      data: {
+        password_reset_token_hash: this.hashResetToken(reset_token),
+        password_reset_expires: new Date(
+          Date.now() + PASSWORD_RESET_TOKEN_EXPIRY_MS,
+        ),
+      },
+    });
+
     await this.mailService.sendResetPasswordEmail(user.email, reset_token);
 
     return { message: 'Link reset password sudah dikirim ke email Anda.' };
@@ -642,6 +680,17 @@ export class AuthService {
       throw new UnauthorizedException('User tidak ditemukan');
     }
 
+    if (
+      !user.password_reset_token_hash ||
+      !user.password_reset_expires ||
+      user.password_reset_expires.getTime() < Date.now() ||
+      !this.isResetTokenHashMatch(token, user.password_reset_token_hash)
+    ) {
+      throw new UnauthorizedException(
+        'Token reset tidak valid atau sudah expired',
+      );
+    }
+
     // Validate new password is different from old password
     if (user.password_hash) {
       const isSamePassword = await bcrypt.compare(
@@ -659,7 +708,11 @@ export class AuthService {
 
     await this.prisma.users.update({
       where: { user_id: payload.sub },
-      data: { password_hash },
+      data: {
+        password_hash,
+        password_reset_token_hash: null,
+        password_reset_expires: null,
+      },
     });
 
     return { message: 'Password berhasil direset.' };
