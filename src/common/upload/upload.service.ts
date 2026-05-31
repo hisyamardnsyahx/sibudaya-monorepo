@@ -35,6 +35,22 @@ export class UploadService {
     return this.buildFilePath(relativeDestination, file.filename);
   }
 
+  moveMulterFileToFolder(
+    file: Express.Multer.File,
+    folder: 'uploads/sertifikat' | 'uploads/ktp',
+  ): string {
+    const currentPath = path.join(file.destination, file.filename);
+    const targetDirectory = path.join(process.cwd(), folder);
+    const targetPath = path.join(targetDirectory, file.filename);
+
+    fs.mkdirSync(targetDirectory, { recursive: true });
+    if (fs.existsSync(currentPath) && currentPath !== targetPath) {
+      fs.renameSync(currentPath, targetPath);
+    }
+
+    return this.buildFilePath(folder, file.filename);
+  }
+
   /**
    * Replace an existing file with a newly uploaded multer file.
    * Returns the new DB path.

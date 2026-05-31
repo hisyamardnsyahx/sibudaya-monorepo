@@ -32,7 +32,6 @@ describe('PengajuanService', () => {
     no_hp: '081234567890',
   };
 
-
   function createService() {
     const submissionService = {
       submitPentas: jest

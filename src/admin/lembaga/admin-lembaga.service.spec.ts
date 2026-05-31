@@ -1,0 +1,143 @@
+import { AdminLembagaService } from './admin-lembaga.service';
+
+describe('AdminLembagaService', () => {
+  type MockAdminLembagaPrisma = {
+    lembaga_budaya: {
+      findUnique: jest.Mock;
+      findFirst: jest.Mock;
+      update: jest.Mock;
+    };
+    users: {
+      findUnique: jest.Mock;
+      update: jest.Mock;
+    };
+    kepala_lembaga: {
+      update: jest.Mock;
+    };
+    $transaction: jest.Mock;
+  };
+
+  it('marks lembaga inactive when email is not verified even if NIK is still valid', async () => {
+    const prisma = {
+      lembaga_budaya: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            lembaga_id: 'lembaga-1',
+            user_id: 'user-1',
+            nama_lembaga: 'Lembaga A',
+            nik_lembaga: 'NIK-1',
+            alamat: 'Alamat',
+            masa_berlaku_sampai: new Date('2099-12-31'),
+            users: { is_email_verified: false },
+            _count: { pengajuan: 0 },
+          },
+        ]),
+      },
+    };
+    const service = new AdminLembagaService(prisma as never, {} as never);
+
+    await expect(service.findAllLembaga()).resolves.toEqual([
+      expect.objectContaining({ status: 'Non-Aktif' }),
+    ]);
+  });
+
+  it('marks lembaga active only when email is verified and NIK is still valid', async () => {
+    const prisma = {
+      lembaga_budaya: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            lembaga_id: 'lembaga-1',
+            user_id: 'user-1',
+            nama_lembaga: 'Lembaga A',
+            nik_lembaga: 'NIK-1',
+            alamat: 'Alamat',
+            masa_berlaku_sampai: new Date('2099-12-31'),
+            users: { is_email_verified: true },
+            _count: { pengajuan: 0 },
+          },
+        ]),
+      },
+    };
+    const service = new AdminLembagaService(prisma as never, {} as never);
+
+    await expect(service.findAllLembaga()).resolves.toEqual([
+      expect.objectContaining({ status: 'Aktif' }),
+    ]);
+  });
+
+  it('stores admin document uploads in routable category folders', async () => {
+    const lembaga = {
+      lembaga_id: 'lembaga-1',
+      user_id: 'user-1',
+      email: 'old@example.com',
+      nik_lembaga: 'NIK-1',
+      kepala_lembaga: {
+        kepala_id: 'kepala-1',
+      },
+      users: {},
+    };
+    const prisma: MockAdminLembagaPrisma = {
+      lembaga_budaya: {
+        findUnique: jest.fn().mockResolvedValue(lembaga),
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn().mockResolvedValue(lembaga),
+      },
+      users: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+      },
+      kepala_lembaga: {
+        update: jest.fn(),
+      },
+      $transaction: jest.fn(
+        (callback: (transaction: typeof prisma) => unknown) =>
+          Promise.resolve(callback(prisma)),
+      ),
+    };
+    const uploadService = {
+      moveMulterFileToFolder: jest
+        .fn()
+        .mockReturnValueOnce('uploads/sertifikat/sertifikat.pdf')
+        .mockReturnValueOnce('uploads/ktp/ktp.pdf'),
+    };
+    const service = new AdminLembagaService(
+      prisma as never,
+      uploadService as never,
+    );
+
+    await service.updateLembagaInfo(
+      'lembaga-1',
+      {
+        masa_berlaku_sampai: '2026-12-31',
+      },
+      {
+        sertifikat_file: [
+          { filename: 'sertifikat.pdf' } as Express.Multer.File,
+        ],
+        file_ktp: [{ filename: 'ktp.pdf' } as Express.Multer.File],
+      },
+    );
+
+    expect(uploadService.moveMulterFileToFolder).toHaveBeenCalledWith(
+      { filename: 'sertifikat.pdf' },
+      'uploads/sertifikat',
+    );
+    expect(uploadService.moveMulterFileToFolder).toHaveBeenCalledWith(
+      { filename: 'ktp.pdf' },
+      'uploads/ktp',
+    );
+    expect(prisma.lembaga_budaya.update).toHaveBeenCalledWith({
+      where: { lembaga_id: 'lembaga-1' },
+      data: {
+        masa_berlaku_sampai: new Date('2026-12-31'),
+        sertifikat_file: 'uploads/sertifikat/sertifikat.pdf',
+      },
+    });
+    expect(prisma.kepala_lembaga.update).toHaveBeenCalledWith({
+      where: { kepala_id: 'kepala-1' },
+      data: {
+        file_ktp: 'uploads/ktp/ktp.pdf',
+      },
+    });
+  });
+});

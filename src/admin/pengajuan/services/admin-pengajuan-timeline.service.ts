@@ -32,7 +32,9 @@ export class AdminPengajuanTimelineService {
 
     if (targetStatus === STATUS.DITOLAK && !rejectionNote) {
       throw new BadRequestException(
-        isRevision ? 'Catatan revisi wajib diisi' : 'Alasan penolakan wajib diisi',
+        isRevision
+          ? 'Catatan revisi wajib diisi'
+          : 'Alasan penolakan wajib diisi',
       );
     }
 
@@ -142,7 +144,8 @@ export class AdminPengajuanTimelineService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status: targetStatus,
-              catatan: targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
+              catatan:
+                targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
               tanggal_konfirmasi: targetStatus === STATUS.SELESAI ? now : null,
             },
           });
@@ -240,8 +243,8 @@ export class AdminPengajuanTimelineService {
                 targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : !isPentas && targetStatus === STATUS.SELESAI
-                  ? STATUS.SELESAI
-                  : STATUS.DALAM_PROSES,
+                    ? STATUS.SELESAI
+                    : STATUS.DALAM_PROSES,
             },
           });
           break;
@@ -259,9 +262,10 @@ export class AdminPengajuanTimelineService {
             create: {
               pengajuan_id: pengajuanId,
               status: targetStatus,
-              catatan: targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
+              catatan:
+                targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
             },
-            update: { 
+            update: {
               status: targetStatus,
               ...(targetStatus === STATUS.DITOLAK
                 ? { catatan: rejectionNote }
@@ -278,8 +282,8 @@ export class AdminPengajuanTimelineService {
                 targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : targetStatus === STATUS.SELESAI
-                  ? STATUS.SELESAI
-                  : STATUS.DALAM_PROSES,
+                    ? STATUS.SELESAI
+                    : STATUS.DALAM_PROSES,
             },
           });
           break;

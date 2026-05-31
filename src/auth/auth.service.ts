@@ -15,6 +15,7 @@ import { MailService } from '../mail/mail.service';
 import { UploadService } from '../common/upload/upload.service';
 import { RegisterDto } from './dto/register.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { JwtPayload } from './strategies/jwt.strategy';
 
 type RegisterFiles = {
@@ -50,9 +51,34 @@ const VERIFICATION_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 /** Verification token validity — 24 hours (ms) */
 const VERIFICATION_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
 
+/** Password reset token validity — 30 minutes (ms) */
+const PASSWORD_RESET_TOKEN_EXPIRY_MS = 30 * 60 * 1000;
+const PASSWORD_RESET_NIK_GENERIC_MESSAGE =
+  'Jika NIK terdaftar, email reset akan dikirim.';
+const PASSWORD_RESET_LINK_EXPIRED_MESSAGE =
+  'Link kadaluarsa. Silakan minta reset ulang.';
+
+const EXPIRED_NIK_MESSAGE =
+  'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.';
+
 @Injectable()
 export class AuthService {
   private readonly SALT_ROUNDS = 12;
+
+  private hashResetToken(token: string): string {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
+  private isResetTokenHashMatch(token: string, storedHash: string): boolean {
+    const tokenHash = this.hashResetToken(token);
+    const tokenHashBuffer = Buffer.from(tokenHash, 'hex');
+    const storedHashBuffer = Buffer.from(storedHash, 'hex');
+
+    return (
+      tokenHashBuffer.length === storedHashBuffer.length &&
+      crypto.timingSafeEqual(tokenHashBuffer, storedHashBuffer)
+    );
+  }
 
   constructor(
     private readonly prisma: PrismaService,
@@ -153,6 +179,31 @@ export class AuthService {
 
   // ─── Validate ──────────────────────────────────────────────────────────────
 
+  private isLembagaNikExpired(user: {
+    role?: string | null;
+    lembaga_budaya?: { masa_berlaku_sampai?: Date | null } | null;
+  }): boolean {
+    if (user.role !== 'LEMBAGA') return false;
+    const expiryDate = user.lembaga_budaya?.masa_berlaku_sampai;
+    if (!expiryDate) return true;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const expiryDay = new Date(expiryDate);
+    expiryDay.setHours(0, 0, 0, 0);
+
+    return expiryDay < today;
+  }
+
+  private assertLembagaNikActive(user: {
+    role?: string | null;
+    lembaga_budaya?: { masa_berlaku_sampai?: Date | null } | null;
+  }): void {
+    if (this.isLembagaNikExpired(user)) {
+      throw new ForbiddenException(EXPIRED_NIK_MESSAGE);
+    }
+  }
+
   async validateUserByNik(
     nikLembaga: string,
     password: string,
@@ -162,6 +213,11 @@ export class AuthService {
       where: {
         nik_lembaga: normalizedNik,
         login_type: 'NIK_LEMBAGA',
+      },
+      include: {
+        lembaga_budaya: {
+          select: { masa_berlaku_sampai: true },
+        },
       },
     });
 
@@ -173,6 +229,8 @@ export class AuthService {
     if (!isMatch) {
       return null;
     }
+
+    this.assertLembagaNikActive(user);
 
     // Block login jika email belum diverifikasi
     if (!user.is_email_verified) {
@@ -191,6 +249,11 @@ export class AuthService {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await this.prisma.users.findUnique({
       where: { email: normalizedEmail },
+      include: {
+        lembaga_budaya: {
+          select: { masa_berlaku_sampai: true },
+        },
+      },
     });
 
     if (!user || !user.password_hash) {
@@ -201,6 +264,8 @@ export class AuthService {
     if (!isMatch) {
       return null;
     }
+
+    this.assertLembagaNikActive(user);
 
     if (user.role === 'LEMBAGA' && !user.is_email_verified) {
       throw new ForbiddenException(
@@ -419,9 +484,7 @@ export class AuthService {
     return { message: 'Email berhasil diverifikasi. Silakan login.' };
   }
 
-  async resendVerificationEmail(
-    email: string,
-  ): Promise<{ message: string }> {
+  async resendVerificationEmail(email: string): Promise<{ message: string }> {
     const normalizedEmail = email.trim().toLowerCase();
 
     const user = await this.prisma.users.findUnique({
@@ -431,8 +494,7 @@ export class AuthService {
     // Always return generic message for security (don't reveal if email exists)
     if (!user) {
       return {
-        message:
-          'Jika email terdaftar, email verifikasi akan dikirim ulang.',
+        message: 'Jika email terdaftar, email verifikasi akan dikirim ulang.',
       };
     }
 
@@ -467,9 +529,26 @@ export class AuthService {
     await this.sendVerificationAndSaveToken(user.user_id, user.email);
 
     return {
-      message:
-        'Jika email terdaftar, email verifikasi akan dikirim ulang.',
+      message: 'Jika email terdaftar, email verifikasi akan dikirim ulang.',
     };
+  }
+
+  async resendVerificationEmailByToken(token: string): Promise<{ message: string }> {
+    const user = await this.prisma.users.findFirst({
+      where: { email_verification_token: token.trim() },
+    });
+
+    if (!user) {
+      throw new BadRequestException('Token verifikasi tidak valid atau sudah digunakan.');
+    }
+
+    if (user.is_email_verified) {
+      return { message: 'Email sudah diverifikasi sebelumnya.' };
+    }
+
+    await this.resendVerificationEmail(user.email);
+
+    return { message: 'Email verifikasi baru sudah dikirim. Silakan cek email Anda.' };
   }
 
   // ─── Password Recovery ─────────────────────────────────────────────────────
@@ -483,8 +562,7 @@ export class AuthService {
     // Always return generic message for security
     if (!user) {
       return {
-        message:
-          'Jika email terdaftar, link reset password akan dikirim.',
+        message: 'Jika email terdaftar, link reset password akan dikirim.',
       };
     }
 
@@ -499,12 +577,77 @@ export class AuthService {
       expiresIn: '30m',
     });
 
+    await this.prisma.users.update({
+      where: { user_id: user.user_id },
+      data: {
+        password_reset_token_hash: this.hashResetToken(reset_token),
+        password_reset_expires: new Date(
+          Date.now() + PASSWORD_RESET_TOKEN_EXPIRY_MS,
+        ),
+      },
+    });
+
     await this.mailService.sendResetPasswordEmail(user.email, reset_token);
 
     return {
-      message:
-        'Jika email terdaftar, link reset password akan dikirim.',
+      message: 'Jika email terdaftar, link reset password akan dikirim.',
     };
+  }
+
+  async forgotPasswordByNikAndEmail(
+    nikLembaga: string,
+    email?: string,
+  ): Promise<{ message: string; email_required?: boolean }> {
+    const normalizedNik = nikLembaga.trim();
+    const normalizedEmail = email?.trim().toLowerCase();
+
+    const user = await this.prisma.users.findFirst({
+      where: { nik_lembaga: normalizedNik },
+    });
+
+    if (!user) {
+      return { message: PASSWORD_RESET_NIK_GENERIC_MESSAGE };
+    }
+
+    if (!normalizedEmail) {
+      await this.sendPasswordResetEmail(user);
+      return { message: PASSWORD_RESET_NIK_GENERIC_MESSAGE };
+    }
+
+    if (user.email.toLowerCase() !== normalizedEmail) {
+      throw new BadRequestException(
+        'email yang anda masukan tidak sama dengan akun anda',
+      );
+    }
+
+    await this.sendPasswordResetEmail(user);
+
+    return { message: 'Link reset password sudah dikirim ke email Anda.' };
+  }
+
+  private async sendPasswordResetEmail(user: { user_id: string; email: string }) {
+    const resetPayload = {
+      sub: user.user_id,
+      email: user.email,
+      type: 'password_reset',
+    };
+
+    const reset_token = this.jwtService.sign(resetPayload, {
+      secret: this.configService.getOrThrow<string>('JWT_SECRET'),
+      expiresIn: '30m',
+    });
+
+    await this.prisma.users.update({
+      where: { user_id: user.user_id },
+      data: {
+        password_reset_token_hash: this.hashResetToken(reset_token),
+        password_reset_expires: new Date(
+          Date.now() + PASSWORD_RESET_TOKEN_EXPIRY_MS,
+        ),
+      },
+    });
+
+    await this.mailService.sendResetPasswordEmail(user.email, reset_token);
   }
 
   async resetPassword(
@@ -514,9 +657,7 @@ export class AuthService {
   ): Promise<{ message: string }> {
     // Validate confirm password match
     if (newPassword !== confirmPassword) {
-      throw new BadRequestException(
-        'Password baru dan konfirmasi password tidak cocok.',
-      );
+      throw new BadRequestException('Konfirmasi password tidak cocok.');
     }
 
     let payload: { sub: string; type: string };
@@ -526,9 +667,7 @@ export class AuthService {
         secret: this.configService.getOrThrow<string>('JWT_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException(
-        'Token reset tidak valid atau sudah expired',
-      );
+      throw new UnauthorizedException(PASSWORD_RESET_LINK_EXPIRED_MESSAGE);
     }
 
     if (payload.type !== 'password_reset') {
@@ -541,6 +680,15 @@ export class AuthService {
 
     if (!user) {
       throw new UnauthorizedException('User tidak ditemukan');
+    }
+
+    if (
+      !user.password_reset_token_hash ||
+      !user.password_reset_expires ||
+      user.password_reset_expires.getTime() < Date.now() ||
+      !this.isResetTokenHashMatch(token, user.password_reset_token_hash)
+    ) {
+      throw new UnauthorizedException(PASSWORD_RESET_LINK_EXPIRED_MESSAGE);
     }
 
     // Validate new password is different from old password
@@ -560,7 +708,11 @@ export class AuthService {
 
     await this.prisma.users.update({
       where: { user_id: payload.sub },
-      data: { password_hash },
+      data: {
+        password_hash,
+        password_reset_token_hash: null,
+        password_reset_expires: null,
+      },
     });
 
     return { message: 'Password berhasil direset.' };
@@ -589,6 +741,12 @@ export class AuthService {
       throw new UnauthorizedException('User tidak ditemukan');
     }
 
+    if (user.role === 'LEMBAGA' && !user.is_email_verified) {
+      throw new ForbiddenException(
+        'Email belum diverifikasi. Silakan cek email Anda dan klik link verifikasi untuk mengaktifkan akun.',
+      );
+    }
+
     const newPayload: JwtPayload = {
       sub: user.user_id,
       email: user.email,
@@ -610,8 +768,19 @@ export class AuthService {
     userId: string,
     dto: UpdateProfileDto,
   ): Promise<SafeUser> {
+    const currentUser = await this.prisma.users.findUnique({
+      where: { user_id: userId },
+    });
+
+    if (!currentUser) {
+      throw new UnauthorizedException('User tidak ditemukan');
+    }
+
+    const normalizedEmail = dto.email?.trim().toLowerCase();
+    const emailChanged =
+      normalizedEmail !== undefined && normalizedEmail !== currentUser.email;
+
     if (dto.email) {
-      const normalizedEmail = dto.email.trim().toLowerCase();
       const existing = await this.prisma.users.findUnique({
         where: { email: normalizedEmail },
       });
@@ -621,27 +790,97 @@ export class AuthService {
       }
     }
 
-    const updated = await this.prisma.users.update({
-      where: { user_id: userId },
-      data: {
-        ...(dto.first_name !== undefined && {
-          first_name: dto.first_name.trim(),
-        }),
-        ...(dto.last_name !== undefined && {
-          last_name: dto.last_name.trim(),
-        }),
-        ...(dto.email !== undefined && {
-          email: dto.email.trim().toLowerCase(),
-        }),
-        ...(dto.no_telp !== undefined && {
-          no_telp: dto.no_telp.trim(),
-        }),
-        ...(dto.address !== undefined && {
-          address: dto.address.trim(),
-        }),
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const nextUser = await tx.users.update({
+        where: { user_id: userId },
+        data: {
+          ...(dto.first_name !== undefined && {
+            first_name: dto.first_name.trim(),
+          }),
+          ...(dto.last_name !== undefined && {
+            last_name: dto.last_name.trim(),
+          }),
+          ...(normalizedEmail !== undefined && {
+            email: normalizedEmail,
+          }),
+          ...(emailChanged &&
+            currentUser.role === 'LEMBAGA' && {
+              is_email_verified: false,
+              email_verification_token: null,
+              email_verification_expires: null,
+              verification_send_count: 0,
+            }),
+          ...(dto.no_telp !== undefined && {
+            no_telp: dto.no_telp.trim(),
+          }),
+          ...(dto.address !== undefined && {
+            address: dto.address.trim(),
+          }),
+        },
+      });
+
+      if (emailChanged && currentUser.role === 'LEMBAGA') {
+        await tx.lembaga_budaya.updateMany({
+          where: { user_id: userId },
+          data: { email: normalizedEmail },
+        });
+      }
+
+      return nextUser;
     });
 
+    if (emailChanged && currentUser.role === 'LEMBAGA' && normalizedEmail) {
+      await this.sendVerificationAndSaveToken(userId, normalizedEmail);
+    }
+
     return this.toSafeUser(updated);
+  }
+
+  async changePassword(
+    userId: string,
+    dto: ChangePasswordDto,
+  ): Promise<{ message: string }> {
+    if (dto.password !== dto.confirm_password) {
+      throw new BadRequestException(
+        'Password baru dan konfirmasi password tidak cocok.',
+      );
+    }
+
+    const user = await this.prisma.users.findUnique({
+      where: { user_id: userId },
+    });
+
+    if (!user || !user.password_hash) {
+      throw new UnauthorizedException('User tidak ditemukan');
+    }
+
+    const isCurrentPasswordValid = await bcrypt.compare(
+      dto.current_password,
+      user.password_hash,
+    );
+
+    if (!isCurrentPasswordValid) {
+      throw new UnauthorizedException('Password lama tidak sesuai.');
+    }
+
+    const isSamePassword = await bcrypt.compare(
+      dto.password,
+      user.password_hash,
+    );
+
+    if (isSamePassword) {
+      throw new BadRequestException(
+        'Password baru harus berbeda dari password sebelumnya.',
+      );
+    }
+
+    const password_hash = await bcrypt.hash(dto.password, this.SALT_ROUNDS);
+
+    await this.prisma.users.update({
+      where: { user_id: userId },
+      data: { password_hash },
+    });
+
+    return { message: 'Password berhasil diperbarui.' };
   }
 }

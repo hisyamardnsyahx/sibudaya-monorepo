@@ -30,11 +30,15 @@ import { Role, Roles } from './decorators/roles.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import {
+  ForgotPasswordDto,
+  ForgotPasswordNikDto,
+} from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { createDiskStorage } from '../common/upload/multer-storage.util';
 import {
   imageAndPdfFilter,
@@ -138,8 +142,7 @@ export class AuthController {
   }
 
   @ApiOperation({
-    summary:
-      'Kirim ulang email verifikasi (dibatasi maksimal 3x per jam)',
+    summary: 'Kirim ulang email verifikasi (dibatasi maksimal 3x per jam)',
   })
   @ApiResponse({
     status: 200,
@@ -152,11 +155,19 @@ export class AuthController {
     return this.authService.resendVerificationEmail(dto.email);
   }
 
+  @ApiOperation({ summary: 'Kirim ulang email verifikasi dari token lama/expired' })
+  @ApiResponse({ status: 200, description: 'Email verifikasi dikirim ulang' })
+  @Post('resend-verification-token')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  resendVerificationByToken(@Body() dto: VerifyEmailDto) {
+    return this.authService.resendVerificationEmailByToken(dto.token);
+  }
+
   // ─── Login ─────────────────────────────────────────────────────────────────
 
   @ApiOperation({
-    summary:
-      'Login dengan NIK lembaga atau email dan password',
+    summary: 'Login dengan NIK lembaga atau email dan password',
   })
   @ApiBody({ type: LoginDto })
   @ApiResponse({
@@ -227,6 +238,21 @@ export class AuthController {
 
   @ApiOperation({
     summary:
+      'Cek NIK lembaga dan request reset password jika email cocok dengan akun.',
+  })
+  @ApiResponse({ status: 200, description: 'NIK valid atau link reset dikirim' })
+  @Post('forgot-password/nik')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  forgotPasswordByNik(@Body() dto: ForgotPasswordNikDto) {
+    return this.authService.forgotPasswordByNikAndEmail(
+      dto.nik_lembaga,
+      dto.email,
+    );
+  }
+
+  @ApiOperation({
+    summary:
       'Reset password menggunakan token dari email. Password baru harus berbeda dari sebelumnya.',
   })
   @ApiResponse({ status: 200, description: 'Password berhasil direset' })
@@ -267,6 +293,18 @@ export class AuthController {
   @Patch('me')
   updateProfile(@CurrentUser() user: SafeUser, @Body() dto: UpdateProfileDto) {
     return this.authService.updateProfile(user.user_id, dto);
+  }
+
+  @ApiOperation({ summary: 'Ubah password user yang sedang login' })
+  @ApiBearerAuth('access-token')
+  @ApiResponse({ status: 200, description: 'Password berhasil diperbarui' })
+  @UseGuards(JwtAuthGuard)
+  @Patch('me/password')
+  changePassword(
+    @CurrentUser() user: SafeUser,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    return this.authService.changePassword(user.user_id, dto);
   }
 
   // ─── Admin-only examples ──────────────────────────────────────────────────

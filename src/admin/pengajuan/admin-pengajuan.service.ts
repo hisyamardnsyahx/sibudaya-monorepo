@@ -81,15 +81,33 @@ export class AdminPengajuanService {
       );
     }
 
+    if (dto.paket_id) {
+      const paket = await this.prisma.paket_fasilitasi.findFirst({
+        where: {
+          paket_id: dto.paket_id,
+          jenis_fasilitasi_id: pengajuan.jenis_fasilitasi_id,
+          deleted_at: null,
+        },
+      });
+
+      if (!paket) {
+        throw new BadRequestException('Paket fasilitasi tidak valid');
+      }
+    }
+
     const userId = pengajuan.lembaga_budaya.user_id;
+    const updateData: Record<string, unknown> = {
+      status_pemeriksaan: STATUS.DISETUJUI,
+      catatan_pemeriksaan: dto.catatan,
+    };
+
+    if (dto.paket_id !== undefined) {
+      updateData.paket_id = dto.paket_id;
+    }
 
     const updated = await this.prisma.pengajuan.update({
       where: { pengajuan_id: pengajuanId },
-      data: {
-        status_pemeriksaan: STATUS.DISETUJUI,
-        catatan_pemeriksaan: dto.catatan,
-        paket_id: dto.paket_id ?? null,
-      },
+      data: updateData,
     });
 
     await this.kirimNotifikasiUserDanSuperAdmin(
@@ -631,7 +649,9 @@ export class AdminPengajuanService {
 
     if (targetStatus === STATUS.DITOLAK && !rejectionNote) {
       throw new BadRequestException(
-        isRevision ? 'Catatan revisi wajib diisi' : 'Alasan penolakan wajib diisi',
+        isRevision
+          ? 'Catatan revisi wajib diisi'
+          : 'Alasan penolakan wajib diisi',
       );
     }
 
@@ -743,7 +763,8 @@ export class AdminPengajuanService {
             where: { pengajuan_id: pengajuanId },
             data: {
               status: targetStatus,
-              catatan: targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
+              catatan:
+                targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
               tanggal_konfirmasi: targetStatus === STATUS.SELESAI ? now : null,
             },
           });
@@ -856,8 +877,8 @@ export class AdminPengajuanService {
                 targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : !isPentas && targetStatus === STATUS.SELESAI
-                  ? STATUS.SELESAI
-                  : STATUS.DALAM_PROSES,
+                    ? STATUS.SELESAI
+                    : STATUS.DALAM_PROSES,
               ...(suratPath ? { surat_penolakan_file: suratPath } : {}),
             },
           });
@@ -876,9 +897,10 @@ export class AdminPengajuanService {
             create: {
               pengajuan_id: pengajuanId,
               status: targetStatus,
-              catatan: targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
+              catatan:
+                targetStatus === STATUS.DITOLAK ? rejectionNote : dto.note,
             },
-            update: { 
+            update: {
               status: targetStatus,
               ...(targetStatus === STATUS.DITOLAK
                 ? { catatan: rejectionNote }
@@ -895,8 +917,8 @@ export class AdminPengajuanService {
                 targetStatus === STATUS.DITOLAK && !isRevision
                   ? STATUS.DITOLAK
                   : targetStatus === STATUS.SELESAI
-                  ? STATUS.SELESAI
-                  : STATUS.DALAM_PROSES,
+                    ? STATUS.SELESAI
+                    : STATUS.DALAM_PROSES,
               ...(suratPath ? { surat_penolakan_file: suratPath } : {}),
             },
           });

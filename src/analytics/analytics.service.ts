@@ -14,7 +14,11 @@ export class AnalyticsService {
     userAgent?: string,
     visitorId?: string,
   ) {
-    const normalizedVisitorId = this.getVisitorId(visitorId, ipAddress, userAgent);
+    const normalizedVisitorId = this.getVisitorId(
+      visitorId,
+      ipAddress,
+      userAgent,
+    );
     const visitDate = this.toVisitDate();
 
     return this.prisma.web_visits.upsert({

@@ -115,6 +115,28 @@ describe('AdminPengajuanService status flow', () => {
     );
   });
 
+  it('preserves existing Hibah package when approval does not send paket_id', async () => {
+    const { service, prisma } = createService(
+      createPengajuan({
+        jenis_fasilitasi_id: 2,
+        paket_id: 'hibah-package-1',
+      }),
+    );
+
+    await service.setujuiPemeriksaan(pengajuanId, {
+      catatan: 'Data hibah lengkap',
+    });
+
+    const pengajuanUpdateMock = prisma.pengajuan
+      .update as MockedSingleArgFn<PengajuanUpdateArg>;
+    const pemeriksaanUpdateCall = pengajuanUpdateMock.mock.calls[0][0];
+    expect(pemeriksaanUpdateCall.data).toMatchObject({
+      status_pemeriksaan: STATUS.DISETUJUI,
+      catatan_pemeriksaan: 'Data hibah lengkap',
+    });
+    expect(pemeriksaanUpdateCall.data).not.toHaveProperty('paket_id');
+  });
+
   it('stops the flow when flexible timeline rejects pelaporan', async () => {
     const { service, tx } = createService();
 
