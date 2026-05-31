@@ -55,6 +55,8 @@ const VERIFICATION_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_TOKEN_EXPIRY_MS = 30 * 60 * 1000;
 const PASSWORD_RESET_NIK_GENERIC_MESSAGE =
   'Jika NIK terdaftar, email reset akan dikirim.';
+const PASSWORD_RESET_LINK_EXPIRED_MESSAGE =
+  'Link kadaluarsa. Silakan minta reset ulang.';
 
 const EXPIRED_NIK_MESSAGE =
   'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.';
@@ -667,9 +669,7 @@ export class AuthService {
         secret: this.configService.getOrThrow<string>('JWT_SECRET'),
       });
     } catch {
-      throw new UnauthorizedException(
-        'Token reset tidak valid atau sudah expired',
-      );
+      throw new UnauthorizedException(PASSWORD_RESET_LINK_EXPIRED_MESSAGE);
     }
 
     if (payload.type !== 'password_reset') {
@@ -690,9 +690,7 @@ export class AuthService {
       user.password_reset_expires.getTime() < Date.now() ||
       !this.isResetTokenHashMatch(token, user.password_reset_token_hash)
     ) {
-      throw new UnauthorizedException(
-        'Token reset tidak valid atau sudah expired',
-      );
+      throw new UnauthorizedException(PASSWORD_RESET_LINK_EXPIRED_MESSAGE);
     }
 
     // Validate new password is different from old password
