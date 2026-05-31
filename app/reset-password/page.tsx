@@ -20,13 +20,15 @@ import {
 import { authApi, isApiAuthEnabled } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import {
+  requestResetEmailSchema,
   requestResetSchema,
   resetPasswordSchema,
+  type RequestResetEmailFormValues,
   type RequestResetFormValues,
   type ResetPasswordFormValues,
 } from "@/app/lib/form-schemas";
 
-type Step = "request" | "reset";
+type Step = "nik" | "email" | "sent" | "reset";
 
 export default function ResetPasswordPage() {
   return (
@@ -40,7 +42,7 @@ function ResetPasswordContent() {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
   const tokenFromQuery = useMemo(() => trim(searchParams.get("token") ?? ""), [searchParams]);
-  const [step, setStep] = useState<Step>(tokenFromQuery ? "reset" : "request");
+  const [step, setStep] = useState<Step>(tokenFromQuery ? "reset" : "nik");
 
   // Step 1 — request reset token
   const [resetToken, setResetToken] = useState(tokenFromQuery);
@@ -60,6 +62,17 @@ function ResetPasswordContent() {
   } = useForm<RequestResetFormValues>({
     resolver: zodResolver(requestResetSchema),
     mode: "onChange",
+    defaultValues: { nik_lembaga: "", email: "" },
+  });
+
+  const {
+    register: emailRegister,
+    handleSubmit: handleEmailSubmit,
+    watch: watchEmail,
+    formState: { errors: emailErrors },
+  } = useForm<RequestResetEmailFormValues>({
+    resolver: zodResolver(requestResetEmailSchema),
+    mode: "onChange",
     defaultValues: { email: "" },
   });
 
@@ -75,7 +88,8 @@ function ResetPasswordContent() {
     defaultValues: { newPassword: "", confirmPassword: "" },
   });
 
-  const email = watchRequest("email");
+  const nikLembaga = watchRequest("nik_lembaga");
+  const email = watchEmail("email");
   const newPassword = watchReset("newPassword");
   const confirmPassword = watchReset("confirmPassword");
 
@@ -85,51 +99,71 @@ function ResetPasswordContent() {
   const [loading, setLoading] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [resetEmailSentTo, setResetEmailSentTo] = useState<string | null>(null);
+  const [verifiedNik, setVerifiedNik] = useState("");
 
-  // ─── Step 1: Request reset token ─────────────────────────────────────────
+  // ─── Step 1: Cek NIK lembaga ─────────────────────────────────────────────
 
-  const onRequestReset = handleRequestSubmit(async (values) => {
+  const onCheckNik = handleRequestSubmit(async (values) => {
     setError(null);
     setSuccess(null);
 
     setLoading(true);
     try {
+      const nik = trim(values.nik_lembaga);
       if (!isApiAuthEnabled()) {
-        setResetToken("local-reset-token");
-        setSuccess("Mode tanpa API aktif. Gunakan password baru langsung.");
-        showToast("Mode tanpa API aktif. Gunakan password baru langsung.", "info");
-        setStep("reset");
+        setVerifiedNik(nik);
+        setSuccess("Mode tanpa API aktif. Masukkan email akun Anda.");
+        showToast("Mode tanpa API aktif. Masukkan email akun Anda.", "info");
+        setStep("email");
         return;
       }
 
-      const emailAddress = trim(values.email);
-      const data = await authApi.forgotPassword({ email: emailAddress });
-      setResetEmailSentTo(emailAddress);
+      const data = await authApi.forgotPasswordByNik({ nik_lembaga: nik });
+      setVerifiedNik(nik);
       setSuccess(data.message);
-      showToast(data.message || "Link reset password sudah dikirim ke email.", "success");
+      showToast(data.message || "NIK lembaga terdaftar. Masukkan email akun Anda.", "success");
+      setStep("email");
     } catch (err: unknown) {
       const apiErr = err as { message?: string | string[]; statusCode?: number };
       const message = Array.isArray(apiErr.message)
         ? apiErr.message.join(". ")
         : apiErr.message;
-      const normalizedMessage = message?.toLowerCase() ?? "";
+      const fallback = message ?? "NIK lembaga tidak terdaftar.";
+      setError(fallback);
+      showToast(fallback, "error");
+    } finally {
+      setLoading(false);
+    }
+  });
 
-      const isUnregisteredEmail =
-        apiErr.statusCode === 404 ||
-        normalizedMessage.includes("email tidak terdaftar") ||
-        normalizedMessage.includes("user not found") ||
-        normalizedMessage.includes("email not found") ||
-        normalizedMessage.includes("not registered") ||
-        normalizedMessage.includes("not found");
+  // ─── Step 2: Cek email akun ──────────────────────────────────────────────
 
-      if (isUnregisteredEmail) {
-        setError("email tidak terdaftar");
-        showToast("email tidak terdaftar", "error");
-      } else {
-        const fallback = message ?? "Gagal mengirim reset password. Coba lagi.";
-        setError(fallback);
-        showToast(fallback, "error");
+  const onRequestReset = handleEmailSubmit(async (values) => {
+    setError(null);
+    setSuccess(null);
+
+    setLoading(true);
+    try {
+      const emailAddress = trim(values.email);
+      if (!isApiAuthEnabled()) {
+        setResetEmailSentTo(emailAddress);
+        setSuccess("Mode tanpa API aktif. Link reset dianggap terkirim.");
+        showToast("Mode tanpa API aktif. Link reset dianggap terkirim.", "info");
+        setStep("sent");
+        return;
       }
+
+      const data = await authApi.forgotPasswordByNik({ nik_lembaga: verifiedNik, email: emailAddress });
+      setResetEmailSentTo(emailAddress);
+      setSuccess(data.message);
+      showToast(data.message || "Link reset password sudah dikirim ke email.", "success");
+      setStep("sent");
+    } catch (err: unknown) {
+      const apiErr = err as { message?: string | string[] };
+      const message = Array.isArray(apiErr.message) ? apiErr.message.join(". ") : apiErr.message;
+      const fallback = message ?? "email yang anda masukan tidak sama dengan akun anda";
+      setError(fallback);
+      showToast(fallback, "error");
     } finally {
       setLoading(false);
     }
@@ -179,7 +213,7 @@ function ResetPasswordContent() {
       <AuthCard>
         <AuthLogo />
 
-        {step === "request" && resetEmailSentTo ? (
+        {step === "sent" && resetEmailSentTo ? (
           <>
             <AuthHeading
               title="Cek Email Kamu"
@@ -193,11 +227,37 @@ function ResetPasswordContent() {
               </AuthPrimaryButton>
             </form>
           </>
-        ) : step === "request" ? (
+        ) : step === "nik" ? (
           <>
             <AuthHeading
               title="Lupa Password"
-              description="Masukkan email yang terdaftar, kami akan mengirimkan link untuk mengatur ulang password kamu."
+              description="Masukkan NIK lembaga untuk mengecek apakah akun lembaga terdaftar."
+              descriptionClassName="mx-auto max-w-[340px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
+            />
+
+            <form onSubmit={onCheckNik} noValidate className="mt-5 space-y-4">
+              <AuthInput
+                type="text"
+                placeholder="NIK lembaga"
+                {...requestRegister("nik_lembaga")}
+                value={nikLembaga}
+                isError={Boolean(requestErrors.nik_lembaga)}
+                onChange={(e) => requestRegister("nik_lembaga").onChange(e)}
+                autoComplete="username"
+                required
+              />
+              <AuthFieldError message={requestErrors.nik_lembaga?.message} />
+
+              <AuthPrimaryButton loading={loading}>
+                Cek NIK Lembaga
+              </AuthPrimaryButton>
+            </form>
+          </>
+        ) : step === "email" ? (
+          <>
+            <AuthHeading
+              title="Konfirmasi Email"
+              description="Masukkan email yang sesuai dengan akun lembaga kamu."
               descriptionClassName="mx-auto max-w-[340px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
             />
 
@@ -205,17 +265,17 @@ function ResetPasswordContent() {
               <AuthInput
                 type="email"
                 placeholder="email"
-                {...requestRegister("email")}
+                {...emailRegister("email")}
                 value={email}
-                isError={Boolean(requestErrors.email)}
-                onChange={(e) => requestRegister("email").onChange(e)}
+                isError={Boolean(emailErrors.email)}
+                onChange={(e) => emailRegister("email").onChange(e)}
                 autoComplete="email"
                 required
               />
-              <AuthFieldError message={requestErrors.email?.message} />
+              <AuthFieldError message={emailErrors.email?.message} />
 
               <AuthPrimaryButton loading={loading}>
-                Konfirmasi
+                Kirim Link Reset
               </AuthPrimaryButton>
             </form>
           </>
