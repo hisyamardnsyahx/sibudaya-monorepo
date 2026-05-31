@@ -1806,6 +1806,8 @@ function CombinedFasilitasiDialog({
     handleClose();
   };
 
+  const isJenisEmpty = jenis.trim().length === 0;
+
   if (!open) return null;
 
   return (
@@ -1828,8 +1830,10 @@ function CombinedFasilitasiDialog({
                 type="text"
                 value={jenis}
                 onChange={(e) => setJenis(e.target.value)}
-                className="h-11 rounded-lg border border-[rgba(38,43,67,0.18)] px-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513]"
+                aria-invalid={isJenisEmpty}
+                className={`h-11 rounded-lg border px-3 text-[15px] leading-[22px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513] ${isJenisEmpty ? "border-[#ff4d49]" : "border-[rgba(38,43,67,0.18)]"}`}
               />
+              {isJenisEmpty ? <span className="text-[13px] leading-[18px] text-[#ff4d49]">Nama jenis fasilitasi wajib diisi.</span> : null}
             </label>
 
             <label className="flex flex-col gap-2">
@@ -1865,8 +1869,8 @@ function CombinedFasilitasiDialog({
             </button>
             <button
               type="submit"
-              disabled={!jenis.trim()}
-              className="inline-flex items-center justify-center rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10] disabled:opacity-50"
+              disabled={isJenisEmpty}
+              className="inline-flex items-center justify-center rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitLabel}
             </button>
