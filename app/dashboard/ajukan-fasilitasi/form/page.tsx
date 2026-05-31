@@ -164,10 +164,10 @@ export default function AjukanFasilitasiFormPage() {
       try {
         const [lem, paketFromApi, jenisLembaga] = await Promise.all([
           lembagaApi.getMe().catch(() => null),
-          jenisId === 1 ? Promise.resolve([] as PaketFasilitasi[]) : fasilitasiApi.getPaketByJenis(jenisId),
+          fasilitasiApi.getPaketByJenis(jenisId).catch(() => [] as PaketFasilitasi[]),
           fasilitasiApi.getJenisLembaga(),
         ]);
-        const paket = jenisId === 1 ? STATIC_PENTAS_PAKET_LIST : paketFromApi;
+        const paket = jenisId === 1 && paketFromApi.length === 0 ? STATIC_PENTAS_PAKET_LIST : paketFromApi;
 
         const dynamicOptions = jenisLembaga
           .map((item) => trim(item.nama))
