@@ -28,6 +28,12 @@ export class UpdateAdminLembagaDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(255)
+  jenis_kesenian?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
   @MaxLength(100)
   kepala_nama_depan?: string;
 
@@ -84,6 +90,24 @@ export class UpdateAdminLembagaDto {
   @IsOptional()
   @MaxLength(10)
   kode_pos?: string;
+
+  @ApiPropertyOptional({ example: '1234567890' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(50)
+  nomor_rekening?: string;
+
+  @ApiPropertyOptional({ example: 'Budi Santoso' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(150)
+  nama_pemegang_rekening?: string;
+
+  @ApiPropertyOptional({ example: 'Bank Mandiri' })
+  @IsString()
+  @IsOptional()
+  @MaxLength(100)
+  nama_bank?: string;
 }
 
 export class UpdateAdminLembagaPasswordDto {
