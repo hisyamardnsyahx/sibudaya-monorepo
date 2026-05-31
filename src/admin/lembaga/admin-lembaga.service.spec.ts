@@ -7,6 +7,9 @@ describe('AdminLembagaService', () => {
       findFirst: jest.Mock;
       update: jest.Mock;
     };
+    sertifikat_nik: {
+      updateMany: jest.Mock;
+    };
     users: {
       findUnique: jest.Mock;
       update: jest.Mock;
@@ -111,6 +114,9 @@ describe('AdminLembagaService', () => {
         findUnique: jest.fn().mockResolvedValue(null),
         update: jest.fn(),
       },
+      sertifikat_nik: {
+        updateMany: jest.fn(),
+      },
       kepala_lembaga: {
         update: jest.fn(),
       },
@@ -156,6 +162,13 @@ describe('AdminLembagaService', () => {
       data: {
         masa_berlaku_sampai: new Date('2026-12-31'),
         sertifikat_file: 'uploads/sertifikat/sertifikat.pdf',
+      },
+    });
+    expect(prisma.sertifikat_nik.updateMany).toHaveBeenCalledWith({
+      where: { lembaga_id: 'lembaga-1' },
+      data: {
+        tanggal_berlaku_sampai: new Date('2026-12-31'),
+        file_path: 'uploads/sertifikat/sertifikat.pdf',
       },
     });
     expect(prisma.kepala_lembaga.update).toHaveBeenCalledWith({

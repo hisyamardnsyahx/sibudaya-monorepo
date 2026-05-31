@@ -272,6 +272,18 @@ export class AdminLembagaService {
         },
       });
 
+      if (masaBerlakuSampai || sertifikatPath) {
+        await tx.sertifikat_nik.updateMany({
+          where: { lembaga_id: lembagaId },
+          data: {
+            ...(masaBerlakuSampai && {
+              tanggal_berlaku_sampai: masaBerlakuSampai,
+            }),
+            ...(sertifikatPath && { file_path: sertifikatPath }),
+          },
+        });
+      }
+
       return updatedLembaga;
     });
   }
