@@ -51,6 +51,9 @@ const VERIFICATION_RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000;
 /** Verification token validity — 24 hours (ms) */
 const VERIFICATION_TOKEN_EXPIRY_MS = 24 * 60 * 60 * 1000;
 
+const EXPIRED_NIK_MESSAGE =
+  'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.';
+
 @Injectable()
 export class AuthService {
   private readonly SALT_ROUNDS = 12;
@@ -154,6 +157,31 @@ export class AuthService {
 
   // ─── Validate ──────────────────────────────────────────────────────────────
 
+  private isLembagaNikExpired(user: {
+    role?: string | null;
+    lembaga_budaya?: { masa_berlaku_sampai?: Date | null } | null;
+  }): boolean {
+    if (user.role !== 'LEMBAGA') return false;
+    const expiryDate = user.lembaga_budaya?.masa_berlaku_sampai;
+    if (!expiryDate) return true;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const expiryDay = new Date(expiryDate);
+    expiryDay.setHours(0, 0, 0, 0);
+
+    return expiryDay < today;
+  }
+
+  private assertLembagaNikActive(user: {
+    role?: string | null;
+    lembaga_budaya?: { masa_berlaku_sampai?: Date | null } | null;
+  }): void {
+    if (this.isLembagaNikExpired(user)) {
+      throw new ForbiddenException(EXPIRED_NIK_MESSAGE);
+    }
+  }
+
   async validateUserByNik(
     nikLembaga: string,
     password: string,
@@ -163,6 +191,11 @@ export class AuthService {
       where: {
         nik_lembaga: normalizedNik,
         login_type: 'NIK_LEMBAGA',
+      },
+      include: {
+        lembaga_budaya: {
+          select: { masa_berlaku_sampai: true },
+        },
       },
     });
 
@@ -174,6 +207,8 @@ export class AuthService {
     if (!isMatch) {
       return null;
     }
+
+    this.assertLembagaNikActive(user);
 
     // Block login jika email belum diverifikasi
     if (!user.is_email_verified) {
@@ -192,6 +227,11 @@ export class AuthService {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await this.prisma.users.findUnique({
       where: { email: normalizedEmail },
+      include: {
+        lembaga_budaya: {
+          select: { masa_berlaku_sampai: true },
+        },
+      },
     });
 
     if (!user || !user.password_hash) {
@@ -202,6 +242,8 @@ export class AuthService {
     if (!isMatch) {
       return null;
     }
+
+    this.assertLembagaNikActive(user);
 
     if (user.role === 'LEMBAGA' && !user.is_email_verified) {
       throw new ForbiddenException(
@@ -500,6 +542,50 @@ export class AuthService {
     return {
       message: 'Jika email terdaftar, link reset password akan dikirim.',
     };
+  }
+
+  async forgotPasswordByNikAndEmail(
+    nikLembaga: string,
+    email?: string,
+  ): Promise<{ message: string; email_required?: boolean }> {
+    const normalizedNik = nikLembaga.trim();
+    const normalizedEmail = email?.trim().toLowerCase();
+
+    const user = await this.prisma.users.findFirst({
+      where: { nik_lembaga: normalizedNik },
+    });
+
+    if (!user) {
+      throw new BadRequestException('NIK lembaga tidak terdaftar.');
+    }
+
+    if (!normalizedEmail) {
+      return {
+        message: 'NIK lembaga terdaftar. Masukkan email akun Anda.',
+        email_required: true,
+      };
+    }
+
+    if (user.email.toLowerCase() !== normalizedEmail) {
+      throw new BadRequestException(
+        'email yang anda masukan tidak sama dengan akun anda',
+      );
+    }
+
+    const resetPayload = {
+      sub: user.user_id,
+      email: user.email,
+      type: 'password_reset',
+    };
+
+    const reset_token = this.jwtService.sign(resetPayload, {
+      secret: this.configService.getOrThrow<string>('JWT_SECRET'),
+      expiresIn: '30m',
+    });
+
+    await this.mailService.sendResetPasswordEmail(user.email, reset_token);
+
+    return { message: 'Link reset password sudah dikirim ke email Anda.' };
   }
 
   async resetPassword(

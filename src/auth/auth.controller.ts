@@ -30,7 +30,10 @@ import { Role, Roles } from './decorators/roles.decorator';
 import { CurrentUser } from './decorators/current-user.decorator';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import { ForgotPasswordDto } from './dto/forgot-password.dto';
+import {
+  ForgotPasswordDto,
+  ForgotPasswordNikDto,
+} from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
 import { ResendVerificationDto } from './dto/resend-verification.dto';
@@ -222,6 +225,21 @@ export class AuthController {
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
     return this.authService.forgotPasswordByEmail(dto.email);
+  }
+
+  @ApiOperation({
+    summary:
+      'Cek NIK lembaga dan request reset password jika email cocok dengan akun.',
+  })
+  @ApiResponse({ status: 200, description: 'NIK valid atau link reset dikirim' })
+  @Post('forgot-password/nik')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  forgotPasswordByNik(@Body() dto: ForgotPasswordNikDto) {
+    return this.authService.forgotPasswordByNikAndEmail(
+      dto.nik_lembaga,
+      dto.email,
+    );
   }
 
   @ApiOperation({
