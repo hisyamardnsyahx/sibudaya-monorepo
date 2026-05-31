@@ -35,6 +35,19 @@ export const registerSchema = z
   });
 
 export const requestResetSchema = z.object({
+  nik_lembaga: z
+    .string()
+    .trim()
+    .min(1, "NIK lembaga wajib diisi"),
+  email: z
+    .string()
+    .trim()
+    .optional()
+    .or(z.literal(""))
+    .refine((value) => !value || z.string().email().safeParse(value).success, "Format email tidak valid"),
+});
+
+export const requestResetEmailSchema = z.object({
   email: z
     .string()
     .trim()
@@ -58,4 +71,5 @@ export const resetPasswordSchema = z
 export type LoginFormValues = z.infer<typeof loginSchema>;
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 export type RequestResetFormValues = z.infer<typeof requestResetSchema>;
+export type RequestResetEmailFormValues = z.infer<typeof requestResetEmailSchema>;
 export type ResetPasswordFormValues = z.infer<typeof resetPasswordSchema>;

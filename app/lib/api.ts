@@ -3,6 +3,7 @@ import type {
   LoginDto,
   RegisterDto,
   ForgotPasswordDto,
+  ForgotPasswordNikDto,
   VerifyEmailDto,
   ResetPasswordDto,
   UpdateMyProfileDto,
@@ -395,6 +396,14 @@ export const authApi = {
   /** Request reset password token */
   forgotPassword(dto: ForgotPasswordDto): Promise<{ message: string }> {
     return apiFetch<{ message: string }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify(dto),
+      skipAuthRefresh: true,
+    });
+  },
+
+  forgotPasswordByNik(dto: ForgotPasswordNikDto): Promise<{ message: string; email_required?: boolean }> {
+    return apiFetch<{ message: string; email_required?: boolean }>("/auth/forgot-password/nik", {
       method: "POST",
       body: JSON.stringify(dto),
       skipAuthRefresh: true,

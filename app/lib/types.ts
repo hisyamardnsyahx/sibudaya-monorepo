@@ -55,6 +55,11 @@ export interface ForgotPasswordDto {
   email: string;
 }
 
+export interface ForgotPasswordNikDto {
+  nik_lembaga: string;
+  email?: string;
+}
+
 export interface VerifyEmailDto {
   token: string;
 }
