@@ -998,6 +998,8 @@ function normalizeAdminLembagaItem(response: AdminLembagaResponse | unknown): Ad
         ? (sertifikatNik as unknown as AdminLembaga["sertifikat_nik"])
         : null,
     nama_lembaga: readString(source, ["nama_lembaga", "namaLembaga", "nama"]) ?? "",
+    jenis_lembaga: readString(source, ["jenis_lembaga", "jenisLembaga"]) ?? readString(source, ["jenis_kesenian", "jenisKesenian"]),
+    jenis_kesenian: readString(source, ["jenis_lembaga", "jenisLembaga"]) ?? readString(source, ["jenis_kesenian", "jenisKesenian"]) ?? "",
     nik_lembaga: readString(source, ["nik_lembaga", "nikLembaga"]) ?? readString(sertifikatNik, ["nomor_nik", "nomorNik"]),
     masa_berlaku_sampai:
       readString(source, ["masa_berlaku_sampai", "masaBerlakuSampai", "tanggal_berlaku"])

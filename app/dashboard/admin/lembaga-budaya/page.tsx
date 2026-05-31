@@ -196,6 +196,10 @@ function fieldValue(lembaga: AdminLembaga, key: keyof FormState): string {
   return String(lembaga[key] ?? "");
 }
 
+function getJenisLembaga(lembaga: AdminLembaga): string {
+  return String(lembaga.jenis_lembaga ?? lembaga.jenis_kesenian ?? "");
+}
+
 function getAccountField(lembaga: AdminLembaga, key: "email" | "no_telp"): string {
   return String(lembaga[key === "no_telp" ? "no_hp" : "email"] ?? lembaga.user?.[key] ?? "");
 }
@@ -226,7 +230,7 @@ function buildForm(lembaga: AdminLembaga): FormState {
     nama_lembaga: fieldValue(lembaga, "nama_lembaga"),
     nik_lembaga: String(lembaga.nik_lembaga ?? lembaga.sertifikat_nik?.nomor_nik ?? ""),
     masa_berlaku_sampai: toDateInput(lembaga.masa_berlaku_sampai || lembaga.sertifikat_nik?.tanggal_berlaku_sampai),
-    jenis_kesenian: fieldValue(lembaga, "jenis_kesenian"),
+    jenis_kesenian: getJenisLembaga(lembaga),
     alamat: fieldValue(lembaga, "alamat"),
     provinsi,
     kabupaten_kota: kabupatenKota,
@@ -534,7 +538,7 @@ export default function LembagaBudayaPage() {
     const query = searchQuery.trim().toLowerCase();
     const rows = query
       ? lembagaList.filter((item) =>
-          [item.nama_lembaga, item.nik_lembaga, item.email, item.kecamatan, item.kabupaten_kota]
+          [item.nama_lembaga, item.nik_lembaga, getJenisLembaga(item), item.email, item.kecamatan, item.kabupaten_kota]
             .filter(Boolean)
             .some((value) => String(value).toLowerCase().includes(query)),
         )
@@ -725,6 +729,7 @@ export default function LembagaBudayaPage() {
                       </div>
                       <div className="mt-4 grid grid-cols-1 gap-3 text-[13px] leading-5 text-[rgba(38,43,67,0.68)]">
                         <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Lokasi:</span> {getLocation(row)}</p>
+                        <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Jenis Lembaga:</span> {getJenisLembaga(row) || "-"}</p>
                         <p><span className="font-medium text-[rgba(38,43,67,0.9)]">Total Pengajuan:</span> {getTotalPengajuan(row)} Pengajuan</p>
                       </div>
                       <div className="mt-4 flex flex-wrap gap-2">
@@ -750,9 +755,10 @@ export default function LembagaBudayaPage() {
               </div>
 
               <div className="hidden overflow-x-auto md:block">
-                <div className="min-w-[840px] lg:min-w-237.5">
+                <div className="min-w-[980px] lg:min-w-237.5">
                   <div className="flex h-12 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
-                    <TableHead className="w-[320px]" label="Nama Lembaga" />
+                    <TableHead className="w-[280px]" label="Nama Lembaga" />
+                    <TableHead className="w-[180px]" label="Jenis Lembaga" centered />
                     <TableHead className="flex-1" label="Lokasi" centered />
                     <TableHead className="w-[200px]" label="Total Pengajuan" centered />
                     <TableHead className="w-[160px]" label="Status" centered />
@@ -768,7 +774,7 @@ export default function LembagaBudayaPage() {
                         key={row.lembaga_id}
                         className={`flex h-[72px] items-center ${index < filteredLembaga.length - 1 ? "border-b border-[rgba(38,43,67,0.12)]" : ""}`}
                       >
-                        <div className="flex w-[320px] items-center gap-4 px-5">
+                        <div className="flex w-[280px] items-center gap-4 px-5">
                           <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)] text-[15px] font-semibold text-[#c23513]">
                             {initials(row.nama_lembaga)}
                           </div>
@@ -776,6 +782,9 @@ export default function LembagaBudayaPage() {
                             <p className="truncate text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.9)]">{row.nama_lembaga}</p>
                             <p className="truncate text-[13px] leading-5 text-[rgba(38,43,67,0.4)]">{row.nik_lembaga || "-"}</p>
                           </div>
+                        </div>
+                        <div className="w-[180px] px-5">
+                          <p className="truncate text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getJenisLembaga(row) || "-"}</p>
                         </div>
                         <div className="min-w-0 flex-1 px-5">
                           <p className="truncate text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getLocation(row)}</p>
