@@ -609,6 +609,10 @@ export const adminPengajuanApi = {
     return apiFetch<Pengajuan>(`/admin/pengajuan/${pengajuanId}`);
   },
 
+  getPaketTersedia(pengajuanId: string): Promise<PaketFasilitasi[]> {
+    return apiFetch<PaketFasilitasi[]>(`/admin/pengajuan/${pengajuanId}/paket-tersedia`);
+  },
+
   /** Setujui pemeriksaan */
   setujui(pengajuanId: string, dto: SetujuiPemeriksaanDto): Promise<Pengajuan> {
     return apiFetch<Pengajuan>(`/admin/pengajuan/${pengajuanId}/setujui`, {
@@ -788,6 +792,7 @@ export const adminFasilitasiApi = {
       kuota: number;
       nilai_bantuan?: string;
       catatan?: string;
+      frekuensi_pengajuan?: "SEKALI_SETAHUN" | "BERKALI_KALI";
     },
   ): Promise<PaketFasilitasi> {
     return apiFetch<PaketFasilitasi>(`/admin/fasilitasi/${jenisFasilitasiId}/paket`, {
@@ -803,6 +808,7 @@ export const adminFasilitasiApi = {
       kuota?: number;
       nilai_bantuan?: string;
       catatan?: string;
+      frekuensi_pengajuan?: "SEKALI_SETAHUN" | "BERKALI_KALI";
     },
   ): Promise<PaketFasilitasi> {
     return apiFetch<PaketFasilitasi>(`/admin/fasilitasi/paket/${paketId}`, {
@@ -824,6 +830,7 @@ export const adminFasilitasiApi = {
       kuota: number;
       nilai_bantuan?: string;
       catatan?: string;
+      frekuensi_pengajuan?: "SEKALI_SETAHUN" | "BERKALI_KALI";
     },
   ): Promise<PaketFasilitasi> {
     return apiFetch<PaketFasilitasi>(
@@ -839,6 +846,7 @@ export const adminFasilitasiApi = {
       kuota?: number;
       nilai_bantuan?: string;
       catatan?: string;
+      frekuensi_pengajuan?: "SEKALI_SETAHUN" | "BERKALI_KALI";
     },
   ): Promise<PaketFasilitasi> {
     return apiFetch<PaketFasilitasi>(`/admin/fasilitasi/paket/${paketId}`, {
