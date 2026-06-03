@@ -1,9 +1,11 @@
 import { LembagaService } from './lembaga.service';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('LembagaService sertifikat NIK', () => {
   type MockLembagaPrisma = {
     lembaga_budaya: {
       findUnique: jest.Mock;
+      update: jest.Mock;
     };
     sertifikat_nik: {
       upsert: jest.Mock;
@@ -22,6 +24,7 @@ describe('LembagaService sertifikat NIK', () => {
     const prisma: MockLembagaPrisma = {
       lembaga_budaya: {
         findUnique: jest.fn().mockResolvedValue(lembaga),
+        update: jest.fn().mockResolvedValue(lembaga),
       },
       sertifikat_nik: {
         upsert: jest.fn().mockResolvedValue({ nik_id: 'nik-1' }),
@@ -75,6 +78,52 @@ describe('LembagaService sertifikat NIK', () => {
         status_verifikasi: 'PENDING',
         catatan_admin: null,
       },
+    });
+  });
+
+  it('rejects nik_lembaga update from lembaga profile path', async () => {
+    const { service } = createService();
+
+    await expect(
+      service.updateLembagaProfile('user-1', {
+        nik_lembaga: 'NIK-BARU',
+      }),
+    ).rejects.toThrow(
+      new ForbiddenException('NIK lembaga tidak dapat diubah.'),
+    );
+  });
+
+  it('rejects non-whitelisted fields in lembaga profile update path', async () => {
+    const { service } = createService();
+
+    await expect(
+      service.updateLembagaProfile('user-1', {
+        alamat: 'Alamat Baru',
+      }),
+    ).rejects.toThrow(
+      new ForbiddenException(
+        'Perubahan data ini tidak dapat dilakukan melalui akun lembaga. Silakan ajukan melalui Dinas Kebudayaan.',
+      ),
+    );
+  });
+
+  it('updates only rekening fields for lembaga profile path', async () => {
+    const { service, prisma } = createService();
+
+    await service.updateLembagaProfile('user-1', {
+      nomor_rekening: ' 1234567890 ',
+      nama_bank: ' BPD ',
+      nama_pemegang_rekening: ' Budaya Jaya ',
+    });
+
+    expect(prisma.lembaga_budaya.update).toHaveBeenCalledWith({
+      where: { user_id: 'user-1' },
+      data: {
+        nomor_rekening: '1234567890',
+        nama_bank: 'BPD',
+        nama_pemegang_rekening: 'Budaya Jaya',
+      },
+      include: { kepala_lembaga: true },
     });
   });
 });
