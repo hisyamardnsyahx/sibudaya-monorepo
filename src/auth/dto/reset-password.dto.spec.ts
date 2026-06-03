@@ -9,7 +9,9 @@ describe('ResetPasswordDto', () => {
     dto.confirmPassword = 'abcde';
 
     const errors = await validate(dto);
-    const passwordError = errors.find((error) => error.property === 'newPassword');
+    const passwordError = errors.find(
+      (error) => error.property === 'newPassword',
+    );
 
     expect(passwordError?.constraints?.minLength).toBe(
       'Password minimal 8 karakter.',

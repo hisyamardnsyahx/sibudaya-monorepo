@@ -1,4 +1,5 @@
 import { AdminLembagaService } from './admin-lembaga.service';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('AdminLembagaService', () => {
   type MockAdminLembagaPrisma = {
@@ -177,5 +178,44 @@ describe('AdminLembagaService', () => {
         file_ktp: 'uploads/ktp/ktp.pdf',
       },
     });
+  });
+
+  it('rejects nik_lembaga mutation in admin update path', async () => {
+    const lembaga = {
+      lembaga_id: 'lembaga-1',
+      user_id: 'user-1',
+      email: 'old@example.com',
+      nik_lembaga: 'NIK-1',
+      kepala_lembaga: null,
+      users: {},
+    };
+    const prisma: MockAdminLembagaPrisma = {
+      lembaga_budaya: {
+        findUnique: jest.fn().mockResolvedValue(lembaga),
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+      },
+      users: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+      },
+      sertifikat_nik: {
+        updateMany: jest.fn(),
+      },
+      kepala_lembaga: {
+        update: jest.fn(),
+      },
+      $transaction: jest.fn(),
+    };
+    const service = new AdminLembagaService(prisma as never, {} as never);
+
+    await expect(
+      service.updateLembagaInfo('lembaga-1', {
+        nik_lembaga: 'NIK-2',
+      }),
+    ).rejects.toThrow(
+      new ForbiddenException('NIK lembaga tidak dapat diubah.'),
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

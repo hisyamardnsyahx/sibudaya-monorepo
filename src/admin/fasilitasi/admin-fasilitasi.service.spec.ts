@@ -57,7 +57,7 @@ describe('AdminFasilitasiService deletePaket', () => {
 
     expect(prisma.paket_fasilitasi.update).toHaveBeenCalledWith({
       where: { paket_id: 'paket-used' },
-      data: { deleted_at: expect.any(Date) },
+      data: { deleted_at: expect.any(Date) as unknown as Date },
     });
     expect(prisma.paket_fasilitasi.delete).not.toHaveBeenCalled();
     expect(prisma.pengajuan.count).not.toHaveBeenCalled();
