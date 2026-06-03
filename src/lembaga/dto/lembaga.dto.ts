@@ -8,58 +8,86 @@ import {
 } from 'class-validator';
 
 export class UpdateLembagaProfileDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Field ini tidak dapat diubah melalui akun lembaga (dibatasi oleh policy service).',
+  })
   @IsString()
   @IsOptional()
   alamat?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Field ini tidak dapat diubah melalui akun lembaga (dibatasi oleh policy service).',
+  })
   @IsString()
   @IsOptional()
   @MaxLength(20)
   no_hp?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Nomor rekening lembaga (boleh diubah oleh akun lembaga).',
+  })
   @IsString()
   @IsOptional()
   @MaxLength(100)
   nomor_rekening?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: 'Nama bank lembaga (boleh diubah oleh akun lembaga).',
+  })
   @IsString()
   @IsOptional()
   @MaxLength(100)
   nama_bank?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Nama pemegang rekening lembaga (boleh diubah oleh akun lembaga).',
+  })
   @IsString()
   @IsOptional()
   @MaxLength(255)
   nama_pemegang_rekening?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'NIK lembaga bersifat immutable dan tidak dapat diubah oleh role apa pun.',
+  })
   @IsString()
   @IsOptional()
   @MaxLength(100)
   nik_lembaga?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Field ini tidak dapat diubah melalui akun lembaga (dibatasi oleh policy service).',
+  })
   @IsString()
   @IsOptional()
   @MaxLength(255)
   nama_lembaga?: string;
 
-  @ApiPropertyOptional({ description: 'Format YYYY-MM-DD' })
+  @ApiPropertyOptional({
+    description:
+      'Field ini tidak dapat diubah melalui akun lembaga (format YYYY-MM-DD, dibatasi oleh policy service).',
+  })
   @IsString()
   @IsOptional()
   masa_berlaku_sampai?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Field ini tidak dapat diubah melalui akun lembaga (dibatasi oleh policy service).',
+  })
   @IsString()
   @IsOptional()
   sertifikat_file?: string;
 
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      'Field ini tidak dapat diubah melalui akun lembaga (dibatasi oleh policy service).',
+  })
   @IsString()
   @IsOptional()
   email?: string;

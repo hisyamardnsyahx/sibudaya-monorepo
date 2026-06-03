@@ -607,13 +607,13 @@
           }
         },
         {
-          "name": "Update Me",
+          "name": "Update Me (Admin / Super Admin)",
           "request": {
             "method": "PATCH",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{user_token}}"
+                "value": "Bearer {{admin_token}}"
               },
               {
                 "key": "Content-Type",
@@ -785,7 +785,7 @@
           "event": []
         },
         {
-          "name": "Update Profile Lembaga (Non-Kritis)",
+          "name": "Update Profile Lembaga (Rekening)",
           "request": {
             "method": "PATCH",
             "header": [
@@ -815,7 +815,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"alamat\": \"Jl. Baru No. 10\",\n  \"no_hp\": \"089999999999\",\n  \"nomor_rekening\": \"1234567890\",\n  \"nama_bank\": \"Bank BPD DIY\",\n  \"nama_pemegang_rekening\": \"Sanggar Tribhuwana\"\n}"
+              "raw": "{\n  \"nomor_rekening\": \"1234567890\",\n  \"nama_bank\": \"Bank BPD DIY\",\n  \"nama_pemegang_rekening\": \"Sanggar Tribhuwana\"\n}"
             }
           }
         },
@@ -2425,8 +2425,8 @@
       ]
     },
     {
-      "name": "🧪 Flow Test — Fasilitasi Pentas (End-to-End)",
-      "description": "Jalankan secara berurutan untuk simulasi flow lengkap Fasilitasi Pentas.\n\n1. Register Lembaga (termasuk data lembaga + kepala + file)\n2. Cek profile lembaga\n3. Submit Pengajuan Pentas\n4. Login Admin → Setujui Pemeriksaan (isi paket_id)\n5. Upload Surat Persetujuan\n6. Konfirmasi Surat Persetujuan\n7. Login Lembaga → Upload/Unggah Ulang Laporan Kegiatan\n8. Login Admin → Setujui Laporan\n9. Upload Bukti Transfer\n10. Konfirmasi Pencairan Selesai",
+      "name": "🧪 Flow Test - Fasilitasi Pentas (End-to-End)",
+      "description": "Jalankan secara berurutan untuk simulasi flow lengkap Fasilitasi Pentas.\n\n1. Register Lembaga (termasuk data lembaga + kepala + file)\n2. Cek profile lembaga\n3. Submit Pengajuan Pentas\n4. Login Admin → Setujui Pemeriksaan (isi paket_id)\n5. Upload Surat Persetujuan\n6. Konfirmasi Surat Persetujuan\n7. Login Lembaga → Upload/Unggah Ulang Laporan Kegiatan\n8. Login Admin → Setujui Laporan\n9. Upload Bukti Transfer\n10. Konfirmasi Pencairan Selesai\n\nCatatan: Lakukan verifikasi email (misal: update langsung is_email_verified di DB atau pakai endpoint verify-email) setelah Register sebelum melakukan Login Lembaga.",
       "item": [
         {
           "name": "1. Register Lembaga Pentas",
@@ -2462,6 +2462,31 @@
                   "type": "text"
                 },
                 {
+                  "key": "provinsi",
+                  "value": "34",
+                  "type": "text"
+                },
+                {
+                  "key": "kabupaten_kota",
+                  "value": "3404",
+                  "type": "text"
+                },
+                {
+                  "key": "kecamatan",
+                  "value": "3404070",
+                  "type": "text"
+                },
+                {
+                  "key": "kelurahan_desa",
+                  "value": "3404070001",
+                  "type": "text"
+                },
+                {
+                  "key": "kode_pos",
+                  "value": "55281",
+                  "type": "text"
+                },
+                {
                   "key": "no_hp",
                   "value": "082345678901",
                   "type": "text"
@@ -2469,6 +2494,11 @@
                 {
                   "key": "email",
                   "value": "sari.dewi@sanggar.com",
+                  "type": "text"
+                },
+                {
+                  "key": "masa_berlaku_sampai",
+                  "value": "2027-12-31",
                   "type": "text"
                 },
                 {
@@ -2517,10 +2547,55 @@
               "listen": "test",
               "script": {
                 "exec": [
-                  "const res = pm.response.json();",
-                  "if (res.access_token) {",
-                  "  pm.collectionVariables.set('user_token', res.access_token);",
-                  "  pm.collectionVariables.set('refresh_token', res.refresh_token);",
+                  "if (pm.response.code === 201) {",
+                  "  pm.test('Register berhasil', () => pm.response.to.have.status(201));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1.5. Login Lembaga (NIK)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              },
+              "raw": "{\n  \"nik_lembaga\": \"{{nik_lembaga}}\",\n  \"password\": \"TestUser123!\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const res = pm.response.json();",
+                  "  if (res.access_token) {",
+                  "    pm.collectionVariables.set('user_token', res.access_token);",
+                  "    pm.collectionVariables.set('refresh_token', res.refresh_token);",
+                  "  }",
                   "}"
                 ]
               }
