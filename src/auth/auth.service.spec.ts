@@ -75,26 +75,13 @@ describe('AuthService profile updates', () => {
   it('marks lembaga email unverified and sends verification when email changes', async () => {
     const { service, prisma, mailService } = createService();
 
-    await service.updateProfile('user-1', { email: 'new@example.com' });
+    await expect(
+      service.updateProfile('user-1', { email: 'new@example.com' }),
+    ).rejects.toThrow('Akun lembaga tidak diizinkan mengubah email profil.');
 
-    expect(prisma.users.update).toHaveBeenCalledWith({
-      where: { user_id: 'user-1' },
-      data: {
-        email: 'new@example.com',
-        is_email_verified: false,
-        email_verification_token: null,
-        email_verification_expires: null,
-        verification_send_count: 0,
-      },
-    });
-    expect(prisma.lembaga_budaya.updateMany).toHaveBeenCalledWith({
-      where: { user_id: 'user-1' },
-      data: { email: 'new@example.com' },
-    });
-    expect(mailService.sendVerificationEmail).toHaveBeenCalledWith(
-      'new@example.com',
-      expect.any(String),
-    );
+    expect(prisma.users.update).not.toHaveBeenCalled();
+    expect(prisma.lembaga_budaya.updateMany).not.toHaveBeenCalled();
+    expect(mailService.sendVerificationEmail).not.toHaveBeenCalled();
   });
 
   it('rejects refresh token for unverified lembaga users', async () => {
@@ -299,8 +286,7 @@ describe('AuthService NIK validity on login', () => {
     await expect(
       service.validateUserByEmail('lembaga@example.com', 'old-password'),
     ).rejects.toMatchObject({
-      message:
-        'NIK lembaga sudah kadaluarsa. Silakan datang ke Kantor Dinas Kebudayaan untuk melakukan perpanjangan.',
+      message: 'Akun lembaga harus login menggunakan NIK lembaga.',
     });
   });
 

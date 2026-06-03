@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -187,14 +188,11 @@ export class AdminLembagaService {
       }
     }
 
-    // Cek duplikasi NIK Lembaga
-    if (dto.nik_lembaga && dto.nik_lembaga !== lembaga.nik_lembaga) {
-      const existingNik = await this.prisma.lembaga_budaya.findFirst({
-        where: { nik_lembaga: dto.nik_lembaga },
-      });
-      if (existingNik) {
-        throw new ConflictException('NIK Lembaga sudah terdaftar');
-      }
+    const isNikLembagaChanged =
+      !!dto.nik_lembaga && dto.nik_lembaga !== lembaga.nik_lembaga;
+
+    if (isNikLembagaChanged) {
+      throw new ForbiddenException('NIK lembaga tidak dapat diubah.');
     }
 
     const sertifikatFile = files?.sertifikat_file?.[0];
@@ -252,7 +250,6 @@ export class AdminLembagaService {
         where: { lembaga_id: lembagaId },
         data: {
           ...(dto.nama_lembaga && { nama_lembaga: dto.nama_lembaga }),
-          ...(dto.nik_lembaga && { nik_lembaga: dto.nik_lembaga }),
           ...(dto.jenis_kesenian && { jenis_kesenian: dto.jenis_kesenian }),
           ...(dto.email && { email: dto.email.toLowerCase() }),
           ...(dto.no_hp && { no_hp: dto.no_hp }),

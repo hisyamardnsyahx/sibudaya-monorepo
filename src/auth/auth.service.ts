@@ -278,6 +278,14 @@ export class AuthService {
       return null;
     }
 
+    // Policy: email-based login is for internal/admin accounts only. Lembaga accounts (login_type=NIK_LEMBAGA)
+    // must authenticate via NIK, even if they have an email stored.
+    if (user.login_type === 'NIK_LEMBAGA') {
+      throw new ForbiddenException(
+        'Akun lembaga harus login menggunakan NIK lembaga.',
+      );
+    }
+
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {
       return null;
@@ -807,7 +815,13 @@ export class AuthService {
     const emailChanged =
       normalizedEmail !== undefined && normalizedEmail !== currentUser.email;
 
-    if (dto.email) {
+    if (dto.email !== undefined) {
+      if (currentUser.role === 'LEMBAGA') {
+        throw new ForbiddenException(
+          'Akun lembaga tidak diizinkan mengubah email profil.',
+        );
+      }
+
       const existing = await this.prisma.users.findUnique({
         where: { email: normalizedEmail },
       });
