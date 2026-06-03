@@ -222,7 +222,7 @@ Base URL: `/api/v1/auth`
 | Method | Endpoint            | Deskripsi                                  | Auth       |
 | ------ | ------------------- | ------------------------------------------ | ---------- |
 | `POST` | `/register`         | Register user baru (role: USER)            | —          |
-| `POST` | `/login`            | Login NIK lembaga atau email admin         | —          |
+| `POST` | `/login`            | Login lembaga via NIK, internal/admin via email | —          |
 | `POST` | `/refresh`          | Tukar refresh_token → access_token baru    | —          |
 | `POST` | `/logout`          | Hapus cookie session auth                  | —          |
 | `POST` | `/forgot-password`  | Request reset password                     | —          |
@@ -238,6 +238,13 @@ Base URL: `/api/v1/files`
 | Method | Endpoint                | Deskripsi                                  | Auth |
 | ------ | ----------------------- | ------------------------------------------ | ---- |
 | `GET`  | `/:category/:filename`  | Download file upload secara aman (proposal, sertifikat, surat, laporan, pencairan, pengiriman, penolakan, template) | JWT  |
+
+## Catatan Kontrak Update Profile Lembaga
+
+- Untuk endpoint profile akun lembaga (`PATCH /api/v1/lembaga/profile`), field yang dapat diubah hanya `nomor_rekening`, `nama_bank`, dan `nama_pemegang_rekening`.
+- `nik_lembaga` bersifat immutable dan tidak dapat diubah oleh role apa pun.
+- Akun lembaga tidak dapat mengubah `alamat`, `no_hp`, `nama_lembaga`, `masa_berlaku_sampai`, `email`, dan `nik_lembaga` melalui path profile.
+- Data kepala lembaga diperbarui melalui endpoint terpisah (`PATCH /api/v1/lembaga/kepala-lembaga`), sedangkan password melalui endpoint auth terkait reset/ubah password.
 
 ### Contoh Request & Response
 
