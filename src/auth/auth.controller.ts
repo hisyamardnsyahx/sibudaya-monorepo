@@ -155,7 +155,9 @@ export class AuthController {
     return this.authService.resendVerificationEmail(dto.email);
   }
 
-  @ApiOperation({ summary: 'Kirim ulang email verifikasi dari token lama/expired' })
+  @ApiOperation({
+    summary: 'Kirim ulang email verifikasi dari token lama/expired',
+  })
   @ApiResponse({ status: 200, description: 'Email verifikasi dikirim ulang' })
   @Post('resend-verification-token')
   @HttpCode(HttpStatus.OK)
@@ -240,7 +242,10 @@ export class AuthController {
     summary:
       'Cek NIK lembaga dan request reset password jika email cocok dengan akun.',
   })
-  @ApiResponse({ status: 200, description: 'NIK valid atau link reset dikirim' })
+  @ApiResponse({
+    status: 200,
+    description: 'NIK valid atau link reset dikirim',
+  })
   @Post('forgot-password/nik')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
