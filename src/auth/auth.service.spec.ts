@@ -305,20 +305,20 @@ describe('AuthService NIK validity on login', () => {
   });
 });
 
-describe('AuthService forgotPasswordByNikAndEmail', () => {
+describe('AuthService forgotPasswordByEmail', () => {
   const user = {
-    user_id: 'user-1',
-    email: 'lembaga@example.com',
-    role: 'LEMBAGA',
-    login_type: 'NIK_LEMBAGA',
-    nik_lembaga: 'NIK-1',
+    user_id: 'user-admin-1',
+    email: 'admin@example.com',
+    role: 'ADMIN',
+    login_type: 'EMAIL',
+    nik_lembaga: null,
     created_at: new Date('2026-01-01T00:00:00.000Z'),
   };
 
   function createService(foundUser: typeof user | null = user) {
     const prisma = {
       users: {
-        findFirst: jest.fn().mockResolvedValue(foundUser),
+        findUnique: jest.fn().mockResolvedValue(foundUser),
         update: jest.fn(),
       },
     };
@@ -343,60 +343,34 @@ describe('AuthService forgotPasswordByNikAndEmail', () => {
     return { service, prisma, jwtService, mailService };
   }
 
-  it('returns generic message for unregistered NIK lembaga without sending email', async () => {
-    const { service, mailService } = createService(null);
-
-    await expect(
-      service.forgotPasswordByNikAndEmail('NIK-UNKNOWN'),
-    ).resolves.toEqual({
-      message: 'Jika NIK terdaftar, email reset akan dikirim.',
-    });
-    expect(mailService.sendResetPasswordEmail).not.toHaveBeenCalled();
-  });
-
-  it('sends reset password email for registered NIK lembaga without exposing registration status', async () => {
+  it('sends reset email when email is registered', async () => {
     const { service, mailService, jwtService } = createService();
 
-    await expect(service.forgotPasswordByNikAndEmail('NIK-1')).resolves.toEqual(
-      {
-        message: 'Jika NIK terdaftar, email reset akan dikirim.',
-      },
-    );
+    await expect(
+      service.forgotPasswordByEmail('admin@example.com'),
+    ).resolves.toEqual({
+      message: 'Jika email terdaftar, link reset password akan dikirim.',
+    });
     expect(jwtService.sign).toHaveBeenCalledWith(
-      { sub: 'user-1', email: 'lembaga@example.com', type: 'password_reset' },
+      { sub: 'user-admin-1', email: 'admin@example.com', type: 'password_reset' },
       { secret: 'secret', expiresIn: '30m' },
     );
     expect(mailService.sendResetPasswordEmail).toHaveBeenCalledWith(
-      'lembaga@example.com',
+      'admin@example.com',
       'reset-token',
     );
   });
 
-  it('rejects email that does not match the NIK account', async () => {
-    const { service, mailService } = createService();
+  it('returns generic message without sending email when email is not registered', async () => {
+    const { service, mailService, jwtService } = createService(null);
 
     await expect(
-      service.forgotPasswordByNikAndEmail('NIK-1', 'salah@example.com'),
-    ).rejects.toBeInstanceOf(BadRequestException);
-    expect(mailService.sendResetPasswordEmail).not.toHaveBeenCalled();
-  });
-
-  it('sends reset password email when NIK and email match', async () => {
-    const { service, mailService, jwtService } = createService();
-
-    await expect(
-      service.forgotPasswordByNikAndEmail('NIK-1', 'LEMBAGA@example.com'),
+      service.forgotPasswordByEmail('unknown@example.com'),
     ).resolves.toEqual({
-      message: 'Link reset password sudah dikirim ke email Anda.',
+      message: 'Jika email terdaftar, link reset password akan dikirim.',
     });
-    expect(jwtService.sign).toHaveBeenCalledWith(
-      { sub: 'user-1', email: 'lembaga@example.com', type: 'password_reset' },
-      { secret: 'secret', expiresIn: '30m' },
-    );
-    expect(mailService.sendResetPasswordEmail).toHaveBeenCalledWith(
-      'lembaga@example.com',
-      'reset-token',
-    );
+    expect(jwtService.sign).not.toHaveBeenCalled();
+    expect(mailService.sendResetPasswordEmail).not.toHaveBeenCalled();
   });
 });
 
