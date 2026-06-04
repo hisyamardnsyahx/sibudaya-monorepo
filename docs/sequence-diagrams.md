@@ -246,29 +246,6 @@ sequenceDiagram
         AC-->>C: 200 OK
     end
 
-    Note over C,DB: Forgot Password via NIK + Email Flow
-    C->>AC: POST /auth/forgot-password/nik
-    Note over C,AC: {nik_lembaga, email}
-
-    AC->>AS: forgotPasswordByNik(dto)
-    AS->>PR: findFirst(nik_lembaga)
-    PR->>DB: SELECT * FROM users
-    DB-->>PR: user | null
-
-    alt User tidak ditemukan
-        AS-->>AC: {message: "Jika NIK terdaftar..."}
-        AC-->>C: 200 OK
-    else User ditemukan tapi email tidak cocok
-        AS-->>AC: BadRequestException
-        AC-->>C: 400 Bad Request
-    else User ditemukan & email cocok
-        AS->>JWT: sign(resetPayload, 30m)
-        AS->>PR: update user reset hash
-        AS->>MS: sendResetPasswordEmail(email, token)
-        AS-->>AC: {message: "Link reset password sudah dikirim..."}
-        AC-->>C: 200 OK
-    end
-
     Note over C,DB: Reset Password Flow
     C->>AC: POST /auth/reset-password
     Note over C,AC: {token, newPassword, confirmPassword}
