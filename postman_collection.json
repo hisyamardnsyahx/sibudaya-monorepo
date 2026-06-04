@@ -571,7 +571,7 @@
                   "language": "json"
                 }
               },
-              "raw": "{\n  \"email\": \"budi@sanggar.com\"\n}"
+              "raw": "{\n  \"email\": \"{{test_email}}\"\n}"
             }
           }
         },
