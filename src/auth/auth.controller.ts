@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -32,7 +33,6 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import {
   ForgotPasswordDto,
-  ForgotPasswordNikDto,
 } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
@@ -228,32 +228,15 @@ export class AuthController {
 
   @ApiOperation({
     summary:
-      'Request reset password via email. Jika email terdaftar, link reset dikirim.',
+      'Request reset password via email. Link reset dikirim ke email.',
   })
   @ApiResponse({ status: 200, description: 'Link reset password dikirim' })
   @Post('forgot-password')
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   forgotPassword(@Body() dto: ForgotPasswordDto) {
-    return this.authService.forgotPasswordByEmail(dto.email);
-  }
-
-  @ApiOperation({
-    summary:
-      'Cek NIK lembaga dan request reset password jika email cocok dengan akun.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'NIK valid atau link reset dikirim',
-  })
-  @Post('forgot-password/nik')
-  @HttpCode(HttpStatus.OK)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
-  forgotPasswordByNik(@Body() dto: ForgotPasswordNikDto) {
-    return this.authService.forgotPasswordByNikAndEmail(
-      dto.nik_lembaga,
-      dto.email,
-    );
+    const email = dto.email.trim();
+    return this.authService.forgotPasswordByEmail(email);
   }
 
   @ApiOperation({

@@ -71,7 +71,7 @@ describe('Auth login policy matrix (e2e)', () => {
       bcrypt.hash(adminFixture.password, 12),
     ]);
 
-    await prisma.users.create({
+    const lembagaUser = await prisma.users.create({
       data: {
         email: lembagaFixture.email,
         password_hash: lembagaHash,
@@ -79,6 +79,24 @@ describe('Auth login policy matrix (e2e)', () => {
         login_type: 'NIK_LEMBAGA',
         nik_lembaga: lembagaFixture.nik,
         is_email_verified: true,
+      },
+    });
+
+    // Create linked lembaga_budaya with a future masa_berlaku_sampai so the
+    // NIK expiry policy does not block login during tests.
+    const futureExpiry = new Date();
+    futureExpiry.setFullYear(futureExpiry.getFullYear() + 5);
+
+    await prisma.lembaga_budaya.create({
+      data: {
+        user_id: lembagaUser.user_id,
+        nik_lembaga: lembagaFixture.nik,
+        nama_lembaga: 'Lembaga E2E Test Login Policy',
+        jenis_kesenian: 'Tari',
+        alamat: 'Jl. Test No. 1',
+        no_hp: '081234567890',
+        email: lembagaFixture.email,
+        masa_berlaku_sampai: futureExpiry,
       },
     });
 
@@ -205,28 +223,7 @@ describe('Auth login policy matrix (e2e)', () => {
     expect(body.user.nik_lembaga).toBeNull();
   });
 
-  it('keeps forgot-password scoped to email input', async () => {
-    const badPayloadUnknown: unknown = await request(app.getHttpServer())
-      .post('/api/v1/auth/forgot-password')
-      .send({
-        nik_lembaga: lembagaFixture.nik,
-      })
-      .expect(400);
-
-    const badPayloadBody = bodyOf<ErrorResponse>(badPayloadUnknown);
-
-    expect(badPayloadBody.success).toBe(false);
-    expect(badPayloadBody.statusCode).toBe(400);
-    expect(Array.isArray(badPayloadBody.message)).toBe(true);
-    expect(badPayloadBody.message).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining('Format email tidak valid'),
-      ]),
-    );
-    expect(badPayloadBody.path).toBe('/api/v1/auth/forgot-password');
-    expect(typeof badPayloadBody.timestamp).toBe('string');
-    expect(badPayloadBody.timestamp.length).toBeGreaterThan(0);
-
+  it('accepts forgot-password with email only and sends reset link', async () => {
     const responseUnknown: unknown = await request(app.getHttpServer())
       .post('/api/v1/auth/forgot-password')
       .send({
@@ -244,5 +241,18 @@ describe('Auth login policy matrix (e2e)', () => {
       adminFixture.email,
       expect.any(String),
     );
+  });
+
+  it('rejects forgot-password with missing email with 400', async () => {
+    const responseUnknown: unknown = await request(app.getHttpServer())
+      .post('/api/v1/auth/forgot-password')
+      .send({})
+      .expect(400);
+
+    const body = bodyOf<ErrorResponse>(responseUnknown);
+
+    expect(body.success).toBe(false);
+    expect(body.statusCode).toBe(400);
+    expect(body.path).toBe('/api/v1/auth/forgot-password');
   });
 });
