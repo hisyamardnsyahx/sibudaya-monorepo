@@ -88,7 +88,9 @@ export class AdminPengajuanController {
   }
 
   @Get(':id/paket-tersedia')
-  @ApiOperation({ summary: 'Daftar paket yang bisa dipilih untuk pengajuan ini' })
+  @ApiOperation({
+    summary: 'Daftar paket yang bisa dipilih untuk pengajuan ini',
+  })
   findPaketTersedia(@Param('id') id: string) {
     return this.service.findPaketTersedia(id);
   }
