@@ -340,7 +340,7 @@ POST /auth/verify-email
   - Action: Verify email, auto-approve status (jika semua docs valid)
 
 POST /auth/forgot-password
-  - Body: { nik_lembaga: string }
+  - Body: { email: string }
   - Action: Generate reset token, kirim email
   - Response: { message }
 
@@ -671,7 +671,7 @@ Tasks:
   - Auto-set status VERIFIED setelah verify email
 
 - [ ] Forgot password flow
-  - POST /auth/forgot-password (by nik_lembaga)
+  - POST /auth/forgot-password (by email)
   - Generate reset token (valid 30 menit)
   - Email reset link
   - POST /auth/reset-password (validate token + update password)

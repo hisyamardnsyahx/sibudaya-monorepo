@@ -43,7 +43,16 @@ export class AdminFasilitasiService {
     if (jenisFasilitasiId !== 1) return 'BERKALI_KALI';
 
     const normalized = namaPaket.trim().toLocaleLowerCase('id-ID');
-    if (['pembinaan', 'pembinaan sanggar', 'paket a', 'a', 'paket b', 'b'].includes(normalized)) {
+    if (
+      [
+        'pembinaan',
+        'pembinaan sanggar',
+        'paket a',
+        'a',
+        'paket b',
+        'b',
+      ].includes(normalized)
+    ) {
       return 'SEKALI_SETAHUN';
     }
 
