@@ -107,6 +107,10 @@ function getAccountDisplayName(profile: ProfileView | null, lembaga: Lembaga | n
   return fullName || profile?.email || fallbackEmail || "User";
 }
 
+function getAccountPhone(profile: ProfileView | null, lembaga: Lembaga | null) {
+  return profile?.no_telp?.trim() || lembaga?.no_hp?.trim() || "";
+}
+
 function withLembagaNameFallback(user: SafeUser, lembaga: Lembaga | null): ProfileView {
   const kepala = lembaga?.kepala_lembaga;
   return {
@@ -375,6 +379,8 @@ export default function MyProfilePage() {
 
   const profileInitial = useMemo(() => displayName.trim().charAt(0).toUpperCase() || getProfileInitial(profile, user?.email), [displayName, profile, user?.email]);
 
+  const accountPhone = useMemo(() => getAccountPhone(profile, lembagaProfile), [lembagaProfile, profile]);
+
   const roleLabel =
     profile?.role === "SUPER_ADMIN"
       ? "Super Admin"
@@ -558,9 +564,6 @@ export default function MyProfilePage() {
                     </h2>
                     <div className="flex flex-col gap-1 text-[15px] text-[rgba(38,43,67,0.7)] lg:flex-row lg:gap-6">
                       <p>
-                        <span className="font-medium text-[rgba(38,43,67,0.9)]">Role:</span> {roleLabel}
-                      </p>
-                      <p>
                         <span className="font-medium text-[rgba(38,43,67,0.9)]">Email:</span> {profile.email || "-"}
                       </p>
                     </div>
@@ -586,6 +589,7 @@ export default function MyProfilePage() {
                 <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Informasi Akun Lembaga</p>
                 <div className="mb-8 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <InfoField label="Email" value={profile.email || "-"} />
+                  <InfoField label="Nomor HP" value={accountPhone || "-"} />
                 </div>
 
                 <form onSubmit={handlePasswordSubmit} className="mb-8 border-t border-[rgba(38,43,67,0.1)] pt-6">
@@ -613,7 +617,7 @@ export default function MyProfilePage() {
 
                   {passwordError && <p className="text-[12px] text-[#c23513]">{passwordError}</p>}
 
-                  <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-start">
+                  <div className="flex flex-col-reverse gap-3 pt-4 sm:flex-row sm:justify-end">
                     <button
                       type="submit"
                       disabled={submittingPassword}
