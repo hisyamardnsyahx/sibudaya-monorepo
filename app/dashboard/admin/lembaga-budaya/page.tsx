@@ -628,7 +628,7 @@ export default function LembagaBudayaPage() {
 
   return (
     <section className="h-full overflow-y-auto px-4 py-6 sm:px-6">
-      <div className="mx-auto w-full max-w-237.5 pb-10 pt-6 lg:pt-7">
+      <div className="mx-auto w-full max-w-[1180px] pb-10 pt-6 lg:pt-7">
         {!selectedLembaga && (
           <>
             <div className="mb-8 flex flex-col gap-4">
@@ -660,7 +660,7 @@ export default function LembagaBudayaPage() {
                 </button>
               </div>
 
-              <div className="space-y-3 px-4 pb-4 md:hidden">
+              <div className="space-y-3 px-4 pb-4 xl:hidden">
                 {isLoading && (
                   <div className="rounded-lg border border-[rgba(38,43,67,0.08)] px-4 py-5 text-center text-[14px] text-[rgba(38,43,67,0.55)]">
                     Memuat data lembaga budaya...
@@ -711,15 +711,15 @@ export default function LembagaBudayaPage() {
                   ))}
               </div>
 
-              <div className="hidden overflow-x-auto md:block">
-                <div className="min-w-[1180px]">
-                  <div className="flex h-12 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
-                    <TableHead className="w-[280px]" label="Nama Lembaga" />
-                    <TableHead className="w-[180px]" label="Jenis Lembaga" centered />
-                    <TableHead className="w-[340px]" label="Lokasi" centered />
-                    <TableHead className="w-[190px]" label="Total Pengajuan" centered />
-                    <TableHead className="w-[160px]" label="Status" centered />
-                    <TableHead className="w-[160px]" label="Action" centered />
+              <div className="hidden w-full xl:block">
+                <div className="w-full min-w-0">
+                  <div className="grid h-12 grid-cols-[minmax(0,1.55fr)_minmax(0,0.95fr)_minmax(0,1.65fr)_minmax(0,0.95fr)_minmax(92px,0.7fr)_minmax(124px,0.8fr)] border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
+                    <TableHead className="min-w-0" label="Nama Lembaga" />
+                    <TableHead className="min-w-0" label="Jenis Lembaga" centered />
+                    <TableHead className="min-w-0" label="Lokasi" centered />
+                    <TableHead className="min-w-0" label="Total Pengajuan" centered />
+                    <TableHead className="min-w-0" label="Status" centered />
+                    <TableHead className="min-w-0" label="Action" centered />
                   </div>
 
                   {isLoading && <EmptyRow text="Memuat data lembaga budaya..." />}
@@ -729,9 +729,9 @@ export default function LembagaBudayaPage() {
                     filteredLembaga.map((row, index) => (
                       <div
                         key={row.lembaga_id}
-                        className={`flex h-[72px] items-center ${index < filteredLembaga.length - 1 ? "border-b border-[rgba(38,43,67,0.12)]" : ""}`}
+                        className={`grid min-h-[72px] grid-cols-[minmax(0,1.55fr)_minmax(0,0.95fr)_minmax(0,1.65fr)_minmax(0,0.95fr)_minmax(92px,0.7fr)_minmax(124px,0.8fr)] items-center ${index < filteredLembaga.length - 1 ? "border-b border-[rgba(38,43,67,0.12)]" : ""}`}
                       >
-                        <div className="flex w-[280px] items-center gap-4 px-5">
+                        <div className="flex min-w-0 items-center gap-3 px-3 xl:px-5">
                           <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)] text-[15px] font-semibold text-[#c23513]">
                             {initials(row.nama_lembaga)}
                           </div>
@@ -740,23 +740,23 @@ export default function LembagaBudayaPage() {
                             <p className="truncate text-[13px] leading-5 text-[rgba(38,43,67,0.4)]">{row.nik_lembaga || "-"}</p>
                           </div>
                         </div>
-                        <div className="w-[180px] px-5">
+                        <div className="min-w-0 px-3 xl:px-5">
                           <p className="truncate text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getJenisLembaga(row) || "-"}</p>
                         </div>
-                        <div className="w-[340px] px-5">
+                        <div className="min-w-0 px-3 xl:px-5">
                           <p className="truncate text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]" title={getLocation(row)}>{getLocation(row)}</p>
                         </div>
-                        <div className="w-[190px] px-5">
+                        <div className="min-w-0 px-3 xl:px-5">
                           <p className="text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getTotalPengajuan(row)} Pengajuan</p>
                         </div>
-                        <div className="flex w-[160px] justify-center px-5">
+                        <div className="flex min-w-0 justify-center px-2 xl:px-5">
                           <StatusPill active={isActive(row)} />
                         </div>
-                        <div className="flex w-[160px] items-center justify-center gap-2 px-5">
+                        <div className="flex min-w-0 items-center justify-center gap-2 px-2 xl:px-5">
                           <button
                             type="button"
                             onClick={() => void openDetailView(row)}
-                            className="flex items-center justify-center gap-1.5 rounded-md bg-[#fdb528] px-3 py-1.5 text-white transition-colors hover:bg-[#e09b1a]"
+                            className="flex min-w-0 items-center justify-center gap-1.5 rounded-md bg-[#fdb528] px-2.5 py-1.5 text-white transition-colors hover:bg-[#e09b1a]"
                           >
                             <PencilIcon />
                             <span className="text-[13px] font-medium">Detail</span>
