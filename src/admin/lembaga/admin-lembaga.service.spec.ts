@@ -45,6 +45,67 @@ describe('AdminLembagaService', () => {
     ]);
   });
 
+  it('verifies that findAllLembaga() returns enriched properties like kecamatan, provinsi, kabupaten_kota, kelurahan_desa, kode_pos, no_hp, email, etc.', async () => {
+    const mockDate = new Date('2099-12-31');
+    const prisma = {
+      lembaga_budaya: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            lembaga_id: 'lembaga-1',
+            user_id: 'user-1',
+            nama_lembaga: 'Lembaga A',
+            nik_lembaga: 'NIK-1',
+            jenis_kesenian: 'Seni Musik',
+            alamat: 'Jl. Merdeka No. 1',
+            provinsi: 'Jawa Barat',
+            kabupaten_kota: 'Bandung',
+            kecamatan: 'Coblong',
+            kelurahan_desa: 'Dago',
+            kode_pos: '40135',
+            no_hp: '081234567890',
+            email: 'lembaga@example.com',
+            nomor_rekening: '123456789',
+            nama_bank: 'Bank Mandiri',
+            nama_pemegang_rekening: 'Lembaga A Pemegang',
+            masa_berlaku_sampai: mockDate,
+            status_verifikasi: 'DISETUJUI',
+            catatan_verifikasi: 'Dokumen lengkap',
+            users: { is_email_verified: true },
+            _count: { pengajuan: 5 },
+          },
+        ]),
+      },
+    };
+    const service = new AdminLembagaService(prisma as never, {} as never);
+
+    const result = await service.findAllLembaga();
+    expect(result).toEqual([
+      {
+        lembaga_id: 'lembaga-1',
+        user_id: 'user-1',
+        nama_lembaga: 'Lembaga A',
+        nik_lembaga: 'NIK-1',
+        jenis_lembaga: 'Seni Musik',
+        alamat: 'Jl. Merdeka No. 1',
+        provinsi: 'Jawa Barat',
+        kabupaten_kota: 'Bandung',
+        kecamatan: 'Coblong',
+        kelurahan_desa: 'Dago',
+        kode_pos: '40135',
+        no_hp: '081234567890',
+        email: 'lembaga@example.com',
+        nomor_rekening: '123456789',
+        nama_bank: 'Bank Mandiri',
+        nama_pemegang_rekening: 'Lembaga A Pemegang',
+        masa_berlaku_sampai: mockDate,
+        status_verifikasi: 'DISETUJUI',
+        catatan_verifikasi: 'Dokumen lengkap',
+        total_pengajuan: 5,
+        status: 'Aktif',
+      },
+    ]);
+  });
+
   it('marks lembaga active only when email is verified and NIK is still valid', async () => {
     const prisma = {
       lembaga_budaya: {
