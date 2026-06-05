@@ -36,7 +36,7 @@ import {
   getPendingSertifikatNikFile,
 } from "@/app/lib/pengajuan-draft-store";
 import { buildProtectedFileUrl } from "@/app/lib/file-url";
-import { bankAccountNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly } from "@/app/lib/form-schemas";
 import { useToast } from "@/app/lib/toast-context";
 import type {
   CreatePengajuanPentasDto,
@@ -262,7 +262,7 @@ export default function AjukanFasilitasiFormStep3Page() {
         nomorHp: profile?.no_hp || String(get(data, "nomorHp", "")),
         email: profile?.email || String(get(data, "email", "")),
         namaBank: profile?.nama_bank || String(get(data, "namaBank", "")),
-        nomorRekening: profile?.nomor_rekening || String(get(data, "nomorRekening", "")),
+        nomorRekening: digitsOnly(profile?.nomor_rekening || String(get(data, "nomorRekening", ""))),
         namaPemegangRekening: profile?.nama_pemegang_rekening || String(get(data, "namaPemegangRekening", "")),
         totalDana: String(get(data, "totalDana", "")),
         alamatLembaga: profile?.alamat || String(get(data, "alamatLembaga", "")),
@@ -560,11 +560,11 @@ export default function AjukanFasilitasiFormStep3Page() {
                         pattern="[0-9]*"
                         placeholder="Masukan nomor rekening"
                         value={field.value}
-                        disabled={Boolean(lembagaProfile?.nomor_rekening)}
-                        tooltip={lembagaProfile?.nomor_rekening ? PROFILE_LOCKED_HELPER : undefined}
+                        disabled={Boolean(digitsOnly(lembagaProfile?.nomor_rekening ?? ""))}
+                        tooltip={digitsOnly(lembagaProfile?.nomor_rekening ?? "") ? PROFILE_LOCKED_HELPER : undefined}
                         isError={!!errors.nomorRekening}
                         onChange={(e) => {
-                          field.onChange(e.target.value.replace(/\D/g, ""));
+                          field.onChange(digitsOnly(e.target.value));
                           setSubmitError(null);
                         }}
                       />

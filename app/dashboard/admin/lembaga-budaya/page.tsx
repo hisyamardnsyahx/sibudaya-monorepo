@@ -6,7 +6,7 @@ import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
-import { bankAccountNumberSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, getFilePreviewTitle, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { DIY_PROVINCE, DIY_REGENCIES, displayDiyRegionValue, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
@@ -223,7 +223,7 @@ function buildForm(lembaga: AdminLembaga): FormState {
     kode_pos: fieldValue(lembaga, "kode_pos"),
     email: getAccountField(lembaga, "email"),
     no_hp: getAccountField(lembaga, "no_telp"),
-    nomor_rekening: fieldValue(lembaga, "nomor_rekening"),
+    nomor_rekening: digitsOnly(fieldValue(lembaga, "nomor_rekening")),
     nama_pemegang_rekening: fieldValue(lembaga, "nama_pemegang_rekening"),
     nama_bank: fieldValue(lembaga, "nama_bank"),
     kepala_nik_ktp: fieldValue(lembaga, "kepala_nik_ktp"),
@@ -858,7 +858,7 @@ export default function LembagaBudayaPage() {
                 <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <TextField label="Email" type="email" value={form.email} onChange={(value) => updateField("email", value)} />
                   <TextField label="Nomor HP" value={form.no_hp} onChange={(value) => updateField("no_hp", value)} />
-                    <TextField label="Nomor Rekening" type="tel" inputMode="numeric" pattern="[0-9]*" value={form.nomor_rekening} onChange={(value) => updateField("nomor_rekening", value.replace(/\D/g, ""))} />
+                    <TextField label="Nomor Rekening" type="tel" inputMode="numeric" pattern="[0-9]*" value={form.nomor_rekening} onChange={(value) => updateField("nomor_rekening", digitsOnly(value))} />
                   <TextField label="Nama Pemegang Rekening" value={form.nama_pemegang_rekening} onChange={(value) => updateField("nama_pemegang_rekening", value)} />
                   <TextField label="Nama Bank" value={form.nama_bank} onChange={(value) => updateField("nama_bank", value)} />
                 </div>

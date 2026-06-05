@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { authApi, fasilitasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById } from "@/app/lib/diy-wilayah";
-import { bankAccountNumberSchema, kepalaNikKtpSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, kepalaNikKtpSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
 import type { JenisLembagaMaster, RegionItem, RegisterDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
@@ -458,7 +458,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <input type="tel" inputMode="numeric" pattern="[0-9]*" placeholder="Nomor Rekening" required className={InputClass} value={form.nomor_rekening} onChange={(e) => updateField("nomor_rekening", e.target.value.replace(/\D/g, ""))} />
+                    <input type="tel" inputMode="numeric" pattern="[0-9]*" placeholder="Nomor Rekening" required className={InputClass} value={form.nomor_rekening} onChange={(e) => updateField("nomor_rekening", digitsOnly(e.target.value))} />
                     {renderError('nomor_rekening')}
                   </div>
                   <div>

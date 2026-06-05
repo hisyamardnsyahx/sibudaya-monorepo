@@ -21,6 +21,10 @@ export const bankAccountNumberSchema = z
   .min(1, "Nomor rekening wajib diisi")
   .regex(/^\d+$/, "Nomor rekening hanya boleh berisi angka");
 
+export function digitsOnly(value: string): string {
+  return value.replace(/\D/g, "");
+}
+
 export const registerSchema = z
   .object({
     firstName: z.string().trim().min(1, "Nama depan wajib diisi"),

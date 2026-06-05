@@ -6,7 +6,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
 import { displayDiyRegionValue } from "@/app/lib/diy-wilayah";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
-import { bankAccountNumberSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
 import { getKepalaKtpPath, getKepalaNik } from "@/app/lib/lembaga-profile";
@@ -125,7 +125,7 @@ function withLembagaNameFallback(user: SafeUser, lembaga: Lembaga | null): Profi
 
 function toLembagaAccountForm(lembaga: Lembaga | null): LembagaAccountForm {
   return {
-    nomorRekening: lembaga?.nomor_rekening ?? "",
+    nomorRekening: digitsOnly(lembaga?.nomor_rekening ?? ""),
     namaPemegangRekening: lembaga?.nama_pemegang_rekening ?? "",
     namaBank: lembaga?.nama_bank ?? "",
   };
@@ -658,7 +658,7 @@ export default function MyProfilePage() {
                 <form onSubmit={handleLembagaAccountSubmit} className="border-t border-[rgba(38,43,67,0.1)] pt-6">
                   <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Rekening</p>
                   <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-                    <TextField label="Nomor Rekening" type="tel" inputMode="numeric" pattern="[0-9]*" value={lembagaAccountForm.nomorRekening} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, nomorRekening: value.replace(/\D/g, "") }))} />
+                    <TextField label="Nomor Rekening" type="tel" inputMode="numeric" pattern="[0-9]*" value={lembagaAccountForm.nomorRekening} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, nomorRekening: digitsOnly(value) }))} />
                     <TextField label="Nama Pemegang Rekening" value={lembagaAccountForm.namaPemegangRekening} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, namaPemegangRekening: value }))} />
                     <SelectField label="Nama Bank" value={lembagaAccountForm.namaBank} options={bankOptions} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, namaBank: value }))} />
                   </div>

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bankAccountNumberSchema, phoneNumberSchema } from "../app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema } from "../app/lib/form-schemas";
 
 test("phoneNumberSchema accepts Indonesian mobile numbers starting with 08", () => {
   expect(phoneNumberSchema.safeParse("081234567890").success).toBe(true);
@@ -18,6 +18,10 @@ test("phoneNumberSchema rejects non-digit phone input", () => {
 
 test("bankAccountNumberSchema accepts digit-only account numbers", () => {
   expect(bankAccountNumberSchema.safeParse("1234567890").success).toBe(true);
+});
+
+test("digitsOnly keeps only numeric characters for account number inputs", () => {
+  expect(digitsOnly("1234 56-AB")).toBe("123456");
 });
 
 test("bankAccountNumberSchema rejects non-digit account numbers", () => {
