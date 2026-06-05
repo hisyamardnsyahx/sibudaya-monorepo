@@ -27,6 +27,16 @@ function toDateParam(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+export function getNextLocalMidnightDelay(baseDate = new Date()): number {
+  const nextMidnight = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate() + 1,
+  );
+
+  return Math.max(1_000, nextMidnight.getTime() - baseDate.getTime());
+}
+
 export function buildVisitMonthOptions(baseDate = new Date()): VisitMonthOption[] {
   const year = baseDate.getFullYear();
   const options: VisitMonthOption[] = [

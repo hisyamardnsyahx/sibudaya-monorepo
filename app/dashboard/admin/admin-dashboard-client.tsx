@@ -6,7 +6,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { adminLembagaApi, adminPengajuanApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import type { AdminDashboardSummary, FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
-import { buildVisitMonthOptions } from "./visit-month-options";
+import { buildVisitMonthOptions, getNextLocalMidnightDelay } from "./visit-month-options";
 
 type SubmissionStatus = "selesai" | "perlu_tindakan" | "perlu_revisi" | "dalam_proses" | "ditolak";
 
@@ -950,7 +950,7 @@ export default function AdminDashboardClient({
   const [jenisFilter, setJenisFilter] = useState<SubmissionJenisFilter>("all");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const visitMonthOptions = useMemo(() => buildVisitMonthOptions(), []);
+  const [visitMonthOptions, setVisitMonthOptions] = useState(() => buildVisitMonthOptions());
   const [visitMonth, setVisitMonth] = useState(visitMonthOptions[0]?.value ?? "all");
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const didMountRef = useRef(false);
@@ -959,6 +959,23 @@ export default function AdminDashboardClient({
     () => visitMonthOptions.find((option) => option.value === visitMonth) ?? visitMonthOptions[0],
     [visitMonth, visitMonthOptions],
   );
+
+  useEffect(() => {
+    let timeoutId: number;
+
+    const refreshOptions = () => {
+      const nextOptions = buildVisitMonthOptions();
+      setVisitMonthOptions(nextOptions);
+      setVisitMonth((currentValue) => (
+        nextOptions.some((option) => option.value === currentValue) ? currentValue : "all"
+      ));
+      timeoutId = window.setTimeout(refreshOptions, getNextLocalMidnightDelay());
+    };
+
+    timeoutId = window.setTimeout(refreshOptions, getNextLocalMidnightDelay());
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   const fetchData = useCallback(() => {
     const filter: FilterPengajuanDto = {
