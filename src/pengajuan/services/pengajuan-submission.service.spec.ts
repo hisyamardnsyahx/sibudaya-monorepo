@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { STATUS } from '../../common/constants/status.constants';
 import { PengajuanSubmissionService } from './pengajuan-submission.service';
-import { CreatePengajuanHibahDto } from '../dto/create-pengajuan.dto';
+import { CreatePengajuanHibahDto, CreatePengajuanPentasDto } from '../dto/create-pengajuan.dto';
 
 describe('PengajuanSubmissionService', () => {
   type MockSubmissionPrisma = {
@@ -37,6 +37,22 @@ describe('PengajuanSubmissionService', () => {
     kecamatan: 'Depok',
     kelurahan_desa: 'Caturtunggal',
     kode_pos: '55281',
+  };
+  const pentasDto: CreatePengajuanPentasDto = {
+    jenis_kegiatan: 'Pentas Seni',
+    paket_id: 'paket-2',
+    email: 'budi@example.com',
+    no_hp: '081234567890',
+    judul_kegiatan: 'Pentas Seni Tribhuwana 2026',
+    tujuan_kegiatan: 'Melestarikan seni tari tradisional Yogyakarta',
+    lokasi_kegiatan: 'Gedung Societet, Yogyakarta',
+    tanggal_mulai: '2026-07-01',
+    tanggal_selesai: '2026-07-03',
+    total_pengajuan_dana: 30000000,
+    nomor_rekening: '1234567890',
+    nama_pemegang_rekening: 'Budi Santoso',
+    nama_bank: 'Bank Mandiri',
+    alamat_lembaga: 'Jl. Malioboro No. 1, Yogyakarta',
   };
 
   function createService({
@@ -89,6 +105,58 @@ describe('PengajuanSubmissionService', () => {
       prisma,
     };
   }
+
+  it('rejects Pentas submission when there is an active Pentas submission', async () => {
+    const { service, prisma } = createService();
+    prisma.pengajuan.findFirst.mockResolvedValue({
+      pengajuan_id: 'active-pentas-1',
+      jenis_fasilitasi_id: 1,
+    });
+
+    await expect(
+      service.submitPentas(userId, pentasDto, proposalFile),
+    ).rejects.toThrow(
+      new BadRequestException(
+        'Anda memiliki pengajuan fasilitasi pentas yang sedang dalam proses.',
+      ),
+    );
+
+    expect(prisma.pengajuan.findFirst).toHaveBeenCalledWith({
+      where: {
+        lembaga_id: lembaga.lembaga_id,
+        jenis_fasilitasi_id: 1,
+        status: {
+          notIn: [STATUS.DITOLAK, STATUS.SELESAI],
+        },
+      },
+    });
+  });
+
+  it('rejects Hibah submission when there is an active Hibah submission', async () => {
+    const { service, prisma } = createService();
+    prisma.pengajuan.findFirst.mockResolvedValue({
+      pengajuan_id: 'active-hibah-1',
+      jenis_fasilitasi_id: 2,
+    });
+
+    await expect(
+      service.submitHibah(userId, hibahDto, proposalFile),
+    ).rejects.toThrow(
+      new BadRequestException(
+        'Anda memiliki pengajuan fasilitasi hibah yang sedang dalam proses.',
+      ),
+    );
+
+    expect(prisma.pengajuan.findFirst).toHaveBeenCalledWith({
+      where: {
+        lembaga_id: lembaga.lembaga_id,
+        jenis_fasilitasi_id: 2,
+        status: {
+          notIn: [STATUS.DITOLAK, STATUS.SELESAI],
+        },
+      },
+    });
+  });
 
   it('rejects Hibah submission when selected package quota is exhausted', async () => {
     const { service, prisma } = createService();
