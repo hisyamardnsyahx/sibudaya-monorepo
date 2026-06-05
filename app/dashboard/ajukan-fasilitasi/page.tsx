@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { map } from "lodash";
-import { fasilitasiApi } from "@/app/lib/api";
+import { fasilitasiApi, pengajuanApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
+import { hasActiveSubmissionForJenis } from "@/app/lib/pengajuan-active-submission";
 import type { JenisFasilitasi } from "@/app/lib/types";
 
 const STATIC_PENTAS_ITEMS = ["Pembinaan Sanggar", "Pentas Seni"];
@@ -18,6 +19,8 @@ type FacilityCardProps = {
   description: string;
   items: string[];
   href: string;
+  jenisFasilitasiId: number;
+  disabledReason?: string | null;
 };
 
 function FacilityCard({
@@ -28,9 +31,12 @@ function FacilityCard({
   description,
   items,
   href,
+  disabledReason,
 }: FacilityCardProps) {
+  const isDisabled = Boolean(disabledReason);
+
   return (
-    <article className="flex w-full flex-col overflow-hidden rounded-[10px] border border-[rgba(38,43,67,0.12)] bg-white px-5 pb-5 pt-4">
+    <article className={`flex w-full flex-col overflow-hidden rounded-[10px] border border-[rgba(38,43,67,0.12)] bg-white px-5 pb-5 pt-4 ${isDisabled ? "opacity-75" : ""}`}>
       <div className="h-6" />
 
       <div className="mx-auto flex size-[120px] items-center justify-center rounded-full bg-[rgba(194,53,19,0.16)]">
@@ -56,20 +62,43 @@ function FacilityCard({
         </ul>
       </div>
 
+      {disabledReason && (
+        <p className="mt-4 rounded-[8px] bg-[rgba(253,181,40,0.16)] px-3 py-2 text-center text-[13px] leading-5 text-[#9a6500]">
+          {disabledReason}
+        </p>
+      )}
+
       <div className="mt-auto pt-5">
-        <Link
-          href={href}
-          className="inline-flex h-[38px] w-full items-center justify-center rounded-[8px] bg-[#c23513] text-center text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
-        >
-          Ajukan
-        </Link>
+        {isDisabled ? (
+          <button
+            type="button"
+            disabled
+            className="inline-flex h-[38px] w-full cursor-not-allowed items-center justify-center rounded-[8px] bg-[rgba(38,43,67,0.16)] text-center text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.45)]"
+          >
+            Sedang Diproses
+          </button>
+        ) : (
+          <Link
+            href={href}
+            className="inline-flex h-[38px] w-full items-center justify-center rounded-[8px] bg-[#c23513] text-center text-[15px] font-medium leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10]"
+          >
+            Ajukan
+          </Link>
+        )}
       </div>
     </article>
   );
 }
 
-function mapJenisToCard(j: JenisFasilitasi): FacilityCardProps {
+function mapJenisToCard(
+  j: JenisFasilitasi,
+  blockedJenisIds: Set<number>,
+): FacilityCardProps {
   const isPentas = j.jenis_fasilitasi_id === 1;
+  const disabledReason = blockedJenisIds.has(j.jenis_fasilitasi_id)
+    ? `Masih ada pengajuan ${isPentas ? "pentas" : "hibah"} yang sedang diproses.`
+    : null;
+
   return {
     icon: isPentas ? withBasePath("/figma/icon-bag.svg") : withBasePath("/figma/icon-ticket.svg"),
     iconWidth: isPentas ? 84 : 96,
@@ -80,6 +109,8 @@ function mapJenisToCard(j: JenisFasilitasi): FacilityCardProps {
       : "Bantuan pendukung kegiatan seni seperti gamelan, alat musik, atau pakaian pentas."),
     items: isPentas ? STATIC_PENTAS_ITEMS : map(j.paket_fasilitasi, (p) => p.nama_paket),
     href: `/dashboard/ajukan-fasilitasi/form/step-2?jenis=${j.jenis_fasilitasi_id}`,
+    jenisFasilitasiId: j.jenis_fasilitasi_id,
+    disabledReason,
   };
 }
 
@@ -89,11 +120,21 @@ export default function AjukanFasilitasiPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fasilitasiApi
-      .getAll()
-      .then((data) => {
+    Promise.all([
+      fasilitasiApi.getAll(),
+      pengajuanApi.getMyPengajuan().catch(() => []),
+    ])
+      .then(([data, submissions]) => {
         if (data.length > 0) {
-          setCards(data.map(mapJenisToCard));
+          const blockedJenisIds = new Set(
+            data
+              .filter((j) =>
+                hasActiveSubmissionForJenis(submissions, j.jenis_fasilitasi_id),
+              )
+              .map((j) => j.jenis_fasilitasi_id),
+          );
+
+          setCards(data.map((j) => mapJenisToCard(j, blockedJenisIds)));
           setError(null);
           return;
         }
