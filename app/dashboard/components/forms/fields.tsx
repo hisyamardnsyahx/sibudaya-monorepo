@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 
 const baseInputClass =
-  "h-11 w-full rounded-[10px] border bg-white px-4 text-[17px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]";
+  "h-11 w-full rounded-[10px] border bg-white px-4 text-[17px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513] disabled:cursor-not-allowed disabled:bg-[rgba(38,43,67,0.04)] disabled:text-[rgba(38,43,67,0.58)]";
 
 const normalBorder = "border-[rgba(38,43,67,0.22)]";
 const errorBorder = "border-red-500";
@@ -27,18 +27,38 @@ export function FieldLabel({ children, htmlFor }: FieldLabelProps) {
 type TextInputProps = Omit<ComponentPropsWithoutRef<"input">, "className"> & {
   italicPlaceholder?: boolean;
   isError?: boolean;
+  tooltip?: string;
 };
 
 export function TextInput({
   italicPlaceholder = false,
   isError = false,
+  tooltip,
   ...props
 }: TextInputProps) {
-  return (
+  const input = (
     <input
       {...props}
+      title={props.disabled ? undefined : props.title}
       className={`${baseInputClass} ${isError ? errorBorder : normalBorder} placeholder:text-[rgba(38,43,67,0.4)] ${italicPlaceholder ? "placeholder:italic" : ""}`}
     />
+  );
+
+  if (props.disabled && tooltip) {
+    return <DisabledFieldTooltip message={tooltip}>{input}</DisabledFieldTooltip>;
+  }
+
+  return input;
+}
+
+function DisabledFieldTooltip({ message, children }: { message: string; children: ReactNode }) {
+  return (
+    <div className="group relative" title={message}>
+      {children}
+      <div className="pointer-events-none absolute left-3 top-[calc(100%+8px)] z-30 hidden max-w-[300px] rounded-lg bg-[rgba(38,43,67,0.94)] px-3 py-2 text-[12px] leading-5 text-white shadow-[0_8px_24px_rgba(38,43,67,0.18)] group-hover:block group-focus-within:block">
+        {message}
+      </div>
+    </div>
   );
 }
 
@@ -47,16 +67,24 @@ type DateInputProps = Omit<
   "type" | "className"
 > & {
   isError?: boolean;
+  tooltip?: string;
 };
 
-export function DateInput({ isError = false, ...props }: DateInputProps) {
-  return (
+export function DateInput({ isError = false, tooltip, ...props }: DateInputProps) {
+  const input = (
     <input
       {...props}
+      title={props.disabled ? undefined : props.title}
       type="date"
       className={`${baseInputClass} ${isError ? errorBorder : normalBorder} [color-scheme:light]`}
     />
   );
+
+  if (props.disabled && tooltip) {
+    return <DisabledFieldTooltip message={tooltip}>{input}</DisabledFieldTooltip>;
+  }
+
+  return input;
 }
 
 type SelectFieldProps = Omit<
@@ -66,6 +94,7 @@ type SelectFieldProps = Omit<
   placeholder: string;
   options: string[];
   isError?: boolean;
+  tooltip?: string;
 };
 
 export function SelectField({
@@ -74,11 +103,13 @@ export function SelectField({
   value,
   defaultValue,
   isError = false,
+  tooltip,
   ...props
 }: SelectFieldProps) {
-  return (
+  const select = (
     <select
       {...props}
+      title={props.disabled ? undefined : props.title}
       {...(value !== undefined
         ? { value }
         : { defaultValue: defaultValue ?? "" })}
@@ -94,6 +125,12 @@ export function SelectField({
       ))}
     </select>
   );
+
+  if (props.disabled && tooltip) {
+    return <DisabledFieldTooltip message={tooltip}>{select}</DisabledFieldTooltip>;
+  }
+
+  return select;
 }
 
 type BankOption = {
@@ -112,6 +149,7 @@ type SearchableBankSelectFieldProps = Omit<
   isError?: boolean;
   searchPlaceholder?: string;
   selectPlaceholder?: string;
+  tooltip?: string;
 };
 
 export function SearchableBankSelectField({
@@ -121,6 +159,7 @@ export function SearchableBankSelectField({
   isError = false,
   searchPlaceholder = "Cari bank",
   selectPlaceholder = "Pilih bank",
+  tooltip,
   id,
   name,
   required,
@@ -186,7 +225,7 @@ export function SearchableBankSelectField({
     setHighlightedIndex(-1);
   };
 
-  return (
+  const field = (
     <div ref={containerRef} className="relative">
       {name ? (
         <input type="hidden" name={name} value={value} required={required} />
@@ -194,6 +233,7 @@ export function SearchableBankSelectField({
       <input
         {...props}
         id={id}
+        title={disabled ? undefined : props.title}
         disabled={disabled}
         role="combobox"
         type="text"
@@ -264,7 +304,7 @@ export function SearchableBankSelectField({
             }
           }
         }}
-        className={`${baseInputClass} ${isError ? errorBorder : normalBorder} placeholder:text-[rgba(38,43,67,0.4)]`}
+        className={`${baseInputClass} ${isError ? errorBorder : normalBorder} placeholder:text-[rgba(38,43,67,0.4)] disabled:placeholder:text-[rgba(38,43,67,0.35)]`}
       />
 
       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-[rgba(38,43,67,0.55)]">
@@ -320,6 +360,12 @@ export function SearchableBankSelectField({
       ) : null}
     </div>
   );
+
+  if (disabled && tooltip) {
+    return <DisabledFieldTooltip message={tooltip}>{field}</DisabledFieldTooltip>;
+  }
+
+  return field;
 }
 
 type TextAreaFieldProps = Omit<
@@ -328,19 +374,28 @@ type TextAreaFieldProps = Omit<
 > & {
   className?: string;
   isError?: boolean;
+  tooltip?: string;
 };
 
 export function TextAreaField({
   className,
   isError = false,
+  tooltip,
   ...props
 }: TextAreaFieldProps) {
-  return (
+  const textarea = (
     <textarea
       {...props}
-      className={`w-full resize-none rounded-[10px] border ${isError ? errorBorder : normalBorder} bg-white px-4 py-[10px] text-[17px] leading-6 text-[rgba(38,43,67,0.9)] outline-none placeholder:text-[rgba(38,43,67,0.4)] focus:border-[#c23513] ${className ?? ""}`}
+      title={props.disabled ? undefined : props.title}
+      className={`w-full resize-none rounded-[10px] border ${isError ? errorBorder : normalBorder} bg-white px-4 py-[10px] text-[17px] leading-6 text-[rgba(38,43,67,0.9)] outline-none placeholder:text-[rgba(38,43,67,0.4)] focus:border-[#c23513] disabled:cursor-not-allowed disabled:bg-[rgba(38,43,67,0.04)] disabled:text-[rgba(38,43,67,0.58)] ${className ?? ""}`}
     />
   );
+
+  if (props.disabled && tooltip) {
+    return <DisabledFieldTooltip message={tooltip}>{textarea}</DisabledFieldTooltip>;
+  }
+
+  return textarea;
 }
 
 type FileInputFieldProps = Omit<
@@ -348,19 +403,28 @@ type FileInputFieldProps = Omit<
   "type" | "className"
 > & {
   isError?: boolean;
+  tooltip?: string;
 };
 
 export function FileInputField({
   isError = false,
+  tooltip,
   ...props
 }: FileInputFieldProps) {
-  return (
+  const input = (
     <input
       {...props}
+      title={props.disabled ? undefined : props.title}
       type="file"
-      className={`block w-full rounded-[6px] ${isError ? "ring-1 ring-red-500" : ""} text-[13px] leading-[18px] text-[rgba(38,43,67,0.7)] file:mr-3 file:h-[34px] file:cursor-pointer file:rounded-[6px] file:border-0 file:bg-[#c23513] file:px-3 file:text-[13px] file:font-medium file:text-white file:shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]`}
+      className={`block w-full rounded-[6px] ${isError ? "ring-1 ring-red-500" : ""} text-[13px] leading-[18px] text-[rgba(38,43,67,0.7)] disabled:cursor-not-allowed disabled:text-[rgba(38,43,67,0.45)] file:mr-3 file:h-[34px] file:cursor-pointer file:rounded-[6px] file:border-0 file:bg-[#c23513] file:px-3 file:text-[13px] file:font-medium file:text-white file:shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] disabled:file:cursor-not-allowed disabled:file:bg-[rgba(38,43,67,0.18)] disabled:file:text-[rgba(38,43,67,0.48)]`}
     />
   );
+
+  if (props.disabled && tooltip) {
+    return <DisabledFieldTooltip message={tooltip}>{input}</DisabledFieldTooltip>;
+  }
+
+  return input;
 }
 
 export function HelperText({ children }: { children: ReactNode }) {

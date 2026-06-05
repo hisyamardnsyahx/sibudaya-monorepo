@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { get, trim } from "lodash";
 import { z } from "zod";
@@ -22,11 +23,12 @@ import {
 import { FormPageHeader } from "@/app/dashboard/components/forms/page-header";
 import { FormStepper, type FormStep } from "@/app/dashboard/components/forms/stepper";
 import { LIST_KABUPATEN, getKecamatanByKabupaten } from "../../../../lib/data-wilayah";
-import { DIY_REGENCIES } from "@/app/lib/diy-wilayah";
-import { fasilitasiApi } from "@/app/lib/api";
-import type { PaketFasilitasi } from "@/app/lib/types";
+import { DIY_REGENCIES, displayDiyRegionValue } from "@/app/lib/diy-wilayah";
+import { fasilitasiApi, lembagaApi } from "@/app/lib/api";
+import type { Lembaga, PaketFasilitasi } from "@/app/lib/types";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
+const PROFILE_LOCKED_HELPER = "Data ini mengikuti profil lembaga. Ubah melalui halaman profil jika ada perubahan.";
 const STATIC_PENTAS_PACKAGE_OPTIONS = ["Pembinaan", "Pentas Seni"];
 
 type StoredStepTwoFormData = Partial<{
@@ -180,6 +182,24 @@ function normalizeRegionName(value: string) {
   return value.toLowerCase().replace(/^kabupaten\s+|^kota\s+/, "").trim();
 }
 
+function resolveKabupatenOption(value?: string | null) {
+  const displayValue = displayDiyRegionValue("kabupaten_kota", value);
+  const normalizedValue = normalizeRegionName(displayValue || value || "");
+  return LIST_KABUPATEN.find((kabupaten) => normalizeRegionName(kabupaten) === normalizedValue) ?? displayValue ?? value ?? "";
+}
+
+function resolveKecamatanOption(value: string | null | undefined, kabupaten: string) {
+  const displayValue = displayDiyRegionValue("kecamatan", value);
+  const normalizedValue = normalizeRegionName(displayValue || value || "");
+  return getKecamatanByKabupaten(kabupaten).find((kecamatan) => normalizeRegionName(kecamatan) === normalizedValue) ?? displayValue ?? value ?? "";
+}
+
+function resolveKelurahanOption(value: string | null | undefined, kabupaten: string, kecamatan: string) {
+  const displayValue = displayDiyRegionValue("kelurahan_desa", value);
+  const normalizedValue = normalizeRegionName(displayValue || value || "");
+  return getKelurahanByKabupatenKecamatan(kabupaten, kecamatan).find((kelurahan) => normalizeRegionName(kelurahan) === normalizedValue) ?? displayValue ?? value ?? "";
+}
+
 function getKelurahanByKabupatenKecamatan(kabupaten: string, kecamatan: string): string[] {
   const normalizedKabupaten = normalizeRegionName(kabupaten);
   const normalizedKecamatan = normalizeRegionName(kecamatan);
@@ -189,6 +209,19 @@ function getKelurahanByKabupatenKecamatan(kabupaten: string, kecamatan: string):
   return district?.villages.map((item) => item.nama ?? item.name ?? item.id) ?? [];
 }
 
+function LockedTooltip({ active, children }: { active: boolean; children: ReactNode }) {
+  if (!active) return <>{children}</>;
+
+  return (
+    <div className="group relative" title={PROFILE_LOCKED_HELPER}>
+      {children}
+      <div className="pointer-events-none absolute left-3 top-[calc(100%+8px)] z-30 hidden max-w-[300px] rounded-lg bg-[rgba(38,43,67,0.94)] px-3 py-2 text-[12px] leading-5 text-white shadow-[0_8px_24px_rgba(38,43,67,0.18)] group-hover:block group-focus-within:block">
+        {PROFILE_LOCKED_HELPER}
+      </div>
+    </div>
+  );
+}
+
 export default function AjukanFasilitasiFormStep2Page() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -196,6 +229,7 @@ export default function AjukanFasilitasiFormStep2Page() {
   const revisionId = searchParams.get("revisi");
   const [initialFormData] = useState<StoredStepTwoFormData>(getStoredStepTwoFormData);
   const [paketList, setPaketList] = useState<PaketFasilitasi[]>([]);
+  const [lembagaProfile, setLembagaProfile] = useState<Lembaga | null>(null);
 
   const stepTwoSchema = useMemo(() => createStepTwoSchema(jenisId), [jenisId]);
 
@@ -234,6 +268,36 @@ export default function AjukanFasilitasiFormStep2Page() {
   });
   const selectedKabupatenKota = useWatch({ control, name: "kabupatenKota" });
   const selectedKecamatan = useWatch({ control, name: "kecamatan" });
+  const lockHibahAlamat = jenisId !== 1;
+
+  useEffect(() => {
+    if (jenisId === 1) return;
+
+    let mounted = true;
+
+    lembagaApi.getMe().then((profile) => {
+      if (!mounted) return;
+
+      setLembagaProfile(profile);
+
+      if (profile.alamat) setValue("alamatLengkap", profile.alamat);
+      if (profile.provinsi) setValue("provinsi", displayDiyRegionValue("provinsi", profile.provinsi) || profile.provinsi);
+      const kabupatenKota = resolveKabupatenOption(profile.kabupaten_kota);
+      const kecamatan = resolveKecamatanOption(profile.kecamatan, kabupatenKota);
+      const kelurahanDesa = resolveKelurahanOption(profile.kelurahan_desa, kabupatenKota, kecamatan);
+
+      if (kabupatenKota) setValue("kabupatenKota", kabupatenKota);
+      if (kecamatan) setValue("kecamatan", kecamatan);
+      if (kelurahanDesa) setValue("kelurahanDesa", kelurahanDesa);
+      if (profile.kode_pos) setValue("kodePos", profile.kode_pos);
+    }).catch(() => {
+      if (mounted) setLembagaProfile(null);
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, [jenisId, setValue]);
 
   useEffect(() => {
     if (jenisId === 1) {
@@ -526,6 +590,8 @@ export default function AjukanFasilitasiFormStep2Page() {
                       name={field.name}
                       placeholder="Contoh: Jl. Malioboro No. 10, RT 02 RW 05"
                       value={field.value}
+                      disabled={lockHibahAlamat && Boolean(lembagaProfile?.alamat)}
+                      tooltip={lockHibahAlamat && lembagaProfile?.alamat ? PROFILE_LOCKED_HELPER : undefined}
                       isError={!!errors.alamatLengkap}
                       onChange={(e) => field.onChange(e.target.value)}
                     />
@@ -543,7 +609,8 @@ export default function AjukanFasilitasiFormStep2Page() {
                       id="provinsi"
                       name={field.name}
                       type="text"
-                      disabled
+                      disabled={lockHibahAlamat || true}
+                      tooltip={lockHibahAlamat && lembagaProfile?.provinsi ? PROFILE_LOCKED_HELPER : undefined}
                       placeholder="Daerah Istimewa Yogyakarta"
                       value={field.value}
                       isError={!!errors.provinsi}
@@ -560,17 +627,19 @@ export default function AjukanFasilitasiFormStep2Page() {
                   name="kabupatenKota"
                   control={control}
                   render={({ field }) => (
+                    <LockedTooltip active={lockHibahAlamat && Boolean(lembagaProfile?.kabupaten_kota)}>
                     <div className="relative">
                       <select
                         id="kabupatenKota"
                         name={field.name}
                         value={field.value}
+                        disabled={lockHibahAlamat && Boolean(lembagaProfile?.kabupaten_kota)}
                         onChange={(e) => {
                           field.onChange(e.target.value);
                           setValue("kecamatan", "");
                           setValue("kelurahanDesa", "");
                         }}
-                        className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kabupatenKota ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} bg-white px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]`}
+                        className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kabupatenKota ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} bg-white px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513] disabled:cursor-not-allowed disabled:bg-[rgba(38,43,67,0.04)] disabled:text-[rgba(38,43,67,0.58)]`}
                       >
                         <option value="" disabled>Pilih Kabupaten/Kota</option>
                         {LIST_KABUPATEN.map((kab: string) => (
@@ -583,6 +652,7 @@ export default function AjukanFasilitasiFormStep2Page() {
                         </svg>
                       </div>
                     </div>
+                    </LockedTooltip>
                   )}
                 />
                 {errors.kabupatenKota && <ErrorText>{String(errors.kabupatenKota.message)}</ErrorText>}
@@ -597,6 +667,7 @@ export default function AjukanFasilitasiFormStep2Page() {
                     const selectedKab = selectedKabupatenKota;
                     const kecamatanList = selectedKab ? getKecamatanByKabupaten(selectedKab) : [];
                     return (
+                      <LockedTooltip active={lockHibahAlamat && Boolean(lembagaProfile?.kecamatan)}>
                       <div className="relative">
                         <select
                           id="kecamatan"
@@ -606,8 +677,8 @@ export default function AjukanFasilitasiFormStep2Page() {
                             field.onChange(e.target.value);
                             setValue("kelurahanDesa", "");
                           }}
-                          disabled={!selectedKab}
-                          className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kecamatan ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} ${!selectedKab ? "bg-gray-50 cursor-not-allowed" : "bg-white"} px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]`}
+                          disabled={!selectedKab || (lockHibahAlamat && Boolean(lembagaProfile?.kecamatan))}
+                          className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kecamatan ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} ${!selectedKab ? "bg-gray-50 cursor-not-allowed" : "bg-white"} px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513] disabled:cursor-not-allowed disabled:bg-[rgba(38,43,67,0.04)] disabled:text-[rgba(38,43,67,0.58)]`}
                         >
                           <option value="" disabled>Pilih Kecamatan</option>
                           {kecamatanList.map((kec: string) => (
@@ -620,6 +691,7 @@ export default function AjukanFasilitasiFormStep2Page() {
                           </svg>
                         </div>
                       </div>
+                      </LockedTooltip>
                     );
                   }}
                 />
@@ -638,14 +710,15 @@ export default function AjukanFasilitasiFormStep2Page() {
                       selectedKab && selectedKec ? getKelurahanByKabupatenKecamatan(selectedKab, selectedKec) : [];
 
                     return (
+                      <LockedTooltip active={lockHibahAlamat && Boolean(lembagaProfile?.kelurahan_desa)}>
                       <div className="relative">
                         <select
                           id="kelurahanDesa"
                           name={field.name}
                           value={field.value}
                           onChange={(e) => field.onChange(e.target.value)}
-                          disabled={!selectedKec}
-                          className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kelurahanDesa ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} ${!selectedKec ? "bg-gray-50 cursor-not-allowed" : "bg-white"} px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]`}
+                          disabled={!selectedKec || (lockHibahAlamat && Boolean(lembagaProfile?.kelurahan_desa))}
+                          className={`h-11 w-full appearance-none rounded-[10px] border ${errors.kelurahanDesa ? "border-red-500" : "border-[rgba(38,43,67,0.22)]"} ${!selectedKec ? "bg-gray-50 cursor-not-allowed" : "bg-white"} px-4 text-[15px] leading-6 text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513] disabled:cursor-not-allowed disabled:bg-[rgba(38,43,67,0.04)] disabled:text-[rgba(38,43,67,0.58)]`}
                         >
                           <option value="" disabled>Pilih Kelurahan/Desa</option>
                           {kelurahanList.map((kelurahan: string) => (
@@ -658,6 +731,7 @@ export default function AjukanFasilitasiFormStep2Page() {
                           </svg>
                         </div>
                       </div>
+                      </LockedTooltip>
                     );
                   }}
                 />
@@ -676,6 +750,8 @@ export default function AjukanFasilitasiFormStep2Page() {
                       type="text"
                       placeholder="Masukan kode pos"
                       value={field.value}
+                      disabled={lockHibahAlamat && Boolean(lembagaProfile?.kode_pos)}
+                      tooltip={lockHibahAlamat && lembagaProfile?.kode_pos ? PROFILE_LOCKED_HELPER : undefined}
                       isError={!!errors.kodePos}
                       onChange={(e) => field.onChange(e.target.value)}
                     />

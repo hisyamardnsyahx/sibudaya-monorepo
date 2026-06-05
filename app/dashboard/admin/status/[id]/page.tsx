@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { adminPengajuanApi, fasilitasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import { buildProtectedFileUrl, fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
+import { FilePreviewModal, FilePreviewPill, SelectedFileBadge, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { documentUploadValidation, pdfUploadValidation, validateUploadFile } from "@/app/lib/file-validation";
 import { useToast } from "@/app/lib/toast-context";
 import { StatusBackButton, StatusChip, TimelineDot } from "@/app/dashboard/components/status/timeline-ui";
@@ -455,14 +456,7 @@ function StatusBadgeControl({
 }
 
 function PdfFileChip({ filename }: { filename: string }) {
-  return (
-    <div className="inline-flex max-w-full items-center gap-[10px] rounded-[8px] bg-[rgba(38,43,67,0.06)] px-[10px] py-[5px]">
-      <span className="inline-flex h-5 min-w-4 items-center justify-center rounded-[3px] bg-[#d61010] px-[2px] text-[8px] font-bold leading-none text-white">
-        PDF
-      </span>
-      <p className="min-w-0 truncate text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.7)]" title={filename}>{filename}</p>
-    </div>
-  );
+  return <FilePreviewPill label={filename} />;
 }
 
 function DataRow({ label, value }: { label: string; value: string | null | undefined }) {
@@ -535,7 +529,7 @@ export default function AdminStatusDetailPage() {
   const [timelineRejectReasonError, setTimelineRejectReasonError] = useState<string | null>(null);
   const [timelineRejectSuratFile, setTimelineRejectSuratFile] = useState<File | null>(null);
   const [showDataModal, setShowDataModal] = useState(false);
-  const [pdfPreview, setPdfPreview] = useState<{ url: string; filename: string } | null>(null);
+  const [pdfPreview, setPdfPreview] = useState<FilePreviewState | null>(null);
   const [selectedUploadFile, setSelectedUploadFile] = useState<{
     name: string;
     action: StepAction["type"];
@@ -589,7 +583,10 @@ export default function AdminStatusDetailPage() {
   useEffect(() => {
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
-        setPdfPreview(null);
+        setPdfPreview((current) => {
+          releaseFilePreview(current);
+          return null;
+        });
       }
     }
 
@@ -600,15 +597,17 @@ export default function AdminStatusDetailPage() {
   const openPdfPreview = useCallback(async (url: string, filename: string) => {
     try {
       const objectUrl = await fetchProtectedFileObjectUrl(url);
-      setPdfPreview({ url: objectUrl, filename });
+      setPdfPreview((current) => {
+        releaseFilePreview(current);
+        return { url: objectUrl, title: filename };
+      });
     } catch (error) {
       showToast(getApiErrorMessage(error, "Gagal membuka file."), "error");
     }
   }, [showToast]);
 
   useEffect(() => {
-    if (!pdfPreview?.url.startsWith("blob:")) return;
-    return () => URL.revokeObjectURL(pdfPreview.url);
+    return () => releaseFilePreview(pdfPreview);
   }, [pdfPreview]);
 
   useEffect(() => {
@@ -768,7 +767,14 @@ export default function AdminStatusDetailPage() {
           );
           break;
         case "upload_pencairan":
-          await adminPengajuanApi.uploadBuktiPencairan(data.pengajuan_id, file);
+          await adminPengajuanApi.uploadBuktiPencairan(
+            data.pengajuan_id,
+            {
+              total_dana: String(data.paket_fasilitasi?.nilai_bantuan ?? data.total_pengajuan_dana ?? "0"),
+              tanggal_pencairan: new Date().toISOString().split("T")[0],
+            },
+            file,
+          );
           break;
         case "upload_pengiriman":
           await adminPengajuanApi.uploadBuktiPengiriman(
@@ -799,14 +805,7 @@ export default function AdminStatusDetailPage() {
     if (!selectedUploadFile || selectedUploadFile.action !== actionType) return null;
 
     return (
-      <div className="inline-flex max-w-full items-center gap-2 rounded-[8px] border border-[rgba(38,43,67,0.14)] bg-[rgba(38,43,67,0.04)] px-3 py-2">
-        <span className="inline-flex h-5 min-w-4 items-center justify-center rounded-[3px] bg-[#d61010] px-[2px] text-[8px] font-bold leading-none text-white">
-          FILE
-        </span>
-        <p className="truncate text-[14px] leading-5 text-[rgba(38,43,67,0.72)]" title={selectedUploadFile.name}>
-          File dipilih: <span className="font-medium text-[rgba(38,43,67,0.9)]">{selectedUploadFile.name}</span>
-        </p>
-      </div>
+      <SelectedFileBadge filename={selectedUploadFile.name} />
     );
   }
 
@@ -1466,45 +1465,15 @@ export default function AdminStatusDetailPage() {
         </div>
       )}
 
-      {/* PDF Preview Modal */}
-      {pdfPreview ? (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 px-4 py-6"
-          onClick={() => setPdfPreview(null)}
-        >
-          <div
-            className="flex h-full max-h-[92vh] w-full max-w-[1000px] flex-col overflow-hidden rounded-[14px] bg-white shadow-[0_24px_60px_rgba(22,35,71,0.22)]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[rgba(38,43,67,0.10)] px-4 py-3 sm:px-6">
-              <p className="truncate pr-4 text-[15px] font-medium text-[rgba(38,43,67,0.9)]">{pdfPreview.filename}</p>
-              <div className="flex items-center gap-2">
-                <a
-                  href={pdfPreview.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex h-[34px] items-center justify-center rounded-[8px] border border-[rgba(38,43,67,0.2)] px-3 text-[13px] font-medium text-[rgba(38,43,67,0.78)] hover:bg-[rgba(38,43,67,0.04)]"
-                >
-                  Buka Tab Baru
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setPdfPreview(null)}
-                  className="inline-flex size-8 items-center justify-center rounded-full text-[rgba(38,43,67,0.5)] hover:bg-[rgba(38,43,67,0.06)]"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            <iframe
-              src={pdfPreview.url}
-              title={`Preview ${pdfPreview.filename}`}
-              className="h-full w-full bg-[rgba(38,43,67,0.03)]"
-            />
-          </div>
-        </div>
-      ) : null}
+      <FilePreviewModal
+        preview={pdfPreview}
+        onClose={() => {
+          setPdfPreview((current) => {
+            releaseFilePreview(current);
+            return null;
+          });
+        }}
+      />
 
       {/* Hidden file input for uploads */}
       <input

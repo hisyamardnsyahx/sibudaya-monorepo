@@ -28,6 +28,7 @@ import { setPendingSertifikatNikFile } from "@/app/lib/pengajuan-draft-store";
 import type { Lembaga, PaketFasilitasi, Pengajuan } from "@/app/lib/types";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
+const PROFILE_LOCKED_HELPER = "Data ini mengikuti profil lembaga. Ubah melalui halaman profil jika ada perubahan.";
 const STATIC_PENTAS_PAKET_LIST: PaketFasilitasi[] = [
   {
     paket_id: "",
@@ -188,15 +189,18 @@ export default function AjukanFasilitasiFormPage() {
 
         if (lem) {
           setLembaga(lem);
-          nextValues.namaLembaga = nextValues.namaLembaga || lem.nama_lembaga;
-          nextValues.jenisKesenian = nextValues.jenisKesenian || lem.jenis_kesenian;
+          nextValues.namaLembaga = lem.nama_lembaga || nextValues.namaLembaga;
+          nextValues.jenisKesenian = (lem.jenis_lembaga || lem.jenis_kesenian) || nextValues.jenisKesenian;
+          if (nextValues.jenisKesenian && !dynamicOptions.includes(nextValues.jenisKesenian)) {
+            dynamicOptions.push(nextValues.jenisKesenian);
+          }
           if (lem.sertifikat_nik || lem.sertifikat_file) {
-            nextValues.nik = nextValues.nik || lem.sertifikat_nik?.nomor_nik || lem.nik_lembaga || "";
-            nextValues.nikTanggalTerbit = nextValues.nikTanggalTerbit || toDateInput(lem.sertifikat_nik?.tanggal_terbit);
+            nextValues.nik = lem.sertifikat_nik?.nomor_nik || lem.nik_lembaga || nextValues.nik;
+            nextValues.nikTanggalTerbit = toDateInput(lem.sertifikat_nik?.tanggal_terbit) || nextValues.nikTanggalTerbit;
             nextValues.nikTanggalBerlakuSampai =
-              nextValues.nikTanggalBerlakuSampai ||
               toDateInput(lem.sertifikat_nik?.tanggal_berlaku_sampai) ||
-              toDateInput(lem.masa_berlaku_sampai);
+              toDateInput(lem.masa_berlaku_sampai) ||
+              nextValues.nikTanggalBerlakuSampai;
           }
         }
 
@@ -337,6 +341,8 @@ export default function AjukanFasilitasiFormPage() {
                     type="text"
                     placeholder="Masukan nama lembaga"
                     value={field.value}
+                    disabled={Boolean(lembaga?.nama_lembaga)}
+                    tooltip={lembaga?.nama_lembaga ? PROFILE_LOCKED_HELPER : undefined}
                     isError={!!errors.namaLembaga}
                     onChange={(e) => {
                       field.onChange(e.target.value);
@@ -359,6 +365,8 @@ export default function AjukanFasilitasiFormPage() {
                     placeholder="Pilih jenis kesenian lembaga"
                     options={jenisKesenianOptions}
                     value={field.value}
+                    disabled={Boolean(lembaga?.jenis_lembaga || lembaga?.jenis_kesenian)}
+                    tooltip={lembaga?.jenis_lembaga || lembaga?.jenis_kesenian ? PROFILE_LOCKED_HELPER : undefined}
                     isError={!!errors.jenisKesenian}
                     onChange={(e) => {
                       field.onChange(e.target.value);
@@ -382,6 +390,8 @@ export default function AjukanFasilitasiFormPage() {
                     type="text"
                     placeholder="Masukan NIK"
                     value={field.value}
+                    disabled={Boolean(lembaga?.sertifikat_nik?.nomor_nik || lembaga?.nik_lembaga)}
+                    tooltip={lembaga?.sertifikat_nik?.nomor_nik || lembaga?.nik_lembaga ? PROFILE_LOCKED_HELPER : undefined}
                     isError={!!errors.nik}
                     onChange={(e) => {
                       field.onChange(e.target.value);
@@ -398,6 +408,8 @@ export default function AjukanFasilitasiFormPage() {
                 id="sertifikatNik"
                 name="sertifikatNik"
                 accept=".pdf,application/pdf"
+                disabled={Boolean(lembaga?.sertifikat_nik || lembaga?.sertifikat_file)}
+                tooltip={lembaga?.sertifikat_nik || lembaga?.sertifikat_file ? PROFILE_LOCKED_HELPER : undefined}
                 isError={!!sertifikatError}
                 onChange={(e) => {
                   const f = (e.target as HTMLInputElement).files?.[0] ?? null;
@@ -417,7 +429,7 @@ export default function AjukanFasilitasiFormPage() {
                   setSertifikatError(null);
                 }}
               />
-              {sertifikatError ? <ErrorText>{sertifikatError}</ErrorText> : <HelperText>{lembaga?.sertifikat_nik ? "Biarkan kosong jika tidak mengganti sertifikat yang sudah terdaftar" : "Format file PDF dengan ukuran maksimal 10mb"}</HelperText>}
+              {sertifikatError ? <ErrorText>{sertifikatError}</ErrorText> : <HelperText>Format file PDF dengan ukuran maksimal 10mb</HelperText>}
             </div>
 
             <div>
@@ -430,6 +442,8 @@ export default function AjukanFasilitasiFormPage() {
                     id="nikTanggalTerbit"
                     name={field.name}
                     value={field.value}
+                    disabled={Boolean(lembaga?.sertifikat_nik?.tanggal_terbit)}
+                    tooltip={lembaga?.sertifikat_nik?.tanggal_terbit ? PROFILE_LOCKED_HELPER : undefined}
                     isError={!!errors.nikTanggalTerbit}
                     onChange={(e) => {
                       field.onChange(e.target.value);
@@ -451,6 +465,8 @@ export default function AjukanFasilitasiFormPage() {
                     id="nikTanggalBerlakuSampai"
                     name={field.name}
                     value={field.value}
+                    disabled={Boolean(lembaga?.sertifikat_nik?.tanggal_berlaku_sampai || lembaga?.masa_berlaku_sampai)}
+                    tooltip={lembaga?.sertifikat_nik?.tanggal_berlaku_sampai || lembaga?.masa_berlaku_sampai ? PROFILE_LOCKED_HELPER : undefined}
                     isError={!!errors.nikTanggalBerlakuSampai}
                     onChange={(e) => {
                       field.onChange(e.target.value);
