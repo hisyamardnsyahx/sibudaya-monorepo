@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 export class NotifikasiService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private readonly senderEmailPattern = /Dari:\s*([^\s)]+@[^\s)]+)/gi;
+
   private withSenderContext(
     judul: string,
     pesan: string,
@@ -55,14 +57,70 @@ export class NotifikasiService {
         first_name: true,
         last_name: true,
         email: true,
+        lembaga_budaya: {
+          select: { nama_lembaga: true },
+        },
       },
     });
 
     if (!user) return null;
 
+    const lembagaName = user.lembaga_budaya?.nama_lembaga?.trim();
+    if (lembagaName) return lembagaName;
+
     const fullName = `${user.first_name ?? ''} ${user.last_name ?? ''}`.trim();
     if (fullName) return fullName;
     return user.email;
+  }
+
+  private collectSenderEmails(
+    notifications: { judul: string; pesan: string }[],
+  ): string[] {
+    const emails = new Set<string>();
+
+    for (const item of notifications) {
+      const text = `${item.judul} ${item.pesan}`;
+      for (const match of text.matchAll(this.senderEmailPattern)) {
+        emails.add(match[1].toLowerCase());
+      }
+    }
+
+    return [...emails];
+  }
+
+  private async getSenderNameByEmail(emails: string[]) {
+    if (emails.length === 0) return new Map<string, string>();
+
+    const users = await this.prisma.users.findMany({
+      where: { email: { in: emails } },
+      select: {
+        email: true,
+        lembaga_budaya: {
+          select: { nama_lembaga: true },
+        },
+      },
+    });
+
+    const senderNameByEmail = new Map<string, string>();
+
+    for (const user of users) {
+      const lembagaName = user.lembaga_budaya?.nama_lembaga?.trim();
+      if (lembagaName) {
+        senderNameByEmail.set(user.email.toLowerCase(), lembagaName);
+      }
+    }
+
+    return senderNameByEmail;
+  }
+
+  private replaceStoredSenderEmail(
+    text: string,
+    senderNameByEmail: Map<string, string>,
+  ) {
+    return text.replace(this.senderEmailPattern, (match, email: string) => {
+      const senderName = senderNameByEmail.get(email.toLowerCase());
+      return senderName ? match.replace(email, senderName) : match;
+    });
   }
 
   async kirim(userId: string, judul: string, pesan: string) {
@@ -102,7 +160,18 @@ export class NotifikasiService {
       return { message: 'Tidak ada notifikasi tersedia', data: [] };
     }
 
-    return { total: data.length, data };
+    const senderNameByEmail = await this.getSenderNameByEmail(
+      this.collectSenderEmails(data),
+    );
+
+    return {
+      total: data.length,
+      data: data.map((item) => ({
+        ...item,
+        judul: this.replaceStoredSenderEmail(item.judul, senderNameByEmail),
+        pesan: this.replaceStoredSenderEmail(item.pesan, senderNameByEmail),
+      })),
+    };
   }
 
   async bacaNotifikasi(notifikasiId: string, userId: string) {
