@@ -6,9 +6,10 @@ import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
 import { displayDiyRegionValue } from "@/app/lib/diy-wilayah";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
+import { phoneNumberSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
-import { getKepalaFullName, getKepalaKtpPath, getKepalaNik, splitKepalaFullName } from "@/app/lib/lembaga-profile";
+import { getKepalaKtpPath, getKepalaNik } from "@/app/lib/lembaga-profile";
 import { formatDateWib } from "@/app/lib/profile-display";
 import type { Lembaga, SafeUser, UpdateMyProfileDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
@@ -28,7 +29,8 @@ type LembagaAccountForm = {
 };
 
 type KepalaForm = {
-  namaKepala: string;
+  namaDepan: string;
+  namaBelakang: string;
   nikKepala: string;
 };
 
@@ -53,7 +55,8 @@ const EMPTY_LEMBAGA_ACCOUNT_FORM: LembagaAccountForm = {
 };
 
 const EMPTY_KEPALA_FORM: KepalaForm = {
-  namaKepala: "",
+  namaDepan: "",
+  namaBelakang: "",
   nikKepala: "",
 };
 
@@ -130,7 +133,8 @@ function toLembagaAccountForm(lembaga: Lembaga | null): LembagaAccountForm {
 
 function toKepalaForm(lembaga: Lembaga | null): KepalaForm {
   return {
-    namaKepala: getKepalaFullName(lembaga),
+    namaDepan: lembaga?.kepala_lembaga?.nama_depan ?? lembaga?.kepala_nama_depan ?? "",
+    namaBelakang: lembaga?.kepala_lembaga?.nama_belakang ?? lembaga?.kepala_nama_belakang ?? "",
     nikKepala: getKepalaNik(lembaga),
   };
 }
@@ -401,6 +405,11 @@ export default function MyProfilePage() {
       return;
     }
 
+    if (editForm.phone.trim() && !phoneNumberSchema.safeParse(editForm.phone).success) {
+      setEditError("Nomor HP hanya boleh berisi angka.");
+      return;
+    }
+
     const payload: UpdateMyProfileDto = {
       first_name: editForm.firstName.trim(),
       last_name: editForm.lastName.trim(),
@@ -490,8 +499,8 @@ export default function MyProfilePage() {
     event.preventDefault();
     setKepalaError(null);
 
-    if (!kepalaForm.namaKepala.trim() || !kepalaForm.nikKepala.trim()) {
-      setKepalaError("Nama kepala lembaga dan NIK kepala wajib diisi.");
+    if (!kepalaForm.namaDepan.trim() || !kepalaForm.namaBelakang.trim() || !kepalaForm.nikKepala.trim()) {
+      setKepalaError("Nama depan, nama belakang, dan NIK kepala wajib diisi.");
       return;
     }
 
@@ -500,10 +509,13 @@ export default function MyProfilePage() {
       return;
     }
 
-    const nama = splitKepalaFullName(kepalaForm.namaKepala);
     setSubmittingKepala(true);
     try {
-      await lembagaApi.updateKepalaLembaga({ ...nama, nik_ktp: kepalaForm.nikKepala.trim() }, ktpFile ?? undefined);
+      await lembagaApi.updateKepalaLembaga({
+        nama_depan: kepalaForm.namaDepan.trim(),
+        nama_belakang: kepalaForm.namaBelakang.trim(),
+        nik_ktp: kepalaForm.nikKepala.trim(),
+      }, ktpFile ?? undefined);
       const refreshed = await lembagaApi.getMe();
       setLembagaProfile(refreshed);
       setKepalaForm(toKepalaForm(refreshed));
@@ -719,7 +731,8 @@ export default function MyProfilePage() {
               <form onSubmit={handleKepalaSubmit} className="rounded-2xl border border-[rgba(38,43,67,0.12)] bg-white p-5 shadow-[0_4px_18px_rgba(38,43,67,0.08)] sm:p-8">
                 <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Kepala Lembaga</p>
                 <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-                  <TextField label="Nama Kepala Lembaga" value={kepalaForm.namaKepala} onChange={(value) => setKepalaForm((prev) => ({ ...prev, namaKepala: value }))} />
+                  <TextField label="Nama Depan" value={kepalaForm.namaDepan} onChange={(value) => setKepalaForm((prev) => ({ ...prev, namaDepan: value }))} />
+                  <TextField label="Nama Belakang" value={kepalaForm.namaBelakang} onChange={(value) => setKepalaForm((prev) => ({ ...prev, namaBelakang: value }))} />
                   <TextField label="NIK Kepala" value={kepalaForm.nikKepala} onChange={(value) => setKepalaForm((prev) => ({ ...prev, nikKepala: value }))} />
                   <FileActionField label="KTP" currentPath={getKepalaKtpPath(lembagaProfile)} fallbackLabel="KTP Kepala Lembaga" fileName={ktpFile?.name ?? ""} onPreview={openFilePreview} onChange={handleKtpChange} />
                 </div>

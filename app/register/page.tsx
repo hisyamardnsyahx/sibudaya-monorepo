@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { authApi, fasilitasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById } from "@/app/lib/diy-wilayah";
-import { kepalaNikKtpSchema } from "@/app/lib/form-schemas";
+import { kepalaNikKtpSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
 import type { JenisLembagaMaster, RegionItem, RegisterDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
@@ -189,11 +189,8 @@ export default function RegisterPage() {
         newErrors.email = "Format email tidak valid.";
       }
 
-      if (!isFilled(form.no_hp)) {
-        newErrors.no_hp = "Nomor HP wajib diisi.";
-      } else if (!/^\d+$/.test(form.no_hp)) {
-        newErrors.no_hp = "Nomor HP hanya boleh berisi angka.";
-      }
+      const phoneResult = phoneNumberSchema.safeParse(form.no_hp);
+      if (!phoneResult.success) newErrors.no_hp = phoneResult.error.issues[0]?.message ?? "Nomor HP tidak valid.";
 
       if (!isFilled(form.password)) {
         newErrors.password = "Password wajib diisi.";
@@ -574,7 +571,7 @@ export default function RegisterPage() {
                     {renderError('email')}
                   </div>
                   <div>
-                    <input type="tel" placeholder="Nomor Hp. Aktif" required className={InputClass} value={form.no_hp} onChange={(e) => updateField("no_hp", e.target.value)} />
+                    <input type="tel" inputMode="numeric" pattern="[0-9]*" placeholder="Nomor Hp. Aktif" required className={InputClass} value={form.no_hp} onChange={(e) => updateField("no_hp", e.target.value)} />
                     {renderError('no_hp')}
                   </div>
                   

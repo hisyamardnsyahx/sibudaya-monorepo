@@ -69,8 +69,8 @@ function createStepThreeSchema(jenisId: number) {
 
     if (!data.nomorHp.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP wajib diisi" });
-    } else if (!/^[0-9+\-\s]{8,15}$/.test(data.nomorHp.trim())) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Format nomor HP tidak valid" });
+    } else if (!/^\d{8,15}$/.test(data.nomorHp.trim())) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP hanya boleh berisi angka" });
     }
 
     if (!data.email.trim()) {
@@ -320,7 +320,7 @@ export default function AjukanFasilitasiFormStep3Page() {
         String(get(formData, "selectedPaket", "")) ||
         paketList.find((paket) => paket.paket_id === selectedPaketId)?.nama_paket ||
         "";
-      const normalizedPhone = values.nomorHp.trim().replace(/[\s-]+/g, "");
+      const normalizedPhone = values.nomorHp.trim();
 
       const pendingSertifikatNikFile = getPendingSertifikatNikFile();
       const hasExistingSertifikat = Boolean(get(formData, "hasExistingSertifikat", false));
@@ -389,7 +389,7 @@ export default function AjukanFasilitasiFormStep3Page() {
         const hibahJenisKegiatan = selectedPaketName.trim();
         const hibahNamaPenerima = String(get(formData, "namaPenerima", "")).trim();
         const hibahEmailPenerima = String(get(formData, "email", "")).trim();
-        const hibahNomorHpPenerima = String(get(formData, "nomorHp", "")).trim().replace(/[\s-]+/g, "");
+        const hibahNomorHpPenerima = String(get(formData, "nomorHp", "")).trim();
 
         if (!hibahJenisKegiatan) {
           throw new Error("Jenis paket fasilitasi hibah wajib dipilih.");
