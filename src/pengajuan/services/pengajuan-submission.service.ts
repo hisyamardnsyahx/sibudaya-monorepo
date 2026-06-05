@@ -28,6 +28,7 @@ export class PengajuanSubmissionService {
     }
 
     const lembaga = await this.getLembagaOrThrow(userId);
+    await this.assertNoActiveSubmission(lembaga.lembaga_id, 1);
 
     const proposalPath =
       this.uploadService.buildFilePathFromMulter(proposalFile);
@@ -132,6 +133,7 @@ export class PengajuanSubmissionService {
     }
 
     const lembaga = await this.getLembagaOrThrow(userId);
+    await this.assertNoActiveSubmission(lembaga.lembaga_id, 2);
 
     const proposalPath =
       this.uploadService.buildFilePathFromMulter(proposalFile);
@@ -235,6 +237,28 @@ export class PengajuanSubmissionService {
     }
 
     return lembaga;
+  }
+
+  private async assertNoActiveSubmission(
+    lembagaId: string,
+    jenisFasilitasiId: number,
+  ) {
+    const existingPengajuan = await this.prisma.pengajuan.findFirst({
+      where: {
+        lembaga_id: lembagaId,
+        jenis_fasilitasi_id: jenisFasilitasiId,
+        status: { notIn: [STATUS.DITOLAK, STATUS.SELESAI] },
+      },
+    });
+
+    if (!existingPengajuan) {
+      return;
+    }
+
+    const jenisLabel = jenisFasilitasiId === 1 ? 'pentas' : 'hibah';
+    throw new BadRequestException(
+      `Anda masih memiliki pengajuan ${jenisLabel} yang sedang diproses. Selesaikan pengajuan tersebut sebelum mengajukan ${jenisLabel} lagi.`,
+    );
   }
 
   private async assertPackageQuotaAvailable(
