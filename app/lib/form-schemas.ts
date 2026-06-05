@@ -15,6 +15,12 @@ export const phoneNumberSchema = z
   .regex(/^\d+$/, "Nomor HP hanya boleh berisi angka")
   .regex(/^08\d{8,13}$/, "Nomor HP harus diawali 08");
 
+export const bankAccountNumberSchema = z
+  .string()
+  .trim()
+  .min(1, "Nomor rekening wajib diisi")
+  .regex(/^\d+$/, "Nomor rekening hanya boleh berisi angka");
+
 export const registerSchema = z
   .object({
     firstName: z.string().trim().min(1, "Nama depan wajib diisi"),

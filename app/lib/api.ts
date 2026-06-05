@@ -999,7 +999,7 @@ function unwrapAdminLembaga(response: AdminLembagaResponse | unknown): ApiRecord
 
 function normalizeAdminLembagaItem(response: AdminLembagaResponse | unknown): AdminLembaga {
   const source = unwrapAdminLembaga(response);
-  const user = readObject(source, ["user", "akun"]);
+  const user = readObject(source, ["user", "users", "akun"]);
   const lembaga = readObject(source, ["lembaga_budaya", "lembaga", "profile"]);
   const userLembaga = readObject(user, ["lembaga_budaya", "lembaga", "profile"]);
   const lembagaSources = [source, lembaga, userLembaga, user];
@@ -1008,7 +1008,11 @@ function normalizeAdminLembagaItem(response: AdminLembagaResponse | unknown): Ad
 
   return {
     ...(source as unknown as AdminLembaga),
-    user: isApiRecord(source.user) ? (source.user as unknown as AdminLembaga["user"]) : undefined,
+    user: isApiRecord(source.user)
+      ? (source.user as unknown as AdminLembaga["user"])
+      : isApiRecord(source.users)
+        ? (source.users as unknown as AdminLembaga["user"])
+        : undefined,
     sertifikat_nik: isApiRecord(source.sertifikat_nik)
       ? (source.sertifikat_nik as unknown as AdminLembaga["sertifikat_nik"])
       : isApiRecord(sertifikatNik)
@@ -1036,7 +1040,12 @@ function normalizeAdminLembagaItem(response: AdminLembagaResponse | unknown): Ad
     nomor_rekening: readString(source, ["nomor_rekening", "nomorRekening"]),
     nama_pemegang_rekening: readString(source, ["nama_pemegang_rekening", "namaPemegangRekening"]),
     nama_bank: readString(source, ["nama_bank", "namaBank"]),
+    avatar: readString(source, ["avatar", "avatar_url", "avatar_file"]) ?? readString(user, ["avatar", "avatar_url", "avatar_file"]),
   };
+}
+
+export function normalizeAdminLembagaForTest(response: AdminLembagaResponse | unknown): AdminLembaga {
+  return normalizeAdminLembagaItem(response);
 }
 
 function normalizeAdminLembagaList(response: AdminLembagaListResponse): AdminLembaga[] {
@@ -1089,12 +1098,6 @@ export const adminLembagaApi = {
       formData,
       "PATCH",
     ).then(normalizeAdminLembaga);
-  },
-
-  uploadAvatar(lembagaId: string, avatar: File): Promise<AdminLembaga> {
-    const formData = new FormData();
-    formData.append("avatar", avatar);
-    return apiMultipartFetch<AdminLembagaResponse>(`/admin/lembaga/${lembagaId}/avatar`, formData, "PATCH").then(normalizeAdminLembaga);
   },
 
   resetPassword(lembagaId: string, dto: ResetLembagaPasswordDto): Promise<{ message?: string }> {

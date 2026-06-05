@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
@@ -32,15 +32,6 @@ function DeleteIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M17 6h5v2h-2v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8H2V6h5V3a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v3ZM6 8v12h12V8H6Zm3 3h2v6H9v-6Zm4 0h2v6h-2v-6ZM9 4v2h6V4H9Z" fill="currentColor" />
-    </svg>
-  );
-}
-
-function CameraIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2v11Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" stroke="currentColor" strokeWidth="2" />
     </svg>
   );
 }
@@ -188,6 +179,11 @@ function getAccountField(lembaga: AdminLembaga, key: "email" | "no_telp"): strin
   return String(lembaga[key === "no_telp" ? "no_hp" : "email"] ?? lembaga.user?.[key] ?? "");
 }
 
+function keepDetailValue<T>(current: T | null | undefined, detail: T | null | undefined): T | null | undefined {
+  if (typeof detail === "string") return detail.trim() ? detail : current;
+  return detail ?? current;
+}
+
 function mergeLembagaData(current: AdminLembaga, detail: AdminLembaga): AdminLembaga {
   return {
     ...current,
@@ -201,6 +197,10 @@ function mergeLembagaData(current: AdminLembaga, detail: AdminLembaga): AdminLem
     riwayat_pentas: detail.riwayat_pentas ?? current.riwayat_pentas,
     riwayat_hibah: detail.riwayat_hibah ?? current.riwayat_hibah,
     statistik: detail.statistik ?? current.statistik,
+    kepala_nama_depan: keepDetailValue(current.kepala_nama_depan, detail.kepala_nama_depan),
+    kepala_nama_belakang: keepDetailValue(current.kepala_nama_belakang, detail.kepala_nama_belakang),
+    kepala_nik_ktp: keepDetailValue(current.kepala_nik_ktp, detail.kepala_nik_ktp),
+    kepala_file_ktp: keepDetailValue(current.kepala_file_ktp, detail.kepala_file_ktp),
   };
 }
 
@@ -443,7 +443,6 @@ function ProtectedImage({ path, alt, className }: { path: string; alt: string; c
 
 export default function LembagaBudayaPage() {
   const { showToast } = useToast();
-  const avatarInputRef = useRef<HTMLInputElement | null>(null);
   const [lembagaList, setLembagaList] = useState<AdminLembaga[]>([]);
   const [selectedLembaga, setSelectedLembaga] = useState<AdminLembaga | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -572,22 +571,6 @@ export default function LembagaBudayaPage() {
       showToast(getApiErrorMessage(error, "Gagal memperbarui informasi lembaga."), "error");
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const uploadAvatar = async (file: File | null) => {
-    if (!selectedLembaga || !file) return;
-    setIsSaving(true);
-    try {
-      const updated = await adminLembagaApi.uploadAvatar(selectedLembaga.lembaga_id, file);
-      setSelectedLembaga(updated);
-      setLembagaList((rows) => rows.map((item) => (item.lembaga_id === updated.lembaga_id ? updated : item)));
-      showToast("Avatar lembaga berhasil diunggah.", "success");
-    } catch (error) {
-      showToast(getApiErrorMessage(error, "Gagal mengunggah avatar lembaga."), "error");
-    } finally {
-      setIsSaving(false);
-      if (avatarInputRef.current) avatarInputRef.current.value = "";
     }
   };
 
@@ -804,15 +787,6 @@ export default function LembagaBudayaPage() {
                     <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-2xl bg-[#dce3fc] text-[32px] font-bold text-[#c23513]">
                       {avatarPath ? <ProtectedImage path={avatarPath} alt="" className="h-full w-full object-cover" /> : initials(selectedLembaga.nama_lembaga)}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => avatarInputRef.current?.click()}
-                      disabled={isSaving}
-                      className="absolute -bottom-2 -right-2 flex size-9 items-center justify-center rounded-full border-2 border-white bg-[#c23513] text-white shadow-[0_4px_14px_rgba(38,43,67,0.22)] transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
-                      aria-label="Ubah avatar lembaga"
-                    >
-                      <CameraIcon />
-                    </button>
                   </div>
                   <div className="flex min-w-0 flex-col gap-2">
                     <h2 className="break-words text-[24px] font-semibold leading-8 text-[rgba(38,43,67,0.9)] sm:text-[26px]">{selectedLembaga.nama_lembaga}</h2>
@@ -830,7 +804,6 @@ export default function LembagaBudayaPage() {
                 >
                   <DeleteIcon /> Hapus Akun
                 </button>
-                <input ref={avatarInputRef} type="file" accept="image/*" className="sr-only" onChange={(event) => void uploadAvatar(event.target.files?.[0] ?? null)} />
               </div>
             </section>
 

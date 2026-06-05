@@ -1,5 +1,4 @@
 export type RiwayatFasilitasiExportRow = {
-  id: string;
   kegiatan: string;
   tanggal: string;
   statusLabel: string;
@@ -69,7 +68,7 @@ function buildWorksheetXml(rows: RiwayatFasilitasiExportRow[], options: RiwayatF
   const sheetRows: string[] = [];
 
   sheetRows.push(rowXml(1, [stringCell("A1", options.title, 1)]));
-  sheetRows.push(rowXml(2, Array.from({ length: 8 }, (_, index) => emptyCell(`${columnName(index + 1)}2`, 2))));
+  sheetRows.push(rowXml(2, Array.from({ length: 7 }, (_, index) => emptyCell(`${columnName(index + 1)}2`, 2))));
   sheetRows.push(rowXml(3, [stringCell("A3", "Rentang Tanggal", 3), stringCell("B3", options.dateRangeLabel, 4)]));
   sheetRows.push(rowXml(4, [stringCell("A4", "Kategori", 3), stringCell("B4", options.categoryLabel, 4)]));
   sheetRows.push(rowXml(5, [stringCell("A5", "Total Pengajuan", 3), numberCell("B5", rows.length, 5)]));
@@ -80,16 +79,15 @@ function buildWorksheetXml(rows: RiwayatFasilitasiExportRow[], options: RiwayatF
     sheetRows.push(rowXml(rowNumber, [stringCell(`A${rowNumber}`, packageItem.label, 3), numberCell(`B${rowNumber}`, countPackage(rows, packageItem.key), 5)]));
   });
   sheetRows.push(rowXml(13, [stringCell("A13", "Total Pengunjung Website", 3), stringCell("B13", options.totalVisitorsLabel ?? "-", 6)]));
-  sheetRows.push(rowXml(14, Array.from({ length: 8 }, (_, index) => emptyCell(`${columnName(index + 1)}14`, 2))));
+  sheetRows.push(rowXml(14, Array.from({ length: 7 }, (_, index) => emptyCell(`${columnName(index + 1)}14`, 2))));
   sheetRows.push(rowXml(15, [
     stringCell("A15", "No", 7),
-    stringCell("B15", "ID Pengajuan", 8),
-    stringCell("C15", "Nama Kegiatan / Lembaga", 9),
-    stringCell("D15", "Tanggal Pengajuan", 8),
-    stringCell("E15", "Jenis Paket", 8),
-    stringCell("F15", "Alokasi Dana (Rp)", 8),
-    stringCell("G15", "Status Validasi", 8),
-    stringCell("H15", "Keterangan/Alasan Penolakan", 8),
+    stringCell("B15", "Nama Kegiatan / Lembaga", 9),
+    stringCell("C15", "Tanggal Pengajuan", 8),
+    stringCell("D15", "Jenis Paket", 8),
+    stringCell("E15", "Alokasi Dana (Rp)", 8),
+    stringCell("F15", "Status Validasi", 8),
+    stringCell("G15", "Keterangan/Alasan Penolakan", 8),
   ]));
 
   rows.forEach((row, index) => {
@@ -97,13 +95,12 @@ function buildWorksheetXml(rows: RiwayatFasilitasiExportRow[], options: RiwayatF
     const statusStyle = row.statusLabel === "Ditolak" ? 11 : row.statusLabel === "Selesai" ? 10 : 8;
     sheetRows.push(rowXml(rowNumber, [
       numberCell(`A${rowNumber}`, index + 1, 12),
-      stringCell(`B${rowNumber}`, row.id, 12),
-      stringCell(`C${rowNumber}`, row.kegiatan, 13),
-      stringCell(`D${rowNumber}`, row.tanggal, 12),
-      stringCell(`E${rowNumber}`, row.paket, 13),
-      numberCell(`F${rowNumber}`, row.amount, 14),
-      stringCell(`G${rowNumber}`, row.statusLabel, statusStyle),
-      stringCell(`H${rowNumber}`, row.note || "-", 13),
+      stringCell(`B${rowNumber}`, row.kegiatan, 13),
+      stringCell(`C${rowNumber}`, row.tanggal, 12),
+      stringCell(`D${rowNumber}`, row.paket, 13),
+      numberCell(`E${rowNumber}`, row.amount, 14),
+      stringCell(`F${rowNumber}`, row.statusLabel, statusStyle),
+      stringCell(`G${rowNumber}`, row.note || "-", 13),
     ]));
   });
 
@@ -113,10 +110,9 @@ function buildWorksheetXml(rows: RiwayatFasilitasiExportRow[], options: RiwayatF
     emptyCell(`B${totalRow}`, 16),
     emptyCell(`C${totalRow}`, 16),
     emptyCell(`D${totalRow}`, 16),
-    emptyCell(`E${totalRow}`, 16),
-    numberCell(`F${totalRow}`, totalBudget, 17),
+    numberCell(`E${totalRow}`, totalBudget, 17),
+    emptyCell(`F${totalRow}`, 18),
     emptyCell(`G${totalRow}`, 18),
-    emptyCell(`H${totalRow}`, 18),
   ]));
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -124,9 +120,9 @@ function buildWorksheetXml(rows: RiwayatFasilitasiExportRow[], options: RiwayatF
   <sheetPr><outlinePr summaryBelow="0" summaryRight="0"/></sheetPr>
   <sheetViews><sheetView workbookViewId="0"/></sheetViews>
   <sheetFormatPr customHeight="1" defaultColWidth="12.63" defaultRowHeight="16"/>
-  <cols><col customWidth="1" min="1" max="1" width="8"/><col customWidth="1" min="2" max="2" width="24"/><col customWidth="1" min="3" max="3" width="45"/><col customWidth="1" min="4" max="5" width="20"/><col customWidth="1" min="6" max="6" width="22"/><col customWidth="1" min="7" max="7" width="20"/><col customWidth="1" min="8" max="8" width="58"/></cols>
+  <cols><col customWidth="1" min="1" max="1" width="8"/><col customWidth="1" min="2" max="2" width="45"/><col customWidth="1" min="3" max="4" width="20"/><col customWidth="1" min="5" max="5" width="22"/><col customWidth="1" min="6" max="6" width="20"/><col customWidth="1" min="7" max="7" width="58"/></cols>
   <sheetData>${sheetRows.join("")}</sheetData>
-  <mergeCells count="2"><mergeCell ref="A1:H1"/><mergeCell ref="A${totalRow}:E${totalRow}"/></mergeCells>
+  <mergeCells count="2"><mergeCell ref="A1:G1"/><mergeCell ref="A${totalRow}:D${totalRow}"/></mergeCells>
 </worksheet>`;
 }
 

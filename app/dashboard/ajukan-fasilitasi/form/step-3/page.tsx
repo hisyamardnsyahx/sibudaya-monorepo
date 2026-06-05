@@ -36,6 +36,7 @@ import {
   getPendingSertifikatNikFile,
 } from "@/app/lib/pengajuan-draft-store";
 import { buildProtectedFileUrl } from "@/app/lib/file-url";
+import { bankAccountNumberSchema } from "@/app/lib/form-schemas";
 import { useToast } from "@/app/lib/toast-context";
 import type {
   CreatePengajuanPentasDto,
@@ -85,10 +86,9 @@ function createStepThreeSchema(jenisId: number) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["namaBank"], message: "Nama bank wajib diisi" });
     }
 
-    if (!data.nomorRekening.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorRekening"], message: "Nomor rekening wajib diisi" });
-    } else if (!/^\d{8,30}$/.test(data.nomorRekening.trim())) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorRekening"], message: "Format nomor rekening tidak valid" });
+    const bankAccountNumberResult = bankAccountNumberSchema.safeParse(data.nomorRekening);
+    if (!bankAccountNumberResult.success) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorRekening"], message: bankAccountNumberResult.error.issues[0]?.message ?? "Nomor rekening tidak valid" });
     }
 
     if (!data.namaPemegangRekening.trim()) {
