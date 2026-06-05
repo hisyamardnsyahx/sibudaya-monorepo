@@ -40,12 +40,14 @@ import { useToast } from "@/app/lib/toast-context";
 import type {
   CreatePengajuanPentasDto,
   CreatePengajuanHibahDto,
+  Lembaga,
   PaketFasilitasi,
 } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
 const SUBMIT_SUCCESS_NOTICE_KEY = "pengajuan_submit_notice";
+const PROFILE_LOCKED_HELPER = "Data ini mengikuti profil lembaga. Ubah melalui halaman profil jika ada perubahan.";
 
 const stepThreeBaseSchema = z.object({
   nomorHp: z
@@ -145,6 +147,7 @@ export default function AjukanFasilitasiFormStep3Page() {
   } | null>(null);
   const [templateProposalUrl, setTemplateProposalUrl] = useState<string | null>(null);
   const [paketList, setPaketList] = useState<PaketFasilitasi[]>([]);
+  const [lembagaProfile, setLembagaProfile] = useState<Lembaga | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -243,20 +246,32 @@ export default function AjukanFasilitasiFormStep3Page() {
   }
 
   useEffect(() => {
-    const saved = localStorage.getItem(FORM_STORAGE_KEY);
-      if (saved) {
-        const data = JSON.parse(saved);
-      const defaults = {
-        nomorHp: String(get(data, "nomorHp", "")),
-        email: String(get(data, "email", "")),
-        namaBank: String(get(data, "namaBank", "")),
-        nomorRekening: String(get(data, "nomorRekening", "")),
-        namaPemegangRekening: String(get(data, "namaPemegangRekening", "")),
+    let mounted = true;
+
+    async function loadDefaults() {
+      const saved = localStorage.getItem(FORM_STORAGE_KEY);
+      const data = saved ? JSON.parse(saved) : {};
+      const profile = await lembagaApi.getMe().catch(() => null);
+
+      if (!mounted) return;
+
+      setLembagaProfile(profile);
+      reset({
+        nomorHp: profile?.no_hp || String(get(data, "nomorHp", "")),
+        email: profile?.email || String(get(data, "email", "")),
+        namaBank: profile?.nama_bank || String(get(data, "namaBank", "")),
+        nomorRekening: profile?.nomor_rekening || String(get(data, "nomorRekening", "")),
+        namaPemegangRekening: profile?.nama_pemegang_rekening || String(get(data, "namaPemegangRekening", "")),
         totalDana: String(get(data, "totalDana", "")),
-        alamatLembaga: String(get(data, "alamatLembaga", "")),
-      };
-      reset(defaults);
+        alamatLembaga: profile?.alamat || String(get(data, "alamatLembaga", "")),
+      });
     }
+
+    void loadDefaults();
+
+    return () => {
+      mounted = false;
+    };
   }, [reset]);
 
   useEffect(() => {
@@ -313,7 +328,7 @@ export default function AjukanFasilitasiFormStep3Page() {
         throw new Error("Perubahan sertifikat NIK harus melalui admin dinas kebudayaan.");
       }
 
-      const existingLembaga = await lembagaApi.getMe();
+      const existingLembaga = lembagaProfile ?? await lembagaApi.getMe();
       formData.lembagaId = existingLembaga.lembaga_id;
 
       if (pendingSertifikatNikFile) {
@@ -329,21 +344,16 @@ export default function AjukanFasilitasiFormStep3Page() {
         );
       }
 
-      if (jenisId === 1) {
-        await lembagaApi.updateMe({
-          alamat: values.alamatLembaga,
-          no_hp: normalizedPhone,
-          nama_bank: values.namaBank,
-          nomor_rekening: values.nomorRekening,
-          nama_pemegang_rekening: values.namaPemegangRekening,
-        });
-      }
-
       localStorage.setItem(
         FORM_STORAGE_KEY,
         JSON.stringify({
           ...formData,
+          nomorHp: jenisId === 1 ? values.nomorHp : get(formData, "nomorHp"),
+          email: jenisId === 1 ? values.email : get(formData, "email"),
           namaBank: jenisId === 1 ? values.namaBank : get(formData, "namaBank"),
+          nomorRekening: jenisId === 1 ? values.nomorRekening : get(formData, "nomorRekening"),
+          namaPemegangRekening: jenisId === 1 ? values.namaPemegangRekening : get(formData, "namaPemegangRekening"),
+          alamatLembaga: jenisId === 1 ? values.alamatLembaga : get(formData, "alamatLembaga"),
         }),
       );
 
@@ -471,6 +481,8 @@ export default function AjukanFasilitasiFormStep3Page() {
                         type="tel"
                         placeholder="Masukan nomor Hp."
                         value={field.value}
+                        disabled={Boolean(lembagaProfile?.no_hp)}
+                        tooltip={lembagaProfile?.no_hp ? PROFILE_LOCKED_HELPER : undefined}
                         isError={!!errors.nomorHp}
                         onChange={(e) => {
                           field.onChange(e.target.value);
@@ -493,6 +505,8 @@ export default function AjukanFasilitasiFormStep3Page() {
                         type="email"
                         placeholder="Masukan email"
                         value={field.value}
+                        disabled={Boolean(lembagaProfile?.email)}
+                        tooltip={lembagaProfile?.email ? PROFILE_LOCKED_HELPER : undefined}
                         isError={!!errors.email}
                         onChange={(e) => {
                           field.onChange(e.target.value);
@@ -517,6 +531,8 @@ export default function AjukanFasilitasiFormStep3Page() {
                         isError={!!errors.namaBank}
                         searchPlaceholder="Cari nama bank"
                         selectPlaceholder="Pilih bank"
+                        disabled={Boolean(lembagaProfile?.nama_bank)}
+                        tooltip={lembagaProfile?.nama_bank ? PROFILE_LOCKED_HELPER : undefined}
                         onValueChange={(value) => {
                           field.onChange(value);
                           setSubmitError(null);
@@ -540,6 +556,8 @@ export default function AjukanFasilitasiFormStep3Page() {
                         type="text"
                         placeholder="Masukan nomor rekening"
                         value={field.value}
+                        disabled={Boolean(lembagaProfile?.nomor_rekening)}
+                        tooltip={lembagaProfile?.nomor_rekening ? PROFILE_LOCKED_HELPER : undefined}
                         isError={!!errors.nomorRekening}
                         onChange={(e) => {
                           field.onChange(e.target.value);
@@ -564,6 +582,8 @@ export default function AjukanFasilitasiFormStep3Page() {
                         type="text"
                         placeholder="Masukan nama pemegang rekening"
                         value={field.value}
+                        disabled={Boolean(lembagaProfile?.nama_pemegang_rekening)}
+                        tooltip={lembagaProfile?.nama_pemegang_rekening ? PROFILE_LOCKED_HELPER : undefined}
                         isError={!!errors.namaPemegangRekening}
                         onChange={(e) => {
                           field.onChange(e.target.value);
@@ -692,6 +712,8 @@ export default function AjukanFasilitasiFormStep3Page() {
                     placeholder="Masukan alamat lembaga"
                     className="h-17"
                     value={field.value}
+                    disabled={Boolean(lembagaProfile?.alamat)}
+                    tooltip={lembagaProfile?.alamat ? PROFILE_LOCKED_HELPER : undefined}
                     isError={!!errors.alamatLembaga}
                     onChange={(e) => {
                       field.onChange(e.target.value);
@@ -729,13 +751,30 @@ export default function AjukanFasilitasiFormStep3Page() {
               <p className="line-clamp-1 text-[15px] font-medium text-[rgba(38,43,67,0.92)]">
                 {pdfPreview.title}
               </p>
-              <button
-                type="button"
-                onClick={closePdfPreview}
-                className="rounded-lg px-3 py-1.5 text-[13px] font-medium text-[rgba(38,43,67,0.75)] hover:bg-[rgba(38,43,67,0.08)]"
-              >
-                Tutup
-              </button>
+              <div className="flex items-center gap-2">
+                <a
+                  href={pdfPreview.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-lg border border-[#c23513] px-3 py-1.5 text-[13px] font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.08)]"
+                >
+                  Open in new tab
+                </a>
+                <a
+                  href={pdfPreview.url}
+                  download={pdfPreview.title}
+                  className="rounded-lg border border-[rgba(38,43,67,0.18)] px-3 py-1.5 text-[13px] font-medium text-[rgba(38,43,67,0.78)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
+                >
+                  Download
+                </a>
+                <button
+                  type="button"
+                  onClick={closePdfPreview}
+                  className="rounded-lg px-3 py-1.5 text-[13px] font-medium text-[rgba(38,43,67,0.75)] hover:bg-[rgba(38,43,67,0.08)]"
+                >
+                  Tutup
+                </button>
+              </div>
             </div>
 
             <div className="h-[75vh] w-full bg-[rgba(38,43,67,0.04)]">

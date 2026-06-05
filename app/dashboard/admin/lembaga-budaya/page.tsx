@@ -6,9 +6,9 @@ import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
-import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
+import { FilePreviewBadge, FilePreviewModal, FileUploadButton, getFilePreviewTitle, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
+import { DIY_PROVINCE, DIY_REGENCIES, displayDiyRegionValue, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
-import { formatLembagaLocation } from "@/app/lib/lembaga-location";
 
 function SearchIcon() {
   return (
@@ -92,11 +92,6 @@ type TabKey = "informasi" | "keamanan" | "pentas" | "hibah";
 
 type FormState = Required<UpdateAdminLembagaInformasiDto>;
 
-type FilePreviewState = {
-  title: string;
-  url: string;
-};
-
 const emptyForm: FormState = {
   nama_lembaga: "",
   nik_lembaga: "",
@@ -142,8 +137,12 @@ function toDateInput(value?: string | null): string {
   return date.toISOString().slice(0, 10);
 }
 
+function formatKecamatan(value?: string | null): string {
+  return displayDiyRegionValue("kecamatan", value) || "-";
+}
+
 function getLocation(lembaga: AdminLembaga): string {
-  return formatLembagaLocation(lembaga);
+  return formatKecamatan(lembaga.kecamatan);
 }
 
 function getTotalPengajuan(lembaga: AdminLembaga): number {
@@ -174,22 +173,6 @@ function getPengajuanList(lembaga: AdminLembaga | null, jenisFasilitasiId: numbe
 function getStatusLabel(status?: string | null): string {
   if (!status) return "-";
   return status.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase());
-}
-
-function getFilePreviewTitle(path: string, fallback: string): string {
-  const filename = path.split(/[\\/]/).pop()?.split("?")[0];
-  if (!filename) return fallback;
-  try {
-    return decodeURIComponent(filename);
-  } catch {
-    return filename;
-  }
-}
-
-function releaseFilePreview(preview: FilePreviewState | null) {
-  if (preview?.url.startsWith("blob:")) {
-    URL.revokeObjectURL(preview.url);
-  }
 }
 
 function fieldValue(lembaga: AdminLembaga, key: keyof FormState): string {
@@ -395,9 +378,8 @@ function FileField({
         className="flex min-h-[52px] w-full flex-col justify-center gap-2 rounded-lg border border-[rgba(38,43,67,0.16)] px-4 py-2 sm:flex-row sm:items-center sm:justify-between"
       >
         {currentPath ? (
-          <button
-            type="button"
-            disabled={isOpening}
+          <FilePreviewBadge
+            isLoading={isOpening}
             onClick={async () => {
               setIsOpening(true);
               setOpenError("");
@@ -409,57 +391,21 @@ function FileField({
                 setIsOpening(false);
               }
             }}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[#c23513] bg-[rgba(194,53,19,0.06)] px-3 py-1.5 text-[12px] font-semibold text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.12)] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <DocumentListIcon />
-            <span className="min-w-0 truncate">{isOpening ? "Membuka..." : "Preview"}</span>
-          </button>
+          />
         ) : (
           <span className="text-[13px] text-[rgba(38,43,67,0.45)]">Belum ada file</span>
         )}
-        <label className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-[#c23513] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10]">
+        <FileUploadButton
+          accept={accept}
+          onChange={(file) => {
+            setFileName(file?.name ?? "");
+            onChange(file);
+          }}
+        >
           {fileName || "Upload ulang"}
-          <input
-            type="file"
-            accept={accept}
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0] ?? null;
-              setFileName(file?.name ?? "");
-              onChange(file);
-            }}
-          />
-        </label>
+        </FileUploadButton>
       </div>
       {openError ? <p className="mt-1 text-[12px] text-red-600">{openError}</p> : null}
-    </div>
-  );
-}
-
-function FilePreviewModal({ preview, onClose }: { preview: FilePreviewState | null; onClose: () => void }) {
-  if (!preview) return null;
-
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 px-4 py-6">
-      <div className="flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.28)]">
-        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-[rgba(38,43,67,0.12)] px-5">
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold text-[rgba(38,43,67,0.9)]">Preview PDF</p>
-            <p className="truncate text-[12px] text-[rgba(38,43,67,0.55)]">{preview.title}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[22px] leading-none text-[rgba(38,43,67,0.65)] transition-colors hover:bg-[rgba(38,43,67,0.08)]"
-            aria-label="Tutup preview"
-          >
-            ×
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 bg-[rgba(38,43,67,0.04)]">
-          <iframe src={preview.url} title={preview.title} className="h-full w-full border-0 bg-white" />
-        </div>
-      </div>
     </div>
   );
 }
@@ -577,10 +523,12 @@ export default function LembagaBudayaPage() {
   };
 
   const openFilePreview = async (path: string, fallbackTitle: string) => {
+    const title = getFilePreviewTitle(path, fallbackTitle);
     const objectUrl = await fetchProtectedFileObjectUrl(path);
     setFilePreview({
-      title: getFilePreviewTitle(path, fallbackTitle),
+      title,
       url: objectUrl,
+      isImage: isImagePreviewPath(path) || isImagePreviewPath(title),
     });
   };
 
@@ -594,6 +542,12 @@ export default function LembagaBudayaPage() {
 
   const saveInformasi = async () => {
     if (!selectedLembaga) return;
+
+    if (form.kepala_nik_ktp.trim() && form.kepala_nik_ktp.trim().length !== 16) {
+      showToast("NIK kepala lembaga harus 16 karakter.", "warning");
+      return;
+    }
+
     setIsSaving(true);
     try {
       const updated = await adminLembagaApi.updateInformasi(selectedLembaga.lembaga_id, form, {
@@ -758,12 +712,12 @@ export default function LembagaBudayaPage() {
               </div>
 
               <div className="hidden overflow-x-auto md:block">
-                <div className="min-w-[980px] lg:min-w-237.5">
+                <div className="min-w-[1180px]">
                   <div className="flex h-12 border-b border-[rgba(38,43,67,0.12)] bg-[#f5f5f7]">
                     <TableHead className="w-[280px]" label="Nama Lembaga" />
                     <TableHead className="w-[180px]" label="Jenis Lembaga" centered />
-                    <TableHead className="flex-1" label="Lokasi" centered />
-                    <TableHead className="w-[200px]" label="Total Pengajuan" centered />
+                    <TableHead className="w-[340px]" label="Lokasi" centered />
+                    <TableHead className="w-[190px]" label="Total Pengajuan" centered />
                     <TableHead className="w-[160px]" label="Status" centered />
                     <TableHead className="w-[160px]" label="Action" centered />
                   </div>
@@ -789,10 +743,10 @@ export default function LembagaBudayaPage() {
                         <div className="w-[180px] px-5">
                           <p className="truncate text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getJenisLembaga(row) || "-"}</p>
                         </div>
-                        <div className="min-w-0 flex-1 px-5">
-                          <p className="truncate text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getLocation(row)}</p>
+                        <div className="w-[340px] px-5">
+                          <p className="truncate text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]" title={getLocation(row)}>{getLocation(row)}</p>
                         </div>
-                        <div className="w-[200px] px-5">
+                        <div className="w-[190px] px-5">
                           <p className="text-center text-[15px] font-medium leading-5 text-[rgba(38,43,67,0.7)]">{getTotalPengajuan(row)} Pengajuan</p>
                         </div>
                         <div className="flex w-[160px] justify-center px-5">

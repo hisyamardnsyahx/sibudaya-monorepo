@@ -51,7 +51,7 @@ export const kepalaNikKtpSchema = z
   .string()
   .trim()
   .min(1, "NIK KTP wajib diisi.")
-  .max(16, "NIK KTP maksimal 16 karakter.");
+  .length(16, "NIK KTP harus 16 karakter.");
 
 export const requestResetEmailSchema = z.object({
   email: z

@@ -659,7 +659,7 @@ export const adminPengajuanApi = {
     const formData = new FormData();
     formData.append("catatan", catatan);
     formData.append("surat_penolakan", suratFile);
-    return apiMultipartFetch<SurveyLapangan>(`/admin/pengajuan/${pengajuanId}/survey/tolak`, formData);
+    return apiMultipartFetch<SurveyLapangan>(`/admin/pengajuan/${pengajuanId}/survey/tolak`, formData, "PATCH");
   },
 
   /** Upload surat persetujuan */
@@ -722,9 +722,15 @@ export const adminPengajuanApi = {
   },
 
   /** Upload bukti pencairan dana (Pentas) */
-  uploadBuktiPencairan(pengajuanId: string, file: File): Promise<PencairanDana> {
+  uploadBuktiPencairan(
+    pengajuanId: string,
+    dto: { total_dana: string; tanggal_pencairan: string },
+    file: File,
+  ): Promise<PencairanDana> {
     const formData = new FormData();
     formData.append("bukti_transfer", file);
+    formData.append("total_dana", dto.total_dana);
+    formData.append("tanggal_pencairan", dto.tanggal_pencairan);
     return apiMultipartFetch<PencairanDana>(`/admin/pengajuan/${pengajuanId}/pencairan`, formData);
   },
 
@@ -977,6 +983,14 @@ function readObject(source: ApiRecord, keys: string[]): ApiRecord {
   return {};
 }
 
+function readStringFromSources(sources: ApiRecord[], keys: string[]): string | null {
+  for (const source of sources) {
+    const value = readString(source, keys);
+    if (value) return value;
+  }
+  return null;
+}
+
 function unwrapAdminLembaga(response: AdminLembagaResponse | unknown): ApiRecord {
   if (!isApiRecord(response)) return {};
   const wrapped = response.data ?? response.lembaga ?? response.lembaga_budaya;
@@ -986,6 +1000,9 @@ function unwrapAdminLembaga(response: AdminLembagaResponse | unknown): ApiRecord
 function normalizeAdminLembagaItem(response: AdminLembagaResponse | unknown): AdminLembaga {
   const source = unwrapAdminLembaga(response);
   const user = readObject(source, ["user", "akun"]);
+  const lembaga = readObject(source, ["lembaga_budaya", "lembaga", "profile"]);
+  const userLembaga = readObject(user, ["lembaga_budaya", "lembaga", "profile"]);
+  const lembagaSources = [source, lembaga, userLembaga, user];
   const sertifikatNik = readObject(source, ["sertifikat_nik", "sertifikatNik", "sertifikat"]);
   const kepala = readObject(source, ["kepala_lembaga", "kepalaLembaga", "kepala"]);
 
@@ -997,24 +1014,25 @@ function normalizeAdminLembagaItem(response: AdminLembagaResponse | unknown): Ad
       : isApiRecord(sertifikatNik)
         ? (sertifikatNik as unknown as AdminLembaga["sertifikat_nik"])
         : null,
-    nama_lembaga: readString(source, ["nama_lembaga", "namaLembaga", "nama"]) ?? "",
-    jenis_lembaga: readString(source, ["jenis_lembaga", "jenisLembaga"]) ?? readString(source, ["jenis_kesenian", "jenisKesenian"]),
-    jenis_kesenian: readString(source, ["jenis_lembaga", "jenisLembaga"]) ?? readString(source, ["jenis_kesenian", "jenisKesenian"]) ?? "",
-    nik_lembaga: readString(source, ["nik_lembaga", "nikLembaga"]) ?? readString(sertifikatNik, ["nomor_nik", "nomorNik"]),
+    nama_lembaga: readStringFromSources(lembagaSources, ["nama_lembaga", "namaLembaga", "nama"]) ?? "",
+    jenis_lembaga: readStringFromSources(lembagaSources, ["jenis_lembaga", "jenisLembaga"]) ?? readStringFromSources(lembagaSources, ["jenis_kesenian", "jenisKesenian"]),
+    jenis_kesenian: readStringFromSources(lembagaSources, ["jenis_lembaga", "jenisLembaga"]) ?? readStringFromSources(lembagaSources, ["jenis_kesenian", "jenisKesenian"]) ?? "",
+    nik_lembaga: readStringFromSources(lembagaSources, ["nik_lembaga", "nikLembaga"]) ?? readString(sertifikatNik, ["nomor_nik", "nomorNik"]),
     masa_berlaku_sampai:
       readString(source, ["masa_berlaku_sampai", "masaBerlakuSampai", "tanggal_berlaku"])
       ?? readString(sertifikatNik, ["tanggal_berlaku_sampai", "tanggalBerlakuSampai"]),
     email: readString(source, ["email"]) ?? readString(user, ["email"]) ?? "",
     no_hp: readString(source, ["no_hp", "no_telp", "phone"]) ?? readString(user, ["no_telp", "no_hp", "phone"]) ?? "",
+    alamat: readStringFromSources(lembagaSources, ["alamat", "address", "alamat_lengkap", "alamatLengkap"]) ?? "",
     kepala_nik_ktp: readString(source, ["kepala_nik_ktp", "nik_ktp"]) ?? readString(kepala, ["nik_ktp", "nik", "kepala_nik_ktp"]),
     kepala_nama_depan: readString(source, ["kepala_nama_depan", "nama_depan"]) ?? readString(kepala, ["nama_depan", "first_name"]),
     kepala_nama_belakang: readString(source, ["kepala_nama_belakang", "nama_belakang"]) ?? readString(kepala, ["nama_belakang", "last_name"]),
     kepala_file_ktp: readString(source, ["kepala_file_ktp", "file_ktp"]) ?? readString(kepala, ["file_ktp", "ktp_file"]),
-    provinsi: displayDiyRegionValue("provinsi", readString(source, ["provinsi"])),
-    kabupaten_kota: displayDiyRegionValue("kabupaten_kota", readString(source, ["kabupaten_kota", "kabupatenKota"])),
-    kecamatan: displayDiyRegionValue("kecamatan", readString(source, ["kecamatan"])),
-    kelurahan_desa: displayDiyRegionValue("kelurahan_desa", readString(source, ["kelurahan_desa", "kelurahanDesa", "desa_kelurahan"])),
-    kode_pos: readString(source, ["kode_pos", "kodePos"]),
+    provinsi: displayDiyRegionValue("provinsi", readStringFromSources(lembagaSources, ["provinsi", "province", "provinsi_id", "provinsiId"])),
+    kabupaten_kota: displayDiyRegionValue("kabupaten_kota", readStringFromSources(lembagaSources, ["kabupaten_kota", "kabupatenKota", "kabupaten", "kabupaten_id", "kabupatenId", "kota", "kota_id", "kotaId"])),
+    kecamatan: displayDiyRegionValue("kecamatan", readStringFromSources(lembagaSources, ["kecamatan", "kecamatan_id", "kecamatanId", "district", "district_id", "districtId"])),
+    kelurahan_desa: displayDiyRegionValue("kelurahan_desa", readStringFromSources(lembagaSources, ["kelurahan_desa", "kelurahanDesa", "desa_kelurahan", "kelurahan", "desa", "kelurahan_id", "kelurahanId", "desa_id", "desaId"])),
+    kode_pos: readStringFromSources(lembagaSources, ["kode_pos", "kodePos", "postal_code", "postalCode"]),
     nomor_rekening: readString(source, ["nomor_rekening", "nomorRekening"]),
     nama_pemegang_rekening: readString(source, ["nama_pemegang_rekening", "namaPemegangRekening"]),
     nama_bank: readString(source, ["nama_bank", "namaBank"]),

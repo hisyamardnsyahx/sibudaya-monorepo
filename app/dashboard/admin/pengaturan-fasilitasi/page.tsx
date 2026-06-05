@@ -6,6 +6,7 @@ import type { AdminJenisFasilitasi as ApiFasilitasi } from "../../../lib/types";
 import { useToast } from "@/app/lib/toast-context";
 import { buildProtectedFileUrl } from "@/app/lib/file-url";
 import { SelectField } from "@/app/dashboard/components/forms/fields";
+import { FilePreviewPill } from "@/app/dashboard/components/file-preview";
 
 type PdfPreviewState = {
   url: string;
@@ -130,32 +131,6 @@ function UploadIcon() {
         d="M12 12.5858L16.2426 16.8284L14.8284 18.2426L13 16.4142V22H11V16.4142L9.17157 18.2426L7.75736 16.8284L12 12.5858ZM12 2C15.5934 2 18.5544 4.70761 18.9541 8.19395C21.2858 8.83154 23 10.9656 23 13.5C23 16.3688 20.8036 18.7246 18.0006 18.9776L18 17C19.6569 17 21 15.6569 21 14C21 12.3431 19.6569 11 18 11H17V10C17 7.23858 14.7614 5 12 5C9.23858 5 7 7.23858 7 10V11H6C4.34315 11 3 12.3431 3 14C3 15.6569 4.34315 17 6 17L6.00039 18.9776C3.19696 18.7252 1 16.3692 1 13.5C1 10.9656 2.71424 8.83154 5.04648 8.19411C5.44561 4.70761 8.40662 2 12 2Z"
         fill="rgba(38,43,67,0.4)"
       />
-    </svg>
-  );
-}
-
-function PdfIcon() {
-  return (
-    <svg width="16" height="20" viewBox="0 0 16 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <path
-        d="M2 1H10L14 5V19H2V1Z"
-        fill="#E12D2D"
-        stroke="#B31414"
-        strokeWidth="0.6"
-        strokeLinejoin="round"
-      />
-      <path d="M10 1V5H14" fill="#F7A9A9" />
-      <text
-        x="8"
-        y="14"
-        textAnchor="middle"
-        fontSize="4.2"
-        fontWeight="700"
-        fill="white"
-        fontFamily="Arial, sans-serif"
-      >
-        PDF
-      </text>
     </svg>
   );
 }
@@ -1519,21 +1494,13 @@ function DocumentCard({
         </button>
       </div>
       <div className="px-5 pb-5">
-        <div className="inline-flex max-w-full items-center gap-[10px] rounded-lg bg-[rgba(38,43,67,0.06)] px-[10px] py-[5px]">
-          <PdfIcon />
-          {fileUrl ? (
-            <button
-              type="button"
-              onClick={() => onPreview?.(fileUrl, filename)}
-              className="min-w-0 truncate text-left text-[15px] font-medium leading-[22px] text-[#c23513] underline-offset-2 hover:underline"
-              title={filename}
-            >
-              {filename}
-            </button>
-          ) : (
-            <p className="min-w-0 truncate text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.7)]" title={filename}>{filename}</p>
-          )}
-        </div>
+        {fileUrl ? (
+          <button type="button" onClick={() => onPreview?.(fileUrl, filename)} className="inline-flex max-w-full">
+            <FilePreviewPill label={filename} />
+          </button>
+        ) : (
+          <FilePreviewPill label={filename} />
+        )}
       </div>
     </div>
   );
@@ -1569,7 +1536,14 @@ function PdfPreviewModal({
               rel="noopener noreferrer"
               className="rounded-lg border border-[#c23513] px-3 py-1.5 text-[13px] font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.08)]"
             >
-              Buka Tab Baru
+              Open in new tab
+            </a>
+            <a
+              href={preview.url}
+              download={preview.filename}
+              className="rounded-lg border border-[rgba(38,43,67,0.18)] px-3 py-1.5 text-[13px] font-medium text-[rgba(38,43,67,0.78)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
+            >
+              Download
             </a>
             <button
               type="button"

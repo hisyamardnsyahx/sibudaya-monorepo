@@ -2271,25 +2271,35 @@ export function getDiyDistrictById(regencyId: string, districtId: string) {
 
 export type DiyRegionLevel = "provinsi" | "kabupaten_kota" | "kecamatan" | "kelurahan_desa";
 
+function regionIdMatches(regionId: string, value: string): boolean {
+  if (regionId === value) return true;
+
+  const regionDigits = regionId.replace(/\D/g, "");
+  const valueDigits = value.replace(/\D/g, "");
+  if (!regionDigits || !valueDigits) return false;
+
+  return regionDigits === valueDigits || `${regionDigits}0` === valueDigits;
+}
+
 export function displayDiyRegionValue(level: DiyRegionLevel, value?: string | null): string {
   const normalizedValue = value?.trim();
   if (!normalizedValue) return "";
 
   if (level === "provinsi") {
-    return normalizedValue === DIY_PROVINCE.id ? (DIY_PROVINCE.nama ?? DIY_PROVINCE.name ?? normalizedValue) : normalizedValue;
+    return regionIdMatches(DIY_PROVINCE.id, normalizedValue) ? (DIY_PROVINCE.nama ?? DIY_PROVINCE.name ?? normalizedValue) : normalizedValue;
   }
 
   if (level === "kabupaten_kota") {
-    return DIY_REGENCIES.find((regency) => regency.id === normalizedValue)?.nama ?? normalizedValue;
+    return DIY_REGENCIES.find((regency) => regionIdMatches(regency.id, normalizedValue))?.nama ?? normalizedValue;
   }
 
   for (const regency of DIY_REGENCIES) {
-    const district = regency.districts.find((item) => item.id === normalizedValue);
+    const district = regency.districts.find((item) => regionIdMatches(item.id, normalizedValue));
     if (district && level === "kecamatan") return district.nama ?? normalizedValue;
 
     if (level === "kelurahan_desa") {
       for (const item of regency.districts) {
-        const village = item.villages.find((villageItem) => villageItem.id === normalizedValue);
+        const village = item.villages.find((villageItem) => regionIdMatches(villageItem.id, normalizedValue));
         if (village) return village.nama ?? normalizedValue;
       }
     }
@@ -2307,19 +2317,19 @@ export function normalizeDiyRegionId(level: DiyRegionLevel, value?: string | nul
   if (!normalizedValue) return "";
 
   if (level === "provinsi") {
-    return normalizedValue === DIY_PROVINCE.id || sameRegionName(normalizedValue, DIY_PROVINCE.nama ?? DIY_PROVINCE.name)
+    return regionIdMatches(DIY_PROVINCE.id, normalizedValue) || sameRegionName(normalizedValue, DIY_PROVINCE.nama ?? DIY_PROVINCE.name)
       ? DIY_PROVINCE.id
       : normalizedValue;
   }
 
   if (level === "kabupaten_kota") {
-    return DIY_REGENCIES.find((regency) => regency.id === normalizedValue || sameRegionName(regency.nama ?? regency.name, normalizedValue))?.id ?? normalizedValue;
+    return DIY_REGENCIES.find((regency) => regionIdMatches(regency.id, normalizedValue) || sameRegionName(regency.nama ?? regency.name, normalizedValue))?.id ?? normalizedValue;
   }
 
   if (level === "kecamatan") {
-    const regencies = parentId ? DIY_REGENCIES.filter((regency) => regency.id === parentId) : DIY_REGENCIES;
+    const regencies = parentId ? DIY_REGENCIES.filter((regency) => regionIdMatches(regency.id, parentId)) : DIY_REGENCIES;
     for (const regency of regencies) {
-      const district = regency.districts.find((item) => item.id === normalizedValue || sameRegionName(item.nama ?? item.name, normalizedValue));
+      const district = regency.districts.find((item) => regionIdMatches(item.id, normalizedValue) || sameRegionName(item.nama ?? item.name, normalizedValue));
       if (district) return district.id;
     }
     return normalizedValue;
@@ -2329,7 +2339,7 @@ export function normalizeDiyRegionId(level: DiyRegionLevel, value?: string | nul
     ? DIY_REGENCIES.flatMap((regency) => regency.districts).filter((district) => district.id === parentId)
     : DIY_REGENCIES.flatMap((regency) => regency.districts);
   for (const district of districts) {
-    const village = district.villages.find((item) => item.id === normalizedValue || sameRegionName(item.nama ?? item.name, normalizedValue));
+    const village = district.villages.find((item) => regionIdMatches(item.id, normalizedValue) || sameRegionName(item.nama ?? item.name, normalizedValue));
     if (village) return village.id;
   }
 

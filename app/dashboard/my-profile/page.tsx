@@ -6,9 +6,10 @@ import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
 import { displayDiyRegionValue } from "@/app/lib/diy-wilayah";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
+import { FilePreviewBadge, FilePreviewModal, FileUploadButton, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
 import { getKepalaFullName, getKepalaKtpPath, getKepalaNik, splitKepalaFullName } from "@/app/lib/lembaga-profile";
-import { formatDateWib, getFileDisplayName } from "@/app/lib/profile-display";
+import { formatDateWib } from "@/app/lib/profile-display";
 import type { Lembaga, SafeUser, UpdateMyProfileDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
@@ -62,11 +63,6 @@ type ProfileView = SafeUser & {
 };
 
 type ProfileTab = "informasi" | "lembaga" | "kepala" | "keamanan";
-
-type FilePreviewState = {
-  title: string;
-  url: string;
-};
 
 function getApiErrorMessage(error: unknown, fallback: string) {
   const apiErr = error as { message?: string | string[] };
@@ -187,17 +183,41 @@ function TextField({
   type?: string;
   onChange: (value: string) => void;
 }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const isPassword = type === "password";
+
   return (
     <div className="relative">
       <label className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
         {label}
       </label>
       <input
-        type={type}
+        type={isPassword && showPassword ? "text" : type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513]"
+        className={`h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513] ${isPassword ? "pr-12" : ""}`}
       />
+      {isPassword ? (
+        <button
+          type="button"
+          onClick={() => setShowPassword((current) => !current)}
+          className="absolute right-3 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-[rgba(38,43,67,0.55)] transition-colors hover:bg-[rgba(38,43,67,0.06)] hover:text-[rgba(38,43,67,0.9)]"
+          aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+        >
+          {showPassword ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 3l18 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+              <path d="M10.7 5.08A9.77 9.77 0 0 1 12 5c5 0 9 4 10 7a12.86 12.86 0 0 1-3.08 4.68M6.6 6.6A12.31 12.31 0 0 0 2 12c1 3 5 7 10 7a9.8 9.8 0 0 0 4.01-.85" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M9.88 9.88A3 3 0 0 0 14.12 14.12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
+              <path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" stroke="currentColor" strokeWidth="2" />
+            </svg>
+          )}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -235,10 +255,11 @@ function FileActionField({
   currentPath?: string | null;
   fallbackLabel: string;
   fileName?: string;
-  onPreview: (path: string, title: string) => void;
+  onPreview: (path: string, title: string) => void | Promise<void>;
   onChange?: (file: File | null) => void;
 }) {
   const hasCurrentFile = Boolean(currentPath);
+  const [isOpening, setIsOpening] = useState(false);
 
   return (
     <div className="relative">
@@ -246,29 +267,27 @@ function FileActionField({
         {label}
       </p>
       <div className="flex min-h-[52px] flex-col gap-3 rounded-lg border border-[rgba(38,43,67,0.16)] bg-white px-4 py-3 text-[15px] text-[rgba(38,43,67,0.9)] sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="truncate font-medium">{fileName || getFileDisplayName(currentPath, fallbackLabel)}</p>
-          <p className="text-[12px] text-[rgba(38,43,67,0.45)]">{hasCurrentFile ? "File tersimpan tersedia" : "Belum ada file tersimpan"}</p>
-        </div>
+        {hasCurrentFile ? (
+          <FilePreviewBadge
+            isLoading={isOpening}
+            onClick={async () => {
+              if (!currentPath) return;
+              setIsOpening(true);
+              try {
+                await onPreview(currentPath, fallbackLabel);
+              } finally {
+                setIsOpening(false);
+              }
+            }}
+          />
+        ) : (
+          <span className="text-[13px] text-[rgba(38,43,67,0.45)]">Belum ada file</span>
+        )}
         <div className="flex shrink-0 flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={!currentPath}
-            onClick={() => currentPath && onPreview(currentPath, fallbackLabel)}
-            className="rounded-lg border border-[#c23513] bg-white px-4 py-2 text-[13px] font-medium text-[#c23513] transition-colors hover:bg-[rgba(194,53,19,0.04)] disabled:cursor-not-allowed disabled:border-[rgba(38,43,67,0.16)] disabled:text-[rgba(38,43,67,0.35)]"
-          >
-            Lihat
-          </button>
           {onChange ? (
-            <label className="cursor-pointer rounded-lg bg-[#c23513] px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-[#a62c10]">
-              Ganti
-              <input
-                type="file"
-                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*"
-                className="sr-only"
-                onChange={(event) => onChange(event.target.files?.[0] ?? null)}
-              />
-            </label>
+            <FileUploadButton accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" onChange={onChange}>
+              {fileName || "Upload ulang"}
+            </FileUploadButton>
           ) : null}
         </div>
       </div>
@@ -277,45 +296,18 @@ function FileActionField({
 }
 
 function InfoField({ label, value }: { label: string; value: string }) {
+  const lockedTooltip = "Data ini dikunci. Hubungi Kantor Dinas Kebudayaan yogyakarta untuk melakukan perubahan";
+
   return (
-    <div className="relative">
+    <div className="group relative" title={lockedTooltip}>
       <p className="absolute -top-2.5 left-3 bg-white px-1 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">
         {label}
       </p>
-      <div className="flex min-h-[52px] items-center rounded-lg border border-[rgba(38,43,67,0.16)] bg-[rgba(38,43,67,0.03)] px-4 text-[15px] text-[rgba(38,43,67,0.9)]">
+      <div className="flex min-h-[52px] cursor-not-allowed items-center rounded-lg border border-[rgba(38,43,67,0.16)] bg-[rgba(38,43,67,0.03)] px-4 text-[15px] text-[rgba(38,43,67,0.9)]">
         <span className="min-w-0 break-words">{value || "-"}</span>
       </div>
-    </div>
-  );
-}
-
-function releaseFilePreview(preview: FilePreviewState | null) {
-  if (preview?.url) URL.revokeObjectURL(preview.url);
-}
-
-function FilePreviewModal({ preview, onClose }: { preview: FilePreviewState | null; onClose: () => void }) {
-  if (!preview) return null;
-
-  return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 px-4 py-6">
-      <div className="flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.28)]">
-        <div className="flex min-h-14 items-center justify-between gap-3 border-b border-[rgba(38,43,67,0.12)] px-5">
-          <div className="min-w-0">
-            <p className="truncate text-[15px] font-semibold text-[rgba(38,43,67,0.9)]">Preview File</p>
-            <p className="truncate text-[12px] text-[rgba(38,43,67,0.55)]">{preview.title}</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-[22px] leading-none text-[rgba(38,43,67,0.65)] transition-colors hover:bg-[rgba(38,43,67,0.08)]"
-            aria-label="Tutup preview"
-          >
-            ×
-          </button>
-        </div>
-        <div className="min-h-0 flex-1 bg-[rgba(38,43,67,0.04)]">
-          <iframe src={preview.url} title={preview.title} className="h-full w-full border-0 bg-white" />
-        </div>
+      <div className="pointer-events-none absolute left-3 top-[calc(100%+8px)] z-20 hidden max-w-[280px] rounded-lg bg-[rgba(38,43,67,0.94)] px-3 py-2 text-[12px] leading-5 text-white shadow-[0_8px_24px_rgba(38,43,67,0.18)] group-hover:block group-focus-within:block">
+        {lockedTooltip}
       </div>
     </div>
   );
@@ -497,6 +489,11 @@ export default function MyProfilePage() {
       return;
     }
 
+    if (kepalaForm.nikKepala.trim().length !== 16) {
+      setKepalaError("NIK kepala lembaga harus 16 karakter.");
+      return;
+    }
+
     const nama = splitKepalaFullName(kepalaForm.namaKepala);
     setSubmittingKepala(true);
     try {
@@ -523,7 +520,7 @@ export default function MyProfilePage() {
       const objectUrl = await fetchProtectedFileObjectUrl(path);
       setFilePreview((current) => {
         releaseFilePreview(current);
-        return { title, url: objectUrl };
+        return { title, url: objectUrl, isImage: isImagePreviewPath(path) || isImagePreviewPath(title) };
       });
     } catch (err) {
       showToast(getApiErrorMessage(err, "Gagal membuka file."), "error");
@@ -623,16 +620,6 @@ export default function MyProfilePage() {
                       className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {submittingPassword ? "Menyimpan..." : "Ganti Password"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPasswordError(null);
-                        setPasswordForm(EMPTY_PASSWORD_FORM);
-                      }}
-                      className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
-                    >
-                      Reset
                     </button>
                   </div>
                 </form>
@@ -794,16 +781,6 @@ export default function MyProfilePage() {
                     className="rounded-lg bg-[#c23513] px-6 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-[#a62c10] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     {submittingPassword ? "Menyimpan..." : "Simpan Password"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setPasswordError(null);
-                      setPasswordForm(EMPTY_PASSWORD_FORM);
-                    }}
-                    className="rounded-lg border border-[rgba(38,43,67,0.2)] bg-white px-6 py-2.5 text-[14px] font-medium text-[rgba(38,43,67,0.7)] transition-colors hover:bg-[rgba(38,43,67,0.04)]"
-                  >
-                    Reset
                   </button>
                 </div>
               </form>

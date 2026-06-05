@@ -22,14 +22,12 @@ import { getLoginPath } from "@/app/lib/auth-routes";
 import { useToast } from "@/app/lib/toast-context";
 import {
   requestResetEmailSchema,
-  requestResetSchema,
   resetPasswordSchema,
   type RequestResetEmailFormValues,
-  type RequestResetFormValues,
   type ResetPasswordFormValues,
 } from "@/app/lib/form-schemas";
 
-type Step = "nik" | "email" | "sent" | "reset";
+type Step = "email" | "sent" | "reset";
 
 export default function ResetPasswordPage() {
   return (
@@ -44,7 +42,7 @@ function ResetPasswordContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const tokenFromQuery = useMemo(() => trim(searchParams.get("token") ?? ""), [searchParams]);
-  const [step, setStep] = useState<Step>(tokenFromQuery ? "reset" : "nik");
+  const [step, setStep] = useState<Step>(tokenFromQuery ? "reset" : "email");
 
   // Step 1 — request reset token
   const [resetToken, setResetToken] = useState(tokenFromQuery);
@@ -55,17 +53,6 @@ function ResetPasswordContent() {
       setStep("reset");
     }
   }, [tokenFromQuery]);
-
-  const {
-    register: requestRegister,
-    handleSubmit: handleRequestSubmit,
-    watch: watchRequest,
-    formState: { errors: requestErrors },
-  } = useForm<RequestResetFormValues>({
-    resolver: zodResolver(requestResetSchema),
-    mode: "onChange",
-    defaultValues: { nik_lembaga: "", email: "" },
-  });
 
   const {
     register: emailRegister,
@@ -90,7 +77,6 @@ function ResetPasswordContent() {
     defaultValues: { newPassword: "", confirmPassword: "" },
   });
 
-  const nikLembaga = watchRequest("nik_lembaga");
   const email = watchEmail("email");
   const newPassword = watchReset("newPassword");
   const confirmPassword = watchReset("confirmPassword");
@@ -100,45 +86,9 @@ function ResetPasswordContent() {
   const [, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
-  const [verifiedNik, setVerifiedNik] = useState("");
   const [, setResetEmailSentTo] = useState("");
 
-  // ─── Step 1: Cek NIK lembaga ─────────────────────────────────────────────
-
-  const onCheckNik = handleRequestSubmit(async (values) => {
-    setError(null);
-    setSuccess(null);
-
-    setLoading(true);
-    try {
-      const nik = trim(values.nik_lembaga);
-      if (!isApiAuthEnabled()) {
-        setVerifiedNik(nik);
-        setSuccess("Mode tanpa API aktif. Masukkan email akun Anda.");
-        showToast("Mode tanpa API aktif. Masukkan email akun Anda.", "info");
-        setStep("email");
-        return;
-      }
-
-      const data = await authApi.forgotPasswordByNik({ nik_lembaga: nik });
-      setVerifiedNik(nik);
-      setSuccess(data.message);
-      showToast(data.message || "Jika NIK terdaftar, email reset akan dikirim.", "success");
-      setStep("sent");
-    } catch (err: unknown) {
-      const apiErr = err as { message?: string | string[]; statusCode?: number };
-      const message = Array.isArray(apiErr.message)
-        ? apiErr.message.join(". ")
-        : apiErr.message;
-      const fallback = message ?? "NIK lembaga tidak terdaftar.";
-      setError(fallback);
-      showToast(fallback, "error");
-    } finally {
-      setLoading(false);
-    }
-  });
-
-  // ─── Step 2: Cek email akun ──────────────────────────────────────────────
+  // ─── Step 1: Kirim link reset ke email ───────────────────────────────────
 
   const onRequestReset = handleEmailSubmit(async (values) => {
     setError(null);
@@ -155,7 +105,7 @@ function ResetPasswordContent() {
         return;
       }
 
-      const data = await authApi.forgotPasswordByNik({ nik_lembaga: verifiedNik, email: emailAddress });
+      const data = await authApi.forgotPassword({ email: emailAddress });
       setResetEmailSentTo(emailAddress);
       setSuccess(data.message);
       showToast(data.message || "Link reset password sudah dikirim ke email.", "success");
@@ -221,47 +171,33 @@ function ResetPasswordContent() {
           <>
             <AuthHeading
               title="Cek Email Kamu"
-              description="Jika NIK terdaftar, email reset akan dikirim. Buka link tersebut untuk mengatur password baru."
-              descriptionClassName="mx-auto max-w-[360px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
-            />
-
-            <form onSubmit={onCheckNik} noValidate className="mt-5">
-              <AuthPrimaryButton loading={loading}>
-                Kirim Ulang Link
-              </AuthPrimaryButton>
-            </form>
-          </>
-        ) : step === "nik" ? (
-          <>
-            <AuthHeading
-              title="Lupa Password"
-              description="Masukkan NIK lembaga untuk mengecek apakah akun lembaga terdaftar."
+              description="Jika email terdaftar, link reset sudah dikirim. Buka link tersebut untuk mengatur password baru."
               descriptionClassName="mx-auto max-w-[340px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
             />
 
-            <form onSubmit={onCheckNik} noValidate className="mt-5 space-y-4">
+            <form onSubmit={onRequestReset} noValidate className="mt-5 space-y-4">
               <AuthInput
-                type="text"
-                placeholder="NIK lembaga"
-                {...requestRegister("nik_lembaga")}
-                value={nikLembaga}
-                isError={Boolean(requestErrors.nik_lembaga)}
-                onChange={(e) => requestRegister("nik_lembaga").onChange(e)}
-                autoComplete="username"
+                type="email"
+                placeholder="email"
+                {...emailRegister("email")}
+                value={email}
+                isError={Boolean(emailErrors.email)}
+                onChange={(e) => emailRegister("email").onChange(e)}
+                autoComplete="email"
                 required
               />
-              <AuthFieldError message={requestErrors.nik_lembaga?.message} />
+              <AuthFieldError message={emailErrors.email?.message} />
 
               <AuthPrimaryButton loading={loading}>
-                Kirim
+                Kirim Ulang Link
               </AuthPrimaryButton>
             </form>
           </>
         ) : step === "email" ? (
           <>
             <AuthHeading
-              title="Konfirmasi Email"
-              description="Masukkan email yang sesuai dengan akun lembaga kamu."
+              title="Lupa Password"
+              description="Masukkan email akun untuk menerima link reset password."
               descriptionClassName="mx-auto max-w-[340px] text-[16px] font-normal leading-6 text-[rgba(38,43,67,0.7)]"
             />
 

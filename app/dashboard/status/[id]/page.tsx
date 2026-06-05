@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { pengajuanApi, fasilitasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
+import { FilePreviewModal, FilePreviewPill, SelectedFileBadge, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { pdfUploadValidation, validateUploadFile } from "@/app/lib/file-validation";
 import { useToast } from "@/app/lib/toast-context";
 import type { Pengajuan } from "@/app/lib/types";
@@ -410,14 +411,7 @@ function TimelineDot({ status, showLine }: { status: TimelineStatus; showLine: b
 /* ------------------------------------------------------------------ */
 
 function PdfFileChip({ filename }: { filename: string }) {
-  return (
-    <div className="inline-flex max-w-full items-center gap-[10px] rounded-[8px] bg-[rgba(38,43,67,0.06)] px-[10px] py-[5px]">
-      <span className="inline-flex h-5 min-w-4 items-center justify-center rounded-[3px] bg-[#d61010] px-[2px] text-[8px] font-bold leading-none text-white">
-        PDF
-      </span>
-      <p className="min-w-0 truncate text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.7)]" title={filename}>{filename}</p>
-    </div>
-  );
+  return <FilePreviewPill label={filename} />;
 }
 
 function DataRow({ label, value }: { label: string; value: string | number | null | undefined }) {
@@ -445,8 +439,7 @@ export default function UserStatusDetailPage() {
   const [selectedLaporanFile, setSelectedLaporanFile] = useState<File | null>(null);
   const [selectedProposalFile, setSelectedProposalFile] = useState<File | null>(null);
   const [templateLaporanUrl, setTemplateLaporanUrl] = useState<string | null>(null);
-  const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
-  const [previewPdfTitle, setPreviewPdfTitle] = useState<string>("Preview PDF");
+  const [pdfPreview, setPdfPreview] = useState<FilePreviewState | null>(null);
   const [showDataModal, setShowDataModal] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -520,11 +513,10 @@ export default function UserStatusDetailPage() {
   async function openPdfPreview(path: string, title?: string) {
     try {
       const objectUrl = await fetchProtectedFileObjectUrl(path);
-      setPreviewPdfUrl((current) => {
-        if (current?.startsWith("blob:")) URL.revokeObjectURL(current);
-        return objectUrl;
+      setPdfPreview((current) => {
+        releaseFilePreview(current);
+        return { title: title ?? "Preview PDF", url: objectUrl };
       });
-      setPreviewPdfTitle(title ?? "Preview PDF");
     } catch (err: unknown) {
       const msg = err && typeof err === "object" && "message" in err ? String(err.message) : "Gagal membuka file";
       showToast(msg, "error");
@@ -532,17 +524,15 @@ export default function UserStatusDetailPage() {
   }
 
   function closePdfPreview() {
-    setPreviewPdfUrl((current) => {
-      if (current?.startsWith("blob:")) URL.revokeObjectURL(current);
+    setPdfPreview((current) => {
+      releaseFilePreview(current);
       return null;
     });
   }
 
   useEffect(() => {
-    return () => {
-      if (previewPdfUrl?.startsWith("blob:")) URL.revokeObjectURL(previewPdfUrl);
-    };
-  }, [previewPdfUrl]);
+    return () => releaseFilePreview(pdfPreview);
+  }, [pdfPreview]);
 
   async function handleUploadLaporan() {
     if (!data) return;
@@ -786,14 +776,7 @@ export default function UserStatusDetailPage() {
                                 }}
                               />
                               {selectedProposalFile ? (
-                                <div className="inline-flex max-w-full items-center gap-2 rounded-[8px] border border-[rgba(38,43,67,0.14)] bg-[rgba(38,43,67,0.04)] px-3 py-2">
-                                  <span className="inline-flex h-5 min-w-4 items-center justify-center rounded-[3px] bg-[#d61010] px-[2px] text-[8px] font-bold leading-none text-white">
-                                    FILE
-                                  </span>
-                                  <p className="truncate text-[14px] leading-5 text-[rgba(38,43,67,0.72)]" title={selectedProposalFile.name}>
-                                    File dipilih: <span className="font-medium text-[rgba(38,43,67,0.9)]">{selectedProposalFile.name}</span>
-                                  </p>
-                                </div>
+                                <SelectedFileBadge filename={selectedProposalFile.name} />
                               ) : null}
                               <div className="flex flex-wrap gap-2">
                                 <button
@@ -873,14 +856,7 @@ export default function UserStatusDetailPage() {
                                     }}
                                   />
                                   {selectedLaporanFile ? (
-                                    <div className="inline-flex max-w-full items-center gap-2 rounded-[8px] border border-[rgba(38,43,67,0.14)] bg-[rgba(38,43,67,0.04)] px-3 py-2">
-                                      <span className="inline-flex h-5 min-w-4 items-center justify-center rounded-[3px] bg-[#d61010] px-[2px] text-[8px] font-bold leading-none text-white">
-                                        FILE
-                                      </span>
-                                      <p className="truncate text-[14px] leading-5 text-[rgba(38,43,67,0.72)]" title={selectedLaporanFile.name}>
-                                        File dipilih: <span className="font-medium text-[rgba(38,43,67,0.9)]">{selectedLaporanFile.name}</span>
-                                      </p>
-                                    </div>
+                                    <SelectedFileBadge filename={selectedLaporanFile.name} />
                                   ) : null}
                                   <div className="flex flex-wrap gap-2">
                                     <button
@@ -889,7 +865,7 @@ export default function UserStatusDetailPage() {
                                       onClick={() => fileInputRef.current?.click()}
                                       className="inline-flex w-fit items-center justify-center gap-2 rounded-lg border border-[rgba(38,43,67,0.22)] px-[20px] py-2 text-[15px] font-medium capitalize leading-[22px] text-[rgba(38,43,67,0.78)] transition-colors hover:bg-[rgba(38,43,67,0.04)] disabled:opacity-50"
                                     >
-                                      {step.attachmentFile ? "Ganti File" : "Pilih File"}
+                                      {step.attachmentFile ? "Upload ulang" : "Pilih File"}
                                     </button>
                                     <button
                                       type="button"
@@ -897,7 +873,7 @@ export default function UserStatusDetailPage() {
                                       onClick={() => handleUploadLaporan()}
                                       className="inline-flex w-fit items-center justify-center gap-2 rounded-lg bg-[#c23513] px-[22px] py-2 text-[15px] font-medium capitalize leading-[22px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)] transition-colors hover:bg-[#a62c10] disabled:opacity-50"
                                     >
-                                      {uploading ? "Mengunggah..." : step.attachmentFile ? "Simpan Penggantian" : "Submit Laporan"}
+                                      {uploading ? "Mengunggah..." : step.attachmentFile ? "Simpan Upload Ulang" : "Submit Laporan"}
                                       <UploadCloudIcon />
                                     </button>
                                   </div>
@@ -1023,27 +999,7 @@ export default function UserStatusDetailPage() {
         </div>
       ) : null}
 
-      {previewPdfUrl ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(16,18,25,0.6)] p-4">
-          <div className="flex h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-[12px] bg-white shadow-[0_20px_48px_rgba(0,0,0,0.35)]">
-            <div className="flex items-center justify-between border-b border-[rgba(38,43,67,0.14)] px-4 py-3">
-              <p className="truncate text-[15px] font-medium leading-[22px] text-[rgba(38,43,67,0.9)]">{previewPdfTitle}</p>
-              <button
-                type="button"
-                onClick={closePdfPreview}
-                className="inline-flex items-center justify-center rounded-lg border border-[rgba(38,43,67,0.18)] px-3 py-1.5 text-[14px] font-medium text-[rgba(38,43,67,0.8)] transition-colors hover:bg-[rgba(38,43,67,0.06)]"
-              >
-                Tutup
-              </button>
-            </div>
-            <iframe
-              src={previewPdfUrl}
-              title={previewPdfTitle}
-              className="h-full w-full border-0"
-            />
-          </div>
-        </div>
-      ) : null}
+      <FilePreviewModal preview={pdfPreview} onClose={closePdfPreview} />
     </section>
   );
 }

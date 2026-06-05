@@ -1,6 +1,7 @@
 import { displayDiyRegionValue } from "./diy-wilayah";
 
 type LembagaLocationSource = {
+  alamat?: string | null;
   provinsi?: string | null;
   kabupaten_kota?: string | null;
   kecamatan?: string | null;
@@ -26,6 +27,7 @@ export function formatLembagaLocation(lembaga?: LembagaLocationSource | null): s
   if (!lembaga) return "-";
 
   const parts = unique([
+    clean(lembaga.alamat),
     displayDiyRegionValue("kelurahan_desa", lembaga.kelurahan_desa),
     displayDiyRegionValue("kecamatan", lembaga.kecamatan),
     displayDiyRegionValue("kabupaten_kota", lembaga.kabupaten_kota),

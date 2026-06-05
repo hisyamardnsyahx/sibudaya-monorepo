@@ -228,7 +228,14 @@ function PdfPreviewModal({ preview, onClose }: { preview: PdfPreviewState | null
               rel="noopener noreferrer"
               className="inline-flex h-[34px] items-center justify-center rounded-[8px] border border-[#c23513] px-3 text-[13px] font-medium text-[#c23513] hover:bg-[rgba(194,53,19,0.08)]"
             >
-              Buka Tab Baru
+              Open in new tab
+            </a>
+            <a
+              href={preview.url}
+              download={preview.filename}
+              className="inline-flex h-[34px] items-center justify-center rounded-[8px] border border-[rgba(38,43,67,0.2)] px-3 text-[13px] font-medium text-[rgba(38,43,67,0.78)] hover:bg-[rgba(38,43,67,0.04)]"
+            >
+              Download
             </a>
             <button type="button" onClick={onClose} className="inline-flex h-[34px] items-center justify-center rounded-[8px] border border-[rgba(38,43,67,0.2)] px-3 text-[13px] font-medium text-[rgba(38,43,67,0.78)] hover:bg-[rgba(38,43,67,0.04)]">
               Tutup
