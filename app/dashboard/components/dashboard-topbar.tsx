@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/app/lib/auth-context";
 import { lembagaApi, notifikasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
+import { getNotificationDisplayMessage } from "@/app/lib/notification-display";
 import type { Lembaga, Notifikasi, SafeUser } from "@/app/lib/types";
 import { getDashboardNavItems, type DashboardNavIcon } from "./dashboard-nav-items";
 
@@ -332,7 +333,7 @@ export function DashboardTopbar() {
                         {!item.status_baca ? <span className="mt-2 size-3 rounded-full bg-[#cc3e15]" /> : null}
                       </div>
                       <p className="mt-1 max-w-85 text-[14px] leading-6 text-[#646b7d]">
-                        {item.pesan}
+                        {getNotificationDisplayMessage(item)}
                       </p>
                       <p className="mt-2 text-[14px] text-[#a0a6b5]">
                         {new Date(item.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
@@ -412,7 +413,7 @@ export function DashboardTopbar() {
                       {!item.status_baca ? <span className="mt-2 size-3 rounded-full bg-[#cc3e15]" /> : null}
                     </div>
                     <p className="mt-1 max-w-85 text-[14px] leading-6 text-[#646b7d]">
-                      {item.pesan}
+                      {getNotificationDisplayMessage(item)}
                     </p>
                     <p className="mt-2 text-[14px] text-[#a0a6b5]">
                       {new Date(item.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}

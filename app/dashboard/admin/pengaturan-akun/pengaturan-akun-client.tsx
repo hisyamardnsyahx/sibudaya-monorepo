@@ -167,8 +167,9 @@ export default function PengaturanAkunClient({ initialAccounts }: PengaturanAkun
       return;
     }
 
-    if (!phoneNumberSchema.safeParse(createForm.phone).success) {
-      setError("Nomor HP hanya boleh berisi angka.");
+    const phoneResult = phoneNumberSchema.safeParse(createForm.phone);
+    if (!phoneResult.success) {
+      setError(phoneResult.error.issues[0]?.message ?? "Nomor HP tidak valid.");
       return;
     }
 
@@ -231,8 +232,9 @@ export default function PengaturanAkunClient({ initialAccounts }: PengaturanAkun
       return;
     }
 
-    if (!phoneNumberSchema.safeParse(editForm.phone).success) {
-      setEditError("Nomor HP hanya boleh berisi angka.");
+    const phoneResult = phoneNumberSchema.safeParse(editForm.phone);
+    if (!phoneResult.success) {
+      setEditError(phoneResult.error.issues[0]?.message ?? "Nomor HP tidak valid.");
       return;
     }
 

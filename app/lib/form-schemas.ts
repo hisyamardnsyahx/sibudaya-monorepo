@@ -12,7 +12,8 @@ export const phoneNumberSchema = z
   .string()
   .trim()
   .min(1, "Nomor HP wajib diisi")
-  .regex(/^\d+$/, "Nomor HP hanya boleh berisi angka");
+  .regex(/^\d+$/, "Nomor HP hanya boleh berisi angka")
+  .regex(/^08\d{8,13}$/, "Nomor HP harus diawali 08");
 
 export const registerSchema = z
   .object({

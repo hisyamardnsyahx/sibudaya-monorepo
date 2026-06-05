@@ -405,8 +405,9 @@ export default function MyProfilePage() {
       return;
     }
 
-    if (editForm.phone.trim() && !phoneNumberSchema.safeParse(editForm.phone).success) {
-      setEditError("Nomor HP hanya boleh berisi angka.");
+    const phoneResult = phoneNumberSchema.safeParse(editForm.phone);
+    if (editForm.phone.trim() && !phoneResult.success) {
+      setEditError(phoneResult.error.issues[0]?.message ?? "Nomor HP tidak valid.");
       return;
     }
 

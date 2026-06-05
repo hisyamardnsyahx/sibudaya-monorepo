@@ -549,8 +549,9 @@ export default function LembagaBudayaPage() {
       return;
     }
 
-    if (form.no_hp.trim() && !phoneNumberSchema.safeParse(form.no_hp).success) {
-      showToast("Nomor HP hanya boleh berisi angka.", "warning");
+    const phoneResult = phoneNumberSchema.safeParse(form.no_hp);
+    if (form.no_hp.trim() && !phoneResult.success) {
+      showToast(phoneResult.error.issues[0]?.message ?? "Nomor HP tidak valid.", "warning");
       return;
     }
 

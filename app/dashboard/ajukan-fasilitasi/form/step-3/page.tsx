@@ -69,8 +69,10 @@ function createStepThreeSchema(jenisId: number) {
 
     if (!data.nomorHp.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP wajib diisi" });
-    } else if (!/^\d{8,15}$/.test(data.nomorHp.trim())) {
+    } else if (!/^\d+$/.test(data.nomorHp.trim())) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP hanya boleh berisi angka" });
+    } else if (!/^08\d{8,13}$/.test(data.nomorHp.trim())) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP harus diawali 08" });
     }
 
     if (!data.email.trim()) {

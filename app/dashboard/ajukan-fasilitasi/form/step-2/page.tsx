@@ -136,8 +136,10 @@ function createStepTwoSchema(jenisId: number) {
       }
       if (!data.nomorHp.trim()) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima wajib diisi" });
-      } else if (!/^\d{8,20}$/.test(data.nomorHp.trim())) {
+      } else if (!/^\d+$/.test(data.nomorHp.trim())) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima hanya boleh berisi angka" });
+      } else if (!/^08\d{8,13}$/.test(data.nomorHp.trim())) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima harus diawali 08" });
       }
     }
     if (!data.alamatLengkap.trim()) {
