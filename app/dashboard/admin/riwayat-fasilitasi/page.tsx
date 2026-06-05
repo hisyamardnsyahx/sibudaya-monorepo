@@ -270,7 +270,6 @@ export default function RiwayatFasilitasiPage() {
     const categoryLabel = activeTab === "pentas" ? "Pengajuan Pentas" : "Pengajuan Hibah";
     const blob = createRiwayatFasilitasiWorkbook(
       filteredRows.map((row) => ({
-        id: row.id,
         kegiatan: row.kegiatan,
         tanggal: row.tanggalExport,
         statusLabel: statusStyles[row.status].label,

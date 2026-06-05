@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { authApi, fasilitasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById } from "@/app/lib/diy-wilayah";
-import { kepalaNikKtpSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, kepalaNikKtpSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
 import type { JenisLembagaMaster, RegionItem, RegisterDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
@@ -145,12 +145,14 @@ export default function RegisterPage() {
     const newErrors: Record<string, string> = {};
 
     if (currentStep === 1) {
+      const bankAccountNumberResult = bankAccountNumberSchema.safeParse(form.nomor_rekening);
+
       if (!isFilled(form.nama_lembaga)) newErrors.nama_lembaga = "Nama lembaga wajib diisi.";
       if (!isFilled(form.jenis_kesenian) || form.jenis_kesenian === "-") newErrors.jenis_kesenian = "Jenis lembaga wajib dipilih.";
       if (!isFilled(form.nik_lembaga)) newErrors.nik_lembaga = "NIK lembaga wajib diisi.";
       if (!isFilled(form.masa_berlaku_sampai)) newErrors.masa_berlaku_sampai = "Masa berlaku NIK wajib diisi.";
       if (!sertifikatFile) newErrors.sertifikat_file = "Sertifikat NIK wajib diunggah.";
-      if (!isFilled(form.nomor_rekening)) newErrors.nomor_rekening = "Nomor rekening wajib diisi.";
+      if (!bankAccountNumberResult.success) newErrors.nomor_rekening = bankAccountNumberResult.error.issues[0]?.message ?? "Nomor rekening tidak valid.";
       if (!isFilled(form.nama_pemegang_rekening)) newErrors.nama_pemegang_rekening = "Nama pemegang rekening wajib diisi.";
       if (!isFilled(form.nama_bank)) newErrors.nama_bank = "Nama bank wajib diisi.";
       if (!isFilled(form.alamat)) newErrors.alamat = "Alamat wajib diisi.";
