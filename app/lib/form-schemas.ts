@@ -8,6 +8,12 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password wajib diisi"),
 });
 
+export const phoneNumberSchema = z
+  .string()
+  .trim()
+  .min(1, "Nomor HP wajib diisi")
+  .regex(/^\d+$/, "Nomor HP hanya boleh berisi angka");
+
 export const registerSchema = z
   .object({
     firstName: z.string().trim().min(1, "Nama depan wajib diisi"),
@@ -18,11 +24,7 @@ export const registerSchema = z
       .trim()
       .min(1, "Email wajib diisi")
       .email("Format email tidak valid"),
-    noTelp: z
-      .string()
-      .trim()
-      .min(1, "Nomor telepon wajib diisi")
-      .regex(/^\d+$/, "Nomor telepon hanya boleh berisi angka"),
+    noTelp: phoneNumberSchema,
     password: z
       .string()
       .min(1, "Password wajib diisi")

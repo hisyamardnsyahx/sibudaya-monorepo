@@ -136,8 +136,8 @@ function createStepTwoSchema(jenisId: number) {
       }
       if (!data.nomorHp.trim()) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima wajib diisi" });
-      } else if (!/^[0-9+\-\s]{8,20}$/.test(data.nomorHp.trim())) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Format nomor HP penerima tidak valid" });
+      } else if (!/^\d{8,20}$/.test(data.nomorHp.trim())) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima hanya boleh berisi angka" });
       }
     }
     if (!data.alamatLengkap.trim()) {

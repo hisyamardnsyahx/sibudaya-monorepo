@@ -6,6 +6,7 @@ import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
+import { phoneNumberSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, getFilePreviewTitle, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { DIY_PROVINCE, DIY_REGENCIES, displayDiyRegionValue, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
@@ -545,6 +546,11 @@ export default function LembagaBudayaPage() {
 
     if (form.kepala_nik_ktp.trim() && form.kepala_nik_ktp.trim().length !== 16) {
       showToast("NIK kepala lembaga harus 16 karakter.", "warning");
+      return;
+    }
+
+    if (form.no_hp.trim() && !phoneNumberSchema.safeParse(form.no_hp).success) {
+      showToast("Nomor HP hanya boleh berisi angka.", "warning");
       return;
     }
 

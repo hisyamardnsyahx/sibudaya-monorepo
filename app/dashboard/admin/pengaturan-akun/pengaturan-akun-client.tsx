@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { FormEvent, useMemo, useState } from "react";
 import { adminAkunApi } from "@/app/lib/api";
+import { phoneNumberSchema } from "@/app/lib/form-schemas";
 import { useToast } from "@/app/lib/toast-context";
 import type {
   AdminAccount,
@@ -166,6 +167,11 @@ export default function PengaturanAkunClient({ initialAccounts }: PengaturanAkun
       return;
     }
 
+    if (!phoneNumberSchema.safeParse(createForm.phone).success) {
+      setError("Nomor HP hanya boleh berisi angka.");
+      return;
+    }
+
     if (createForm.password !== createForm.confirmPassword) {
       setError("Password dan konfirmasi password harus sama.");
       return;
@@ -222,6 +228,11 @@ export default function PengaturanAkunClient({ initialAccounts }: PengaturanAkun
 
     if (!editForm.firstName || !editForm.lastName || !editForm.email || !editForm.phone) {
       setEditError("Nama, email, dan nomor HP wajib diisi.");
+      return;
+    }
+
+    if (!phoneNumberSchema.safeParse(editForm.phone).success) {
+      setEditError("Nomor HP hanya boleh berisi angka.");
       return;
     }
 
