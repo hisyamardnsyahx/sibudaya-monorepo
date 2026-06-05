@@ -26,3 +26,17 @@ test("bankAccountNumberSchema rejects non-digit account numbers", () => {
   expect(result.success).toBe(false);
   expect(result.error?.issues[0]?.message).toBe("Nomor rekening hanya boleh berisi angka");
 });
+
+test("bankAccountNumberSchema rejects empty account numbers", () => {
+  const result = bankAccountNumberSchema.safeParse("");
+
+  expect(result.success).toBe(false);
+  expect(result.error?.issues[0]?.message).toBe("Nomor rekening wajib diisi");
+});
+
+test("bankAccountNumberSchema rejects account numbers containing only whitespace", () => {
+  const result = bankAccountNumberSchema.safeParse("   ");
+
+  expect(result.success).toBe(false);
+  expect(result.error?.issues[0]?.message).toBe("Nomor rekening wajib diisi");
+});

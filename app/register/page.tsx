@@ -458,7 +458,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <input type="text" placeholder="Nomor Rekening" required className={InputClass} value={form.nomor_rekening} onChange={(e) => updateField("nomor_rekening", e.target.value)} />
+                    <input type="tel" inputMode="numeric" pattern="[0-9]*" placeholder="Nomor Rekening" required className={InputClass} value={form.nomor_rekening} onChange={(e) => updateField("nomor_rekening", e.target.value.replace(/\D/g, ""))} />
                     {renderError('nomor_rekening')}
                   </div>
                   <div>

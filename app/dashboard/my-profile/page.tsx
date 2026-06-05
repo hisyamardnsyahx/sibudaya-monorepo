@@ -6,7 +6,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
 import { displayDiyRegionValue } from "@/app/lib/diy-wilayah";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
-import { phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
 import { getKepalaKtpPath, getKepalaNik } from "@/app/lib/lembaga-profile";
@@ -184,11 +184,15 @@ function TextField({
   label,
   value,
   type = "text",
+  inputMode,
+  pattern,
   onChange,
 }: {
   label: string;
   value: string;
   type?: string;
+  inputMode?: "text" | "tel" | "numeric" | "decimal" | "email" | "url" | "search" | "none";
+  pattern?: string;
   onChange: (value: string) => void;
 }) {
   const [showPassword, setShowPassword] = useState(false);
@@ -201,6 +205,8 @@ function TextField({
       </label>
       <input
         type={isPassword && showPassword ? "text" : type}
+        inputMode={inputMode}
+        pattern={pattern}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className={`h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none transition-colors focus:border-[#c23513] ${isPassword ? "pr-12" : ""}`}
@@ -474,8 +480,16 @@ export default function MyProfilePage() {
     if (!lembagaProfile) return;
     setLembagaAccountError(null);
 
-    if (!lembagaAccountForm.nomorRekening.trim() || !lembagaAccountForm.namaPemegangRekening.trim() || !lembagaAccountForm.namaBank.trim()) {
-      setLembagaAccountError("Nomor rekening, nama pemegang rekening, dan nama bank wajib diisi.");
+    if (!lembagaAccountForm.namaPemegangRekening.trim() || !lembagaAccountForm.namaBank.trim()) {
+      setLembagaAccountError("Nama pemegang rekening dan nama bank wajib diisi.");
+      return;
+    }
+
+    const bankAccountNumberResult = bankAccountNumberSchema.safeParse(lembagaAccountForm.nomorRekening);
+    if (!bankAccountNumberResult.success) {
+      setLembagaAccountError(
+        bankAccountNumberResult.error.issues[0]?.message ?? "Nomor rekening tidak valid.",
+      );
       return;
     }
 
@@ -644,7 +658,7 @@ export default function MyProfilePage() {
                 <form onSubmit={handleLembagaAccountSubmit} className="border-t border-[rgba(38,43,67,0.1)] pt-6">
                   <p className="mb-4 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Data Rekening</p>
                   <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-                    <TextField label="Nomor Rekening" value={lembagaAccountForm.nomorRekening} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, nomorRekening: value }))} />
+                    <TextField label="Nomor Rekening" type="tel" inputMode="numeric" pattern="[0-9]*" value={lembagaAccountForm.nomorRekening} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, nomorRekening: value.replace(/\D/g, "") }))} />
                     <TextField label="Nama Pemegang Rekening" value={lembagaAccountForm.namaPemegangRekening} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, namaPemegangRekening: value }))} />
                     <SelectField label="Nama Bank" value={lembagaAccountForm.namaBank} options={bankOptions} onChange={(value) => setLembagaAccountForm((prev) => ({ ...prev, namaBank: value }))} />
                   </div>
