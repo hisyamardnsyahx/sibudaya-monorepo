@@ -6,7 +6,7 @@ import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
-import { phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, getFilePreviewTitle, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { DIY_PROVINCE, DIY_REGENCIES, displayDiyRegionValue, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
@@ -236,12 +236,16 @@ function TextField({
   label,
   value,
   type = "text",
+  inputMode,
+  pattern,
   disabled = false,
   onChange,
 }: {
   label: string;
   value: string;
   type?: string;
+  inputMode?: "text" | "tel" | "numeric" | "decimal" | "email" | "url" | "search" | "none";
+  pattern?: string;
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
@@ -252,6 +256,8 @@ function TextField({
       </label>
       <input
         type={type}
+        inputMode={inputMode}
+        pattern={pattern}
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
@@ -554,6 +560,15 @@ export default function LembagaBudayaPage() {
       return;
     }
 
+    const bankAccountNumberResult = bankAccountNumberSchema.safeParse(form.nomor_rekening);
+    if (form.nomor_rekening.trim() && !bankAccountNumberResult.success) {
+      showToast(
+        bankAccountNumberResult.error.issues[0]?.message ?? "Nomor rekening tidak valid.",
+        "warning",
+      );
+      return;
+    }
+
     setIsSaving(true);
     try {
       const updated = await adminLembagaApi.updateInformasi(selectedLembaga.lembaga_id, form, {
@@ -843,7 +858,7 @@ export default function LembagaBudayaPage() {
                 <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <TextField label="Email" type="email" value={form.email} onChange={(value) => updateField("email", value)} />
                   <TextField label="Nomor HP" value={form.no_hp} onChange={(value) => updateField("no_hp", value)} />
-                  <TextField label="Nomor Rekening" value={form.nomor_rekening} onChange={(value) => updateField("nomor_rekening", value)} />
+                    <TextField label="Nomor Rekening" type="tel" inputMode="numeric" pattern="[0-9]*" value={form.nomor_rekening} onChange={(value) => updateField("nomor_rekening", value.replace(/\D/g, ""))} />
                   <TextField label="Nama Pemegang Rekening" value={form.nama_pemegang_rekening} onChange={(value) => updateField("nama_pemegang_rekening", value)} />
                   <TextField label="Nama Bank" value={form.nama_bank} onChange={(value) => updateField("nama_bank", value)} />
                 </div>

@@ -555,14 +555,16 @@ export default function AjukanFasilitasiFormStep3Page() {
                       <TextInput
                         id="nomorRekening"
                         name={field.name}
-                        type="text"
+                        type="tel"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
                         placeholder="Masukan nomor rekening"
                         value={field.value}
                         disabled={Boolean(lembagaProfile?.nomor_rekening)}
                         tooltip={lembagaProfile?.nomor_rekening ? PROFILE_LOCKED_HELPER : undefined}
                         isError={!!errors.nomorRekening}
                         onChange={(e) => {
-                          field.onChange(e.target.value);
+                          field.onChange(e.target.value.replace(/\D/g, ""));
                           setSubmitError(null);
                         }}
                       />
