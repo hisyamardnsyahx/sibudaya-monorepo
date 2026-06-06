@@ -138,7 +138,7 @@ describe('AdminPengajuanService status flow', () => {
   });
 
   it('stops the flow when flexible timeline rejects pelaporan', async () => {
-    const { service, tx } = createService();
+    const { service, tx, notifikasiService } = createService();
 
     await service.updateTimelineStatus(pengajuanId, {
       step: 'PELAPORAN',
@@ -165,10 +165,21 @@ describe('AdminPengajuanService status flow', () => {
     const pengajuanUpdateCall = txPengajuanUpdateMock.mock.calls[0][0];
     expect(pengajuanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
     expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DITOLAK });
+
+    expect(notifikasiService.kirim).toHaveBeenCalledWith(
+      'user-1',
+      'Laporan Kegiatan Diperbarui',
+      expect.stringContaining('Ditolak'),
+    );
+    expect(notifikasiService.kirim).toHaveBeenCalledWith(
+      'user-1',
+      'Laporan Kegiatan Diperbarui',
+      expect.stringContaining('Laporan tidak sesuai dokumentasi'),
+    );
   });
 
   it('keeps the flow revisable when flexible timeline requests pelaporan revision', async () => {
-    const { service, tx } = createService();
+    const { service, tx, notifikasiService } = createService();
 
     await service.updateTimelineStatus(pengajuanId, {
       step: 'PELAPORAN',
@@ -195,6 +206,17 @@ describe('AdminPengajuanService status flow', () => {
     const pengajuanUpdateCall = txPengajuanUpdateMock.mock.calls[0][0];
     expect(pengajuanUpdateCall.where).toEqual({ pengajuan_id: pengajuanId });
     expect(pengajuanUpdateCall.data).toEqual({ status: STATUS.DALAM_PROSES });
+
+    expect(notifikasiService.kirim).toHaveBeenCalledWith(
+      'user-1',
+      'Laporan Kegiatan Diperbarui',
+      expect.stringContaining('Perlu Revisi'),
+    );
+    expect(notifikasiService.kirim).toHaveBeenCalledWith(
+      'user-1',
+      'Laporan Kegiatan Diperbarui',
+      expect.stringContaining('Laporan perlu diperbaiki'),
+    );
   });
 
   it('stores rejection attachment when flexible timeline requests revision with file', async () => {
