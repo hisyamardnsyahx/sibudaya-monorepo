@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { authApi, fasilitasiApi } from "@/app/lib/api";
 import { withBasePath } from "@/app/lib/base-path";
 import { DIY_PROVINCE, DIY_REGENCIES, getDiyDistrictById, getDiyRegencyById } from "@/app/lib/diy-wilayah";
-import { bankAccountNumberSchema, digitsOnly, kepalaNikKtpSchema, phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, kepalaNikKtpSchema, phoneNumberSchema, postalCodeSchema } from "@/app/lib/form-schemas";
 import type { JenisLembagaMaster, RegionItem, RegisterDto } from "@/app/lib/types";
 import bankList from "@/list_banks.json";
 
@@ -146,6 +146,7 @@ export default function RegisterPage() {
 
     if (currentStep === 1) {
       const bankAccountNumberResult = bankAccountNumberSchema.safeParse(form.nomor_rekening);
+      const postalCodeResult = postalCodeSchema.safeParse(form.kode_pos);
 
       if (!isFilled(form.nama_lembaga)) newErrors.nama_lembaga = "Nama lembaga wajib diisi.";
       if (!isFilled(form.jenis_kesenian) || form.jenis_kesenian === "-") newErrors.jenis_kesenian = "Jenis lembaga wajib dipilih.";
@@ -160,7 +161,7 @@ export default function RegisterPage() {
       if (!isFilled(form.kabupaten_kota)) newErrors.kabupaten_kota = "Kabupaten/Kota wajib diisi.";
       if (!isFilled(form.kecamatan)) newErrors.kecamatan = "Kecamatan wajib diisi.";
       if (!isFilled(form.kelurahan_desa)) newErrors.kelurahan_desa = "Kelurahan/Desa wajib diisi.";
-      if (!isFilled(form.kode_pos)) newErrors.kode_pos = "Kode pos wajib diisi.";
+      if (!postalCodeResult.success) newErrors.kode_pos = postalCodeResult.error.issues[0]?.message ?? "Kode pos tidak valid.";
 
       if (Object.keys(newErrors).length > 0) {
         setFieldErrors(newErrors);
@@ -533,7 +534,7 @@ export default function RegisterPage() {
                   </div>
 
                   <div>
-                    <input type="text" placeholder="Kode Pos" required className={InputClass} value={form.kode_pos} onChange={(e) => updateField("kode_pos", e.target.value)} />
+                    <input type="text" inputMode="numeric" pattern="\d{5}" maxLength={5} placeholder="Kode Pos" required className={InputClass} value={form.kode_pos} onChange={(e) => updateField("kode_pos", digitsOnly(e.target.value).slice(0, 5))} />
                     {renderError('kode_pos')}
                   </div>
                 </div>

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema } from "../app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema, postalCodeSchema } from "../app/lib/form-schemas";
 
 test("phoneNumberSchema accepts Indonesian mobile numbers starting with 08", () => {
   expect(phoneNumberSchema.safeParse("081234567890").success).toBe(true);
@@ -43,4 +43,22 @@ test("bankAccountNumberSchema rejects account numbers containing only whitespace
 
   expect(result.success).toBe(false);
   expect(result.error?.issues[0]?.message).toBe("Nomor rekening wajib diisi");
+});
+
+test("postalCodeSchema accepts exactly five digits", () => {
+  expect(postalCodeSchema.safeParse("55123").success).toBe(true);
+});
+
+test("postalCodeSchema rejects empty postal codes", () => {
+  const result = postalCodeSchema.safeParse("");
+
+  expect(result.success).toBe(false);
+  expect(result.error?.issues[0]?.message).toBe("Kode pos wajib diisi");
+});
+
+test("postalCodeSchema rejects postal codes that are not five digits", () => {
+  const result = postalCodeSchema.safeParse("5512");
+
+  expect(result.success).toBe(false);
+  expect(result.error?.issues[0]?.message).toBe("Format kode pos harus 5 digit angka");
 });

@@ -6,7 +6,7 @@ import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
-import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema, postalCodeSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, getFilePreviewTitle, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { DIY_PROVINCE, DIY_REGENCIES, displayDiyRegionValue, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
@@ -569,6 +569,12 @@ export default function LembagaBudayaPage() {
       return;
     }
 
+    const postalCodeResult = postalCodeSchema.safeParse(form.kode_pos);
+    if (!postalCodeResult.success) {
+      showToast(postalCodeResult.error.issues[0]?.message ?? "Kode pos tidak valid.", "warning");
+      return;
+    }
+
     setIsSaving(true);
     try {
       const updated = await adminLembagaApi.updateInformasi(selectedLembaga.lembaga_id, form, {
@@ -842,7 +848,7 @@ export default function LembagaBudayaPage() {
                   <SelectField label="Kota/Kabupaten" value={form.kabupaten_kota} options={regencyOptions} disabled={!form.provinsi} placeholder="Pilih Kota/Kabupaten" onChange={(value) => { updateField("kabupaten_kota", value); updateField("kecamatan", ""); updateField("kelurahan_desa", ""); }} />
                   <SelectField label="Kecamatan" value={form.kecamatan} options={districtOptions} disabled={!form.kabupaten_kota} placeholder="Pilih Kecamatan" onChange={(value) => { updateField("kecamatan", value); updateField("kelurahan_desa", ""); }} />
                   <SelectField label="Desa/Kelurahan" value={form.kelurahan_desa} options={villageOptions} disabled={!form.kecamatan} placeholder="Pilih Desa/Kelurahan" onChange={(value) => updateField("kelurahan_desa", value)} />
-                  <TextField label="Kode Pos" value={form.kode_pos} onChange={(value) => updateField("kode_pos", value)} />
+                  <TextField label="Kode Pos" inputMode="numeric" pattern="\d{5}" value={form.kode_pos} onChange={(value) => updateField("kode_pos", digitsOnly(value).slice(0, 5))} />
                   <FileField label="Sertifikat NIK" currentPath={getCurrentSertifikatPath(selectedLembaga)} onPreview={openFilePreview} onChange={setSertifikatFile} />
                 </div>
 

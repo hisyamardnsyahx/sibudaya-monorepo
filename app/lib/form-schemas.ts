@@ -21,6 +21,12 @@ export const bankAccountNumberSchema = z
   .min(1, "Nomor rekening wajib diisi")
   .regex(/^\d+$/, "Nomor rekening hanya boleh berisi angka");
 
+export const postalCodeSchema = z
+  .string()
+  .trim()
+  .min(1, "Kode pos wajib diisi")
+  .regex(/^\d{5}$/, "Format kode pos harus 5 digit angka");
+
 export function digitsOnly(value: string): string {
   return value.replace(/\D/g, "");
 }

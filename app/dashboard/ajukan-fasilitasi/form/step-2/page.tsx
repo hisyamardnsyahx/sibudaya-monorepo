@@ -25,6 +25,7 @@ import { FormStepper, type FormStep } from "@/app/dashboard/components/forms/ste
 import { LIST_KABUPATEN, getKecamatanByKabupaten } from "../../../../lib/data-wilayah";
 import { DIY_REGENCIES, displayDiyRegionValue } from "@/app/lib/diy-wilayah";
 import { fasilitasiApi, lembagaApi } from "@/app/lib/api";
+import { digitsOnly, postalCodeSchema } from "@/app/lib/form-schemas";
 import type { Lembaga, PaketFasilitasi } from "@/app/lib/types";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
@@ -103,6 +104,8 @@ const stepTwoBaseSchema = z.object({
 
 function createStepTwoSchema(jenisId: number) {
   return stepTwoBaseSchema.superRefine((data, ctx) => {
+    const postalCodeResult = postalCodeSchema.safeParse(data.kodePos);
+
     if (jenisId === 1) {
       if (!data.selectedPaket.trim()) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["selectedPaket"], message: "Paket fasilitasi pentas wajib dipilih" });
@@ -157,10 +160,8 @@ function createStepTwoSchema(jenisId: number) {
     if (!data.kelurahanDesa.trim()) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["kelurahanDesa"], message: "Kelurahan/Desa wajib diisi" });
     }
-    if (!data.kodePos.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["kodePos"], message: "Kode pos wajib diisi" });
-    } else if (!/^\d{5}$/.test(data.kodePos.trim())) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["kodePos"], message: "Format kode pos harus 5 digit angka" });
+    if (!postalCodeResult.success) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["kodePos"], message: postalCodeResult.error.issues[0]?.message ?? "Kode pos tidak valid" });
     }
   });
 }
@@ -750,12 +751,15 @@ export default function AjukanFasilitasiFormStep2Page() {
                       id="kodePos"
                       name={field.name}
                       type="text"
+                      inputMode="numeric"
+                      pattern="\d{5}"
+                      maxLength={5}
                       placeholder="Masukan kode pos"
                       value={field.value}
                       disabled={lockHibahAlamat && Boolean(lembagaProfile?.kode_pos)}
                       tooltip={lockHibahAlamat && lembagaProfile?.kode_pos ? PROFILE_LOCKED_HELPER : undefined}
                       isError={!!errors.kodePos}
-                      onChange={(e) => field.onChange(e.target.value)}
+                      onChange={(e) => field.onChange(digitsOnly(e.target.value).slice(0, 5))}
                     />
                   )}
                 />
