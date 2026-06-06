@@ -551,7 +551,17 @@ export default function RegisterPage() {
                   </div>
                   
                   <div>
-                    <input type="text" placeholder="NIK KTP" required maxLength={16} className={InputClass} value={form.kepala_nik_ktp} onChange={(e) => updateField("kepala_nik_ktp", e.target.value)} />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      placeholder="NIK KTP"
+                      required
+                      maxLength={16}
+                      className={InputClass}
+                      value={form.kepala_nik_ktp}
+                      onChange={(e) => updateField("kepala_nik_ktp", digitsOnly(e.target.value).slice(0, 16))}
+                    />
                     {renderError('kepala_nik_ktp')}
                   </div>
                   
