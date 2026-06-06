@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { FormEvent, useMemo, useState } from "react";
 import { adminAkunApi } from "@/app/lib/api";
-import { phoneNumberSchema } from "@/app/lib/form-schemas";
+import { phoneNumberInputValue, phoneNumberSchema } from "@/app/lib/form-schemas";
 import { useToast } from "@/app/lib/toast-context";
 import type {
   AdminAccount,
@@ -591,9 +591,12 @@ export default function PengaturanAkunClient({ initialAccounts }: PengaturanAkun
                         Nomor Hp.
                       </label>
                       <input
-                        type="text"
+                        type="tel"
+                        inputMode="numeric"
+                        pattern="08[0-9]*"
+                        maxLength={15}
                         value={editForm.phone}
-                        onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                        onChange={(e) => setEditForm(prev => ({ ...prev, phone: phoneNumberInputValue(e.target.value) }))}
                         className="h-[52px] w-full rounded-lg border border-[rgba(38,43,67,0.16)] bg-transparent px-4 text-[15px] text-[rgba(38,43,67,0.9)] outline-none focus:border-[#c23513]"
                       />
                     </div>
@@ -700,9 +703,12 @@ export default function PengaturanAkunClient({ initialAccounts }: PengaturanAkun
                   className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
                 />
                 <input
-                  type="text"
+                  type="tel"
+                  inputMode="numeric"
+                  pattern="08[0-9]*"
+                  maxLength={15}
                   value={createForm.phone}
-                  onChange={(event) => setCreateForm((prev) => ({ ...prev, phone: event.target.value }))}
+                  onChange={(event) => setCreateForm((prev) => ({ ...prev, phone: phoneNumberInputValue(event.target.value) }))}
                   placeholder="Nomor Hp"
                   className="rounded-md border border-[rgba(38,43,67,0.14)] px-3 py-2 text-[13px] outline-none focus:border-[#c23513]"
                 />

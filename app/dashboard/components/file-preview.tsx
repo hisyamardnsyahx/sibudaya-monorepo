@@ -12,6 +12,10 @@ export function isImagePreviewPath(path: string) {
   return /\.(jpe?g|png|webp|gif|bmp|avif)(\?.*)?$/i.test(path);
 }
 
+export function shouldRenderPreviewAsImage(preview: FilePreviewState) {
+  return Boolean(preview.isImage || isImagePreviewPath(preview.title) || isImagePreviewPath(preview.url));
+}
+
 export function getFilePreviewTitle(path: string, fallback: string): string {
   const filename = path.split(/[\\/]/).pop()?.split("?")[0];
   if (!filename) return fallback;
@@ -106,6 +110,8 @@ export function FileUploadButton({
 export function FilePreviewModal({ preview, onClose }: { preview: FilePreviewState | null; onClose: () => void }) {
   if (!preview) return null;
 
+  const renderAsImage = shouldRenderPreviewAsImage(preview);
+
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/45 px-4 py-6" onClick={onClose} role="dialog" aria-modal="true" aria-label="Preview file">
       <div className="flex h-[86vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_80px_rgba(0,0,0,0.28)]" onClick={(event) => event.stopPropagation()}>
@@ -132,7 +138,7 @@ export function FilePreviewModal({ preview, onClose }: { preview: FilePreviewSta
           </div>
         </div>
         <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-[rgba(38,43,67,0.04)] p-4">
-          {preview.isImage ? (
+          {renderAsImage ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={preview.url} alt={preview.title} className="max-h-full max-w-full object-contain" />
           ) : (

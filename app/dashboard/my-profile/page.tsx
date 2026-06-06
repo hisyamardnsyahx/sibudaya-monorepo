@@ -6,7 +6,7 @@ import { useAuth } from "@/app/lib/auth-context";
 import { useToast } from "@/app/lib/toast-context";
 import { displayDiyRegionValue } from "@/app/lib/diy-wilayah";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
-import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, phoneNumberInputValue, phoneNumberSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
 import { getKepalaKtpPath, getKepalaNik } from "@/app/lib/lembaga-profile";
@@ -695,7 +695,7 @@ export default function MyProfilePage() {
                   <TextField label="Nama Depan" value={editForm.firstName} onChange={(value) => setEditForm((prev) => ({ ...prev, firstName: value }))} />
                   <TextField label="Nama Belakang" value={editForm.lastName} onChange={(value) => setEditForm((prev) => ({ ...prev, lastName: value }))} />
                   <TextField label="Email" type="email" value={editForm.email} onChange={(value) => setEditForm((prev) => ({ ...prev, email: value }))} />
-                  <TextField label="Nomor HP" value={editForm.phone} onChange={(value) => setEditForm((prev) => ({ ...prev, phone: value }))} />
+                  <TextField label="Nomor HP" inputMode="numeric" pattern="08[0-9]*" value={editForm.phone} onChange={(value) => setEditForm((prev) => ({ ...prev, phone: phoneNumberInputValue(value) }))} />
                   <TextField label="Alamat" value={editForm.address} onChange={(value) => setEditForm((prev) => ({ ...prev, address: value }))} />
                   <InfoField label="Role" value={roleLabel} />
                 </div>
