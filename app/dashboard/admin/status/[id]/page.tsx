@@ -11,6 +11,7 @@ import { FilePreviewModal, FilePreviewPill, SelectedFileBadge, releaseFilePrevie
 import { documentUploadValidation, pdfUploadValidation, validateUploadFile } from "@/app/lib/file-validation";
 import { useToast } from "@/app/lib/toast-context";
 import { StatusBackButton, StatusChip, TimelineDot } from "@/app/dashboard/components/status/timeline-ui";
+import { displayDiyRegionValue, type DiyRegionLevel } from "@/app/lib/diy-wilayah";
 import type { PaketFasilitasi, Pengajuan } from "@/app/lib/types";
 
 /* ------------------------------------------------------------------ */
@@ -319,6 +320,28 @@ function getOverallChipStatus(p: Pengajuan): TimelineStatus {
   return "in_progress";
 }
 
+function formatCurrency(value: string | number | null | undefined): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return String(value);
+  return `Rp ${amount.toLocaleString("id-ID")}`;
+}
+
+function firstNonEmpty(...values: Array<string | number | null | undefined>): string | number | null {
+  for (const value of values) {
+    if (value === null || value === undefined) continue;
+    if (typeof value === "string" && value.trim() === "") continue;
+    return value;
+  }
+  return null;
+}
+
+function displayRegionFallback(level: DiyRegionLevel, primary?: string | null, fallback?: string | null): string | null {
+  const value = firstNonEmpty(primary, fallback);
+  if (typeof value !== "string") return value === null ? null : String(value);
+  return displayDiyRegionValue(level, value) || value;
+}
+
 function getAdminReviewStatus(p: Pengajuan): {
   label: string;
   className: string;
@@ -459,7 +482,7 @@ function PdfFileChip({ filename }: { filename: string }) {
   return <FilePreviewPill label={filename} />;
 }
 
-function DataRow({ label, value }: { label: string; value: string | null | undefined }) {
+function DataRow({ label, value }: { label: string; value: string | number | null | undefined }) {
   return (
     <div className="flex gap-3">
       <dt className="w-[160px] shrink-0 text-[13px] text-[rgba(38,43,67,0.5)]">{label}</dt>
@@ -1403,20 +1426,63 @@ export default function AdminStatusDetailPage() {
               )}
 
               {/* Data Pengajuan Hibah */}
-              {!isPentas && (
+              <section>
+                <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[rgba(38,43,67,0.5)]">Paket Fasilitasi</h3>
+                <dl className="space-y-3">
+                  <DataRow label="Jenis Fasilitasi" value={kategori} />
+                  <DataRow label="Paket Fasilitasi" value={data.paket_fasilitasi?.nama_paket ?? data.jenis_kegiatan} />
+                  <DataRow label="Nilai Bantuan" value={formatCurrency(data.paket_fasilitasi?.nilai_bantuan)} />
+                </dl>
+              </section>
+
+              {isPentas ? (
+                <section>
+                  <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[rgba(38,43,67,0.5)]">Data Kegiatan</h3>
+                  <dl className="space-y-3">
+                    <DataRow label="Jenis Kegiatan" value={data.jenis_kegiatan} />
+                    <DataRow label="Judul Kegiatan" value={data.judul_kegiatan} />
+                    <DataRow label="Tujuan Kegiatan" value={data.tujuan_kegiatan} />
+                    <DataRow label="Lokasi Kegiatan" value={data.lokasi_kegiatan} />
+                    <DataRow label="Tanggal Mulai" value={data.tanggal_mulai ? formatDate(data.tanggal_mulai) : null} />
+                    <DataRow label="Tanggal Selesai" value={data.tanggal_selesai ? formatDate(data.tanggal_selesai) : null} />
+                    <DataRow label="Email Pengajuan" value={firstNonEmpty(data.email, data.email_pic, data.lembaga_budaya?.email)} />
+                    <DataRow label="No. HP Pengajuan" value={firstNonEmpty(data.no_hp, data.no_hp_pic, data.lembaga_budaya?.no_hp)} />
+                    <DataRow label="Alamat Lembaga" value={data.alamat_lembaga ?? data.lembaga_budaya?.alamat} />
+                    <DataRow label="Provinsi" value={displayRegionFallback("provinsi", data.provinsi, data.lembaga_budaya?.provinsi)} />
+                    <DataRow label="Kabupaten / Kota" value={displayRegionFallback("kabupaten_kota", data.kabupaten_kota, data.lembaga_budaya?.kabupaten_kota)} />
+                    <DataRow label="Kecamatan" value={displayRegionFallback("kecamatan", data.kecamatan, data.lembaga_budaya?.kecamatan)} />
+                    <DataRow label="Kelurahan / Desa" value={displayRegionFallback("kelurahan_desa", data.kelurahan_desa, data.lembaga_budaya?.kelurahan_desa)} />
+                    <DataRow label="Kode Pos" value={firstNonEmpty(data.kode_pos, data.lembaga_budaya?.kode_pos)} />
+                  </dl>
+                </section>
+              ) : (
                 <section>
                   <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[rgba(38,43,67,0.5)]">Data Pengiriman</h3>
                   <dl className="space-y-3">
                     <DataRow label="Nama Penerima" value={data.nama_penerima} />
+                    <DataRow label="Email Penerima" value={data.email_penerima} />
+                    <DataRow label="No. HP Penerima" value={data.no_hp_penerima} />
                     <DataRow label="Alamat Pengiriman" value={data.alamat_pengiriman} />
-                    {data.kelurahan_desa && <DataRow label="Kelurahan / Desa" value={data.kelurahan_desa} />}
-                    {data.kecamatan && <DataRow label="Kecamatan" value={data.kecamatan} />}
-                    {data.kabupaten_kota && <DataRow label="Kabupaten / Kota" value={data.kabupaten_kota} />}
-                    {data.provinsi && <DataRow label="Provinsi" value={data.provinsi} />}
-                    {data.kode_pos && <DataRow label="Kode Pos" value={data.kode_pos} />}
+                    <DataRow label="Provinsi" value={displayRegionFallback("provinsi", data.provinsi, data.lembaga_budaya?.provinsi)} />
+                    <DataRow label="Kabupaten / Kota" value={displayRegionFallback("kabupaten_kota", data.kabupaten_kota, data.lembaga_budaya?.kabupaten_kota)} />
+                    <DataRow label="Kecamatan" value={displayRegionFallback("kecamatan", data.kecamatan, data.lembaga_budaya?.kecamatan)} />
+                    <DataRow label="Kelurahan / Desa" value={displayRegionFallback("kelurahan_desa", data.kelurahan_desa, data.lembaga_budaya?.kelurahan_desa)} />
+                    <DataRow label="Kode Pos" value={firstNonEmpty(data.kode_pos, data.lembaga_budaya?.kode_pos)} />
                   </dl>
                 </section>
               )}
+
+              {isPentas ? (
+                <section>
+                  <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wider text-[rgba(38,43,67,0.5)]">Data Dana dan Rekening</h3>
+                  <dl className="space-y-3">
+                    <DataRow label="Total Dana Diajukan" value={formatCurrency(data.total_pengajuan_dana)} />
+                    <DataRow label="Nama Bank" value={data.nama_bank} />
+                    <DataRow label="Nomor Rekening" value={data.nomor_rekening} />
+                    <DataRow label="Nama Pemegang Rekening" value={data.nama_pemegang_rekening} />
+                  </dl>
+                </section>
+              ) : null}
 
               {/* Dokumen */}
               <section>

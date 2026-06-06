@@ -340,10 +340,17 @@ export interface Pengajuan {
   tanggal_mulai: string | null;
   tanggal_selesai: string | null;
   total_pengajuan_dana: string | null;
+  email?: string | null;
+  no_hp?: string | null;
+  email_pic?: string | null;
+  no_hp_pic?: string | null;
   nama_bank: string | null;
   nomor_rekening: string | null;
   nama_pemegang_rekening: string | null;
+  alamat_lembaga?: string | null;
   nama_penerima: string | null;
+  email_penerima?: string | null;
+  no_hp_penerima?: string | null;
   alamat_pengiriman: string | null;
   provinsi: string | null;
   kabupaten_kota: string | null;
