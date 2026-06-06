@@ -36,7 +36,7 @@ import {
   getPendingSertifikatNikFile,
 } from "@/app/lib/pengajuan-draft-store";
 import { buildProtectedFileUrl } from "@/app/lib/file-url";
-import { bankAccountNumberSchema, digitsOnly } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, phoneNumberInputValue, phoneNumberSchema } from "@/app/lib/form-schemas";
 import { useToast } from "@/app/lib/toast-context";
 import type {
   CreatePengajuanPentasDto,
@@ -68,12 +68,9 @@ function createStepThreeSchema(jenisId: number) {
       return;
     }
 
-    if (!data.nomorHp.trim()) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP wajib diisi" });
-    } else if (!/^\d+$/.test(data.nomorHp.trim())) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP hanya boleh berisi angka" });
-    } else if (!/^08\d{8,13}$/.test(data.nomorHp.trim())) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP harus diawali 08" });
+    const phoneResult = phoneNumberSchema.safeParse(data.nomorHp);
+    if (!phoneResult.success) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: phoneResult.error.issues[0]?.message ?? "Nomor HP tidak valid" });
     }
 
     if (!data.email.trim()) {
@@ -481,13 +478,16 @@ export default function AjukanFasilitasiFormStep3Page() {
                         id="nomorHp"
                         name={field.name}
                         type="tel"
+                        inputMode="numeric"
+                        pattern="08[0-9]*"
+                        maxLength={15}
                         placeholder="Masukan nomor Hp."
                         value={field.value}
                         disabled={Boolean(lembagaProfile?.no_hp)}
                         tooltip={lembagaProfile?.no_hp ? PROFILE_LOCKED_HELPER : undefined}
                         isError={!!errors.nomorHp}
                         onChange={(e) => {
-                          field.onChange(e.target.value);
+                          field.onChange(phoneNumberInputValue(e.target.value));
                           setSubmitError(null);
                         }}
                       />

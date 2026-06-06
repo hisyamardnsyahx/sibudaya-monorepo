@@ -25,7 +25,7 @@ import { FormStepper, type FormStep } from "@/app/dashboard/components/forms/ste
 import { LIST_KABUPATEN, getKecamatanByKabupaten } from "../../../../lib/data-wilayah";
 import { DIY_REGENCIES, displayDiyRegionValue } from "@/app/lib/diy-wilayah";
 import { fasilitasiApi, lembagaApi } from "@/app/lib/api";
-import { digitsOnly, postalCodeSchema } from "@/app/lib/form-schemas";
+import { digitsOnly, phoneNumberInputValue, phoneNumberSchema, postalCodeSchema } from "@/app/lib/form-schemas";
 import type { Lembaga, PaketFasilitasi } from "@/app/lib/types";
 
 const FORM_STORAGE_KEY = "pengajuan_form_data";
@@ -105,6 +105,7 @@ const stepTwoBaseSchema = z.object({
 function createStepTwoSchema(jenisId: number) {
   return stepTwoBaseSchema.superRefine((data, ctx) => {
     const postalCodeResult = postalCodeSchema.safeParse(data.kodePos);
+    const receiverPhoneResult = phoneNumberSchema.safeParse(data.nomorHp);
 
     if (jenisId === 1) {
       if (!data.selectedPaket.trim()) {
@@ -137,12 +138,8 @@ function createStepTwoSchema(jenisId: number) {
       } else if (!z.string().email().safeParse(data.email.trim()).success) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["email"], message: "Format email penerima tidak valid" });
       }
-      if (!data.nomorHp.trim()) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima wajib diisi" });
-      } else if (!/^\d+$/.test(data.nomorHp.trim())) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima hanya boleh berisi angka" });
-      } else if (!/^08\d{8,13}$/.test(data.nomorHp.trim())) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: "Nomor HP penerima harus diawali 08" });
+      if (!receiverPhoneResult.success) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["nomorHp"], message: receiverPhoneResult.error.issues[0]?.message ?? "Nomor HP penerima tidak valid" });
       }
     }
     if (!data.alamatLengkap.trim()) {
@@ -565,10 +562,13 @@ export default function AjukanFasilitasiFormStep2Page() {
                       id="nomorHp"
                       name={field.name}
                       type="tel"
+                      inputMode="numeric"
+                      pattern="08[0-9]*"
+                      maxLength={15}
                       placeholder="Masukan nomor HP penerima"
                       value={field.value}
                       isError={!!errors.nomorHp}
-                      onChange={(e) => field.onChange(e.target.value)}
+                      onChange={(e) => field.onChange(phoneNumberInputValue(e.target.value))}
                     />
                   )}
                 />

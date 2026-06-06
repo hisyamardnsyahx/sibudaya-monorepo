@@ -6,7 +6,7 @@ import { adminLembagaApi } from "@/app/lib/api";
 import { useToast } from "@/app/lib/toast-context";
 import type { AdminLembaga, AdminLembagaRiwayatPengajuan, UpdateAdminLembagaInformasiDto } from "@/app/lib/types";
 import { fetchProtectedFileObjectUrl } from "@/app/lib/file-url";
-import { bankAccountNumberSchema, digitsOnly, phoneNumberSchema, postalCodeSchema } from "@/app/lib/form-schemas";
+import { bankAccountNumberSchema, digitsOnly, phoneNumberInputValue, phoneNumberSchema, postalCodeSchema } from "@/app/lib/form-schemas";
 import { FilePreviewBadge, FilePreviewModal, FileUploadButton, getFilePreviewTitle, isImagePreviewPath, releaseFilePreview, type FilePreviewState } from "@/app/dashboard/components/file-preview";
 import { DIY_PROVINCE, DIY_REGENCIES, displayDiyRegionValue, getDiyDistrictById, getDiyRegencyById, normalizeDiyRegionId } from "@/app/lib/diy-wilayah";
 import { getCurrentSertifikatPath } from "@/app/lib/lembaga-files";
@@ -863,7 +863,7 @@ export default function LembagaBudayaPage() {
                 <p className="mb-4 mt-8 text-[13px] font-medium text-[rgba(38,43,67,0.4)]">Informasi Akun</p>
                 <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <TextField label="Email" type="email" value={form.email} onChange={(value) => updateField("email", value)} />
-                  <TextField label="Nomor HP" value={form.no_hp} onChange={(value) => updateField("no_hp", value)} />
+                  <TextField label="Nomor HP" inputMode="numeric" pattern="08[0-9]*" value={form.no_hp} onChange={(value) => updateField("no_hp", phoneNumberInputValue(value))} />
                     <TextField label="Nomor Rekening" type="tel" inputMode="numeric" pattern="[0-9]*" value={form.nomor_rekening} onChange={(value) => updateField("nomor_rekening", digitsOnly(value))} />
                   <TextField label="Nama Pemegang Rekening" value={form.nama_pemegang_rekening} onChange={(value) => updateField("nama_pemegang_rekening", value)} />
                   <TextField label="Nama Bank" value={form.nama_bank} onChange={(value) => updateField("nama_bank", value)} />

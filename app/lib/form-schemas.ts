@@ -31,6 +31,10 @@ export function digitsOnly(value: string): string {
   return value.replace(/\D/g, "");
 }
 
+export function phoneNumberInputValue(value: string): string {
+  return digitsOnly(value).slice(0, 15);
+}
+
 export const registerSchema = z
   .object({
     firstName: z.string().trim().min(1, "Nama depan wajib diisi"),
