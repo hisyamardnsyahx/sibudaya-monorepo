@@ -40,8 +40,8 @@ export class AdminPengajuanService {
     return this.queryService.findAll(filter);
   }
 
-  getStatistikPaket(jenisFasilitasiId?: number) {
-    return this.queryService.getStatistikPaket(jenisFasilitasiId);
+  getStatistikPaket(filter: FilterPengajuanDto) {
+    return this.queryService.getStatistikPaket(filter);
   }
 
   exportCsv(filter: FilterPengajuanDto, res: import('express').Response) {
