@@ -30,6 +30,22 @@ export class PengajuanSubmissionService {
     const lembaga = await this.getLembagaOrThrow(userId);
     await this.assertNoActiveSubmission(lembaga.lembaga_id, 1);
 
+    const activePentas = await this.prisma.pengajuan.findFirst({
+      where: {
+        lembaga_id: lembaga.lembaga_id,
+        jenis_fasilitasi_id: 1,
+        status: {
+          notIn: [STATUS.DITOLAK, STATUS.SELESAI],
+        },
+      },
+    });
+
+    if (activePentas) {
+      throw new BadRequestException(
+        'Anda memiliki pengajuan fasilitasi pentas yang sedang dalam proses.',
+      );
+    }
+
     const proposalPath =
       this.uploadService.buildFilePathFromMulter(proposalFile);
 
@@ -134,6 +150,22 @@ export class PengajuanSubmissionService {
 
     const lembaga = await this.getLembagaOrThrow(userId);
     await this.assertNoActiveSubmission(lembaga.lembaga_id, 2);
+
+    const activeHibah = await this.prisma.pengajuan.findFirst({
+      where: {
+        lembaga_id: lembaga.lembaga_id,
+        jenis_fasilitasi_id: 2,
+        status: {
+          notIn: [STATUS.DITOLAK, STATUS.SELESAI],
+        },
+      },
+    });
+
+    if (activeHibah) {
+      throw new BadRequestException(
+        'Anda memiliki pengajuan fasilitasi hibah yang sedang dalam proses.',
+      );
+    }
 
     const proposalPath =
       this.uploadService.buildFilePathFromMulter(proposalFile);

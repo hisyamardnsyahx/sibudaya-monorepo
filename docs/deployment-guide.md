@@ -401,6 +401,36 @@ cat backup_20260511.sql | docker compose exec -T db psql -U sibudaya -d fasilita
 docker compose exec api npx prisma migrate deploy
 ```
 
+### Rollout / Rollback (Auth NIK Login Hardening)
+
+Jalankan urutan berikut untuk deployment perubahan auth hardening secara aman.
+
+#### Rollout (urutan wajib)
+
+```bash
+# 1) Backup database sebelum perubahan
+pg_dump --clean --if-exists "$DATABASE_URL" > .omo/evidence/pre-auth-hardening-backup.sql
+
+# 2) Deploy migration
+npx prisma migrate deploy
+
+# 3) Verifikasi migration status
+npx prisma migrate status
+
+# 4) Verifikasi kualitas aplikasi
+pnpm lint:check
+pnpm test
+pnpm build
+```
+
+#### Rollback (restore backup)
+
+Jika rollout gagal setelah migrasi/deploy, restore dari backup pra-hardening:
+
+```bash
+psql "$DATABASE_URL" < .omo/evidence/pre-auth-hardening-backup.sql
+```
+
 ### Monitoring
 
 ```bash

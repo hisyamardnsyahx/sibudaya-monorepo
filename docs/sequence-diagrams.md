@@ -7,15 +7,22 @@ Dokumentasi sequence diagram untuk semua modul di Sibudaya-be backend.
 ### 1. Auth Module
 
 - [1.1 Register User](#11-register-user)
-- [1.2 Login (Email/Password)](#12-login-emailpassword)
+- [1.2 Login](#12-login)
 - [1.3 Refresh Token](#13-refresh-token)
 - [1.4 Reset Password](#14-reset-password)
+- [1.5 Verify Email](#15-verify-email)
+- [1.6 Resend Verification Email](#16-resend-verification-email)
+- [1.7 Resend Verification by Token](#17-resend-verification-by-token)
+- [1.8 Logout](#18-logout)
+- [1.9 Update User Profile](#19-update-user-profile)
+- [1.10 Change User Password](#110-change-user-password)
 
 ### 2. Lembaga Module
 
-- [2.1 Daftar Lembaga Budaya](#21-daftar-lembaga-budaya)
-- [2.2 Update Lembaga](#22-update-lembaga)
+- [2.1 Lihat Profile Lembaga](#21-lihat-profile-lembaga)
+- [2.2 Update Profile Lembaga](#22-update-profile-lembaga)
 - [2.3 Upload Sertifikat NIK](#23-upload-sertifikat-nik)
+- [2.4 Update Kepala Lembaga](#24-update-kepala-lembaga)
 
 ### 3. Pengajuan Module (User)
 
@@ -38,6 +45,7 @@ Dokumentasi sequence diagram untuk semua modul di Sibudaya-be backend.
 - [5.1 Kelola Jenis Fasilitasi](#51-kelola-jenis-fasilitasi)
 - [5.2 Kelola Paket Fasilitasi](#52-kelola-paket-fasilitasi)
 - [5.3 Upload Template](#53-upload-template)
+- [5.4 Get Detail Jenis with Quota](#54-get-detail-jenis-with-quota)
 
 ### 6. Admin Account Module
 
@@ -48,6 +56,19 @@ Dokumentasi sequence diagram untuk semua modul di Sibudaya-be backend.
 
 - [7.1 Kirim Notifikasi](#71-kirim-notifikasi)
 - [7.2 Baca Notifikasi](#72-baca-notifikasi)
+
+### 8. Admin Lembaga Module
+
+- [8.1 List All Lembaga](#81-list-all-lembaga)
+- [8.2 Detail Lembaga](#82-detail-lembaga)
+- [8.3 Edit Lembaga Info](#83-edit-lembaga-info)
+- [8.4 Update Lembaga Avatar](#84-update-lembaga-avatar)
+- [8.5 Change Lembaga Password](#85-change-lembaga-password)
+- [8.6 Delete Lembaga](#86-delete-lembaga)
+
+### 9. Analytics Module
+
+- [9.1 Get Analytics Metrics](#91-get-analytics-metrics)
 
 ---
 
@@ -60,77 +81,89 @@ sequenceDiagram
     participant C as Client
     participant AC as AuthController
     participant AS as AuthService
-    participant PS as PrismaService
+    participant PR as PrismaService
+    participant MS as MailService
     participant DB as Database
 
     C->>AC: POST /auth/register
-    Note over C,AC: RegisterDto (email, password, confirm_password, etc.)
+    Note over C,AC: multipart/form-data (RegisterDto + files: sertifikat_file, kepala_file_ktp)
 
-    AC->>AS: register(dto)
-    AS->>PS: findUnique(email)
-    PS->>DB: SELECT * FROM users WHERE email
-    DB-->>PS: user | null
-    PS-->>AS: existing user | null
-
-    alt Email sudah terdaftar
-        AS-->>AC: ConflictException
-        AC-->>C: 409 Conflict
-    else Password tidak cocok
-        AS-->>AC: BadRequestException
+    alt Password dan Confirm Password tidak cocok
         AC-->>C: 400 Bad Request
-    else Sukses
-        AS->>AS: bcrypt.hash(password)
-        AS->>PS: create(userData)
-        PS->>DB: INSERT INTO users
-        DB-->>PS: new user
-        PS-->>AS: user
-        AS->>AS: generateTokens(payload)
-        AS-->>AC: {access_token, refresh_token, user}
-        AC-->>C: 201 Created
+    else File sertifikat_file / kepala_file_ktp tidak lengkap
+        AC-->>C: 400 Bad Request
+    else Sukses Validasi Awal
+        AC->>AS: register(dto, files)
+        AS->>PR: Check existing email, nik_lembaga, nik_ktp
+        PR->>DB: SELECT * FROM users/lembaga_budaya/kepala_lembaga
+        DB-->>PR: existences
+        alt Email / NIK lembaga / NIK KTP kepala sudah terdaftar
+            PR-->>AS: exists
+            AS-->>AC: ConflictException
+            AC-->>C: 409 Conflict
+        else Sukses Check
+            AS->>AS: bcrypt.hash(password)
+            AS->>AS: buildFilePathFromMulter(sertifikat_file, kepala_file_ktp)
+            AS->>PR: transaction (create user, lembaga_budaya, kepala_lembaga)
+            PR->>DB: INSERT INTO users, lembaga_budaya, kepala_lembaga
+            DB-->>PR: created records
+            PR-->>AS: user
+            AS->>AS: generateVerificationToken()
+            AS->>PR: update user (save verification details)
+            PR->>DB: UPDATE users SET email_verification_token
+            DB-->>PR: updated
+            AS->>MS: sendVerificationEmail(email, token)
+            MS-->>AS: sent
+            AS-->>AC: {message: "Registrasi berhasil..."}
+            AC-->>C: 201 Created
+        end
     end
 ```
 
-### 1.2 Login (Email/Password)
+### 1.2 Login
 
 ```mermaid
 sequenceDiagram
     participant C as Client
-    participant LG as LocalAuthGuard
-    participant LS as LocalStrategy
     participant AC as AuthController
     participant AS as AuthService
-    participant PS as PrismaService
+    participant PR as PrismaService
     participant DB as Database
 
     C->>AC: POST /auth/login
-    Note over C,AC: LoginDto (email, password)
+    Note over C,AC: LoginDto (email or nik_lembaga + password)
 
-    AC->>LG: Guard check
-    LG->>LS: validate(email, password)
-    LS->>AS: validateUser(email, password)
-    AS->>PS: findUnique(email)
-    PS->>DB: SELECT * FROM users WHERE email
-    DB-->>PS: user | null
-    PS-->>AS: user | null
+    AC->>AS: loginByCredential(dto)
+    
+    alt Menggunakan nik_lembaga
+        AS->>AS: loginWithNik(nik, password)
+        AS->>AS: validateUserByNik(nik, password)
+        AS->>PR: findFirst user (nik_lembaga)
+        PR->>DB: SELECT * FROM users JOIN lembaga_budaya
+        DB-->>PR: user details
+    else Menggunakan email
+        AS->>AS: validateUserByEmail(email, password)
+        AS->>PR: findUnique user (email)
+        PR->>DB: SELECT * FROM users JOIN lembaga_budaya
+        DB-->>PR: user details
+    end
 
-    alt User tidak ditemukan
-        AS-->>LS: null
-        LS-->>LG: UnauthorizedException
-        LG-->>C: 401 Unauthorized
-    else Password salah
-        AS->>AS: bcrypt.compare(password, hash)
-        AS-->>LS: null
-        LS-->>LG: UnauthorizedException
-        LG-->>C: 401 Unauthorized
+    alt User tidak ditemukan / password hash tidak cocok
+        PR-->>AS: null / invalid
+        AS-->>AC: UnauthorizedException
+        AC-->>C: 401 Unauthorized
+    else NIK lembaga sudah kadaluarsa (isLembagaNikExpired)
+        AS-->>AC: ForbiddenException
+        AC-->>C: 403 Forbidden
+    else Email belum diverifikasi (is_email_verified = false)
+        AS-->>AC: ForbiddenException
+        AC-->>C: 403 Forbidden
     else Sukses
-        AS->>AS: bcrypt.compare(password, hash)
-        AS-->>LS: SafeUser
-        LS-->>LG: user (attach to req)
-        LG-->>AC: req.user = SafeUser
-        AC->>AS: login(req.user)
         AS->>AS: generateTokens(payload)
         AS-->>AC: {access_token, refresh_token, user}
-        AC-->>C: 200 OK
+        AC->>AC: setAuthCookies(res, tokens)
+        Note over AC: Set httpOnly cookies for access_token and refresh_token
+        AC-->>C: 200 OK (Set-Cookie: access_token, refresh_token)
     end
 ```
 
@@ -142,11 +175,11 @@ sequenceDiagram
     participant AC as AuthController
     participant AS as AuthService
     participant JWT as JwtService
-    participant PS as PrismaService
+    participant PR as PrismaService
     participant DB as Database
 
     C->>AC: POST /auth/refresh
-    Note over C,AC: {refresh_token}
+    Note over C,AC: {refresh_token} or readCookie(refresh_token)
 
     AC->>AS: refreshTokens(refreshToken)
     AS->>JWT: verify(refreshToken)
@@ -157,19 +190,23 @@ sequenceDiagram
         AC-->>C: 401 Unauthorized
     else Token valid
         JWT-->>AS: payload (sub, email, role)
-        AS->>PS: findUnique(user_id)
-        PS->>DB: SELECT * FROM users WHERE user_id
-        DB-->>PS: user | null
-        PS-->>AS: user | null
+        AS->>PR: findUnique(user_id)
+        PR->>DB: SELECT * FROM users WHERE user_id
+        DB-->>PR: user | null
 
         alt User tidak ditemukan
+            PR-->>AS: null
             AS-->>AC: UnauthorizedException
             AC-->>C: 401 Unauthorized
+        else Email belum diverifikasi
+            AS-->>AC: ForbiddenException
+            AC-->>C: 403 Forbidden
         else Sukses
             AS->>JWT: sign(newPayload)
             JWT-->>AS: new access_token
             AS-->>AC: {access_token}
-            AC-->>C: 200 OK
+            AC->>AC: setAuthCookies(res, refreshed)
+            AC-->>C: 200 OK (Set-Cookie: access_token)
         end
     end
 ```
@@ -183,50 +220,252 @@ sequenceDiagram
     participant AS as AuthService
     participant MS as MailService
     participant JWT as JwtService
-    participant PS as PrismaService
+    participant PR as PrismaService
     participant DB as Database
 
-    Note over C,DB: Forgot Password Flow
+    Note over C,DB: Forgot Password via Email Flow
     C->>AC: POST /auth/forgot-password
     Note over C,AC: {email}
 
-    AC->>AS: forgotPassword(email)
-    AS->>PS: findUnique(email)
-    PS->>DB: SELECT * FROM users WHERE email
-    DB-->>PS: user | null
+    AC->>AS: forgotPasswordByEmail(email)
+    AS->>PR: findUnique(email)
+    PR->>DB: SELECT * FROM users WHERE email
+    DB-->>PR: user | null
 
-    alt User tidak ada / Google user
-        AS-->>AC: {message: "Link akan dikirim jika terdaftar"}
+    alt User tidak ditemukan
+        AS-->>AC: {message: "Jika email terdaftar..."}
         AC-->>C: 200 OK
     else User ditemukan
         AS->>JWT: sign(resetPayload, 30m expiry)
         JWT-->>AS: reset_token
+        AS->>PR: update user reset hash
+        PR->>DB: UPDATE users SET password_reset_token_hash
         AS->>MS: sendResetPasswordEmail(email, token)
         MS-->>AS: sent
-        AS-->>AC: {message: "Link akan dikirim jika terdaftar"}
+        AS-->>AC: {message: "Jika email terdaftar..."}
         AC-->>C: 200 OK
     end
 
     Note over C,DB: Reset Password Flow
     C->>AC: POST /auth/reset-password
-    Note over C,AC: {token, newPassword}
+    Note over C,AC: {token, newPassword, confirmPassword}
 
-    AC->>AS: resetPassword(token, newPassword)
-    AS->>JWT: verify(token)
+    AC->>AS: resetPassword(token, newPassword, confirmPassword)
+    alt Password dan Confirm Password tidak cocok
+        AS-->>AC: BadRequestException
+        AC-->>C: 400 Bad Request
+    else Sukses
+        AS->>JWT: verify(token)
+        alt Token invalid/expired
+            JWT-->>AS: Error
+            AS-->>AC: UnauthorizedException
+            AC-->>C: 401 Unauthorized
+        else Token valid
+            JWT-->>AS: payload
+            AS->>PR: findUnique(user_id)
+            alt Password baru sama dengan password lama
+                AS-->>AC: BadRequestException
+                AC-->>C: 400 Bad Request
+            else Sukses Reset
+                AS->>AS: bcrypt.hash(newPassword)
+                AS->>PR: update user password
+                PR->>DB: UPDATE users SET password_hash, token = null
+                DB-->>PR: updated
+                AS-->>AC: {message: "Password berhasil direset."}
+                AC-->>C: 200 OK
+            end
+        end
+    end
+```
 
-    alt Token invalid/expired
-        JWT-->>AS: Error
-        AS-->>AC: UnauthorizedException
-        AC-->>C: 401 Unauthorized
-    else Token valid
-        JWT-->>AS: payload
-        AS->>AS: bcrypt.hash(newPassword)
-        AS->>PS: update(user_id, password_hash)
-        PS->>DB: UPDATE users SET password_hash
-        DB-->>PS: updated
-        PS-->>AS: user
-        AS-->>AC: {message: "Password berhasil direset"}
+### 1.5 Verify Email
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant AC as AuthController
+    participant AS as AuthService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AC: POST /auth/verify-email
+    Note over C,AC: VerifyEmailDto (token)
+
+    AC->>AS: verifyEmail(token)
+    AS->>PR: findFirst user (email_verification_token = token)
+    PR->>DB: SELECT * FROM users WHERE token
+    DB-->>PR: user | null
+
+    alt User tidak ditemukan
+        AS-->>AC: BadRequestException
+        AC-->>C: 400 Bad Request
+    else Token verifikasi sudah expired
+        AS-->>AC: BadRequestException
+        AC-->>C: 400 Bad Request
+    else Sukses
+        AS->>PR: update user (is_email_verified = true, tokens = null)
+        PR->>DB: UPDATE users
+        DB-->>PR: updated
+        AS-->>AC: {message: "Email berhasil diverifikasi. Silakan login."}
         AC-->>C: 200 OK
+    end
+```
+
+### 1.6 Resend Verification Email
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant AC as AuthController
+    participant AS as AuthService
+    participant PR as PrismaService
+    participant MS as MailService
+    participant DB as Database
+
+    C->>AC: POST /auth/resend-verification
+    Note over C,AC: ResendVerificationDto (email)
+
+    AC->>AS: resendVerification(email)
+    AS->>PR: findUnique user (email)
+    PR->>DB: SELECT * FROM users WHERE email
+    DB-->>PR: user | null
+
+    alt User tidak ditemukan
+        AS-->>AC: {message: "Jika email terdaftar..."}
+        AC-->>C: 200 OK
+    else Email sudah diverifikasi sebelumnya
+        AS-->>AC: BadRequestException
+        AC-->>C: 400 Bad Request
+    else Rate limit tercapai (>= 3x per jam)
+        AS-->>AC: BadRequestException
+        AC-->>C: 400 Bad Request
+    else Sukses
+        AS->>AS: generateVerificationToken()
+        AS->>PR: update user verification tokens & last_sent_at
+        PR->>DB: UPDATE users
+        AS->>MS: sendVerificationEmail(email, token)
+        AS-->>AC: {message: "Jika email terdaftar..."}
+        AC-->>C: 200 OK
+    end
+```
+
+### 1.7 Resend Verification by Token
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant AC as AuthController
+    participant AS as AuthService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AC: POST /auth/resend-verification-token
+    Note over C,AC: VerifyEmailDto (token)
+
+    AC->>AS: resendVerificationByToken(token)
+    AS->>PR: findFirst user (email_verification_token = token)
+    PR->>DB: SELECT * FROM users WHERE token
+    DB-->>PR: user | null
+
+    alt Token invalid
+        AS-->>AC: BadRequestException
+        AC-->>C: 400 Bad Request
+    else Email sudah diverifikasi
+        AS-->>AC: {message: "Email sudah diverifikasi..."}
+        AC-->>C: 200 OK
+    else Sukses
+        AS->>AS: resendVerificationEmail(user.email)
+        AS-->>AC: {message: "Email verifikasi baru sudah dikirim..."}
+        AC-->>C: 200 OK
+    end
+```
+
+### 1.8 Logout
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant AC as AuthController
+
+    C->>AC: POST /auth/logout
+    AC->>AC: clearAuthCookies(res)
+    Note over AC: Clears access_token and refresh_token cookies
+    AC-->>C: 200 OK
+```
+
+### 1.9 Update User Profile
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant JG as JwtAuthGuard
+    participant AC as AuthController
+    participant AS as AuthService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AC: PATCH /auth/me
+    Note over C,AC: UpdateProfileDto (first_name, last_name, email, no_telp, address) + Bearer
+
+    AC->>JG: Validate JWT
+    JG-->>AC: req.user
+
+    AC->>AS: updateProfile(user_id, dto)
+    alt Role LEMBAGA dan email dikirim di body
+        AS-->>AC: ForbiddenException
+        AC-->>C: 403 Forbidden
+    else Email dirubah (Admin/SuperAdmin) dan sudah terdaftar di user lain
+        AS->>PR: findUnique(email)
+        PR-->>AS: existing user
+        AS-->>AC: ConflictException
+        AC-->>C: 409 Conflict
+    else Sukses
+        AS->>PR: transaction (update user, update email di lembaga_budaya jika diubah)
+        PR->>DB: UPDATE users, lembaga_budaya
+        DB-->>PR: updated user
+        AS-->>AC: SafeUser
+        AC-->>C: 200 OK
+    end
+```
+
+### 1.10 Change User Password
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant JG as JwtAuthGuard
+    participant AC as AuthController
+    participant AS as AuthService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AC: PATCH /auth/me/password
+    Note over C,AC: ChangePasswordDto (current_password, password, confirm_password) + Bearer
+
+    AC->>JG: Validate JWT
+    JG-->>AC: req.user
+
+    alt Password baru dan konfirmasi tidak cocok
+        AC-->>C: 400 Bad Request
+    else Sukses Validasi Awal
+        AC->>AS: changePassword(user_id, dto)
+        AS->>PR: findUnique user (user_id)
+        PR->>DB: SELECT * FROM users
+        DB-->>PR: user
+        alt Password lama (current_password) tidak valid
+            AS-->>AC: UnauthorizedException
+            AC-->>C: 401 Unauthorized
+        else Password baru sama dengan password lama
+            AS-->>AC: BadRequestException
+            AC-->>C: 400 Bad Request
+        else Sukses
+            AS->>AS: bcrypt.hash(new password)
+            AS->>PR: update user password hash
+            PR->>DB: UPDATE users SET password_hash
+            DB-->>PR: updated
+            AS-->>AC: {message: "Password berhasil diperbarui."}
+            AC-->>C: 200 OK
+        end
     end
 ```
 
@@ -234,7 +473,7 @@ sequenceDiagram
 
 ## 2. Lembaga Module
 
-### 2.1 Daftar Lembaga Budaya
+### 2.1 Lihat Profile Lembaga
 
 ```mermaid
 sequenceDiagram
@@ -242,35 +481,30 @@ sequenceDiagram
     participant JG as JwtAuthGuard
     participant LC as LembagaController
     participant LS as LembagaService
-    participant PS as PrismaService
+    participant PR as PrismaService
     participant DB as Database
 
-    C->>LC: POST /lembaga
-    Note over C,LC: CreateLembagaDto + Bearer Token
-
+    C->>LC: GET /lembaga/profile
     LC->>JG: Validate JWT
-    JG-->>LC: req.user (user_id)
+    JG-->>LC: req.user
 
-    LC->>LS: create(userId, dto)
-    LS->>PS: findUnique(user_id)
-    PS->>DB: SELECT * FROM lembaga_budaya WHERE user_id
-    DB-->>PS: lembaga | null
-    PS-->>LS: existing | null
+    LC->>LS: getProfile(user_id)
+    LS->>PR: findUnique lembaga_budaya
+    PR->>DB: SELECT * FROM lembaga_budaya WHERE user_id
+    DB-->>PR: lembaga | null
 
-    alt Sudah punya lembaga
-        LS-->>LC: ConflictException
-        LC-->>C: 409 Conflict
-    else Belum punya
-        LS->>PS: create(lembagaData)
-        PS->>DB: INSERT INTO lembaga_budaya
-        DB-->>PS: new lembaga
-        PS-->>LS: lembaga (with sertifikat_nik)
+    alt Lembaga tidak ditemukan
+        PR-->>LS: null
+        LS-->>LC: NotFoundException
+        LC-->>C: 404 Not Found
+    else Sukses
+        PR-->>LS: lembaga details
         LS-->>LC: lembaga
-        LC-->>C: 201 Created
+        LC-->>C: 200 OK
     end
 ```
 
-### 2.2 Update Lembaga
+### 2.2 Update Profile Lembaga
 
 ```mermaid
 sequenceDiagram
@@ -278,31 +512,27 @@ sequenceDiagram
     participant JG as JwtAuthGuard
     participant LC as LembagaController
     participant LS as LembagaService
-    participant PS as PrismaService
+    participant PR as PrismaService
     participant DB as Database
 
-    C->>LC: PATCH /lembaga/me
-    Note over C,LC: UpdateLembagaDto + Bearer Token
+    C->>LC: PATCH /lembaga/profile
+    Note over C,LC: UpdateLembagaProfileDto + Bearer
 
     LC->>JG: Validate JWT
-    JG-->>LC: req.user (user_id)
+    JG-->>LC: req.user
 
-    LC->>LS: update(userId, dto)
-    LS->>LS: findByUser(userId)
-    LS->>PS: findUnique(user_id)
-    PS->>DB: SELECT * FROM lembaga_budaya WHERE user_id
-    DB-->>PS: lembaga | null
-
-    alt Lembaga tidak ditemukan
-        PS-->>LS: null
-        LS-->>LC: NotFoundException
-        LC-->>C: 404 Not Found
-    else Lembaga ditemukan
-        PS-->>LS: lembaga
-        LS->>PS: update(user_id, dto)
-        PS->>DB: UPDATE lembaga_budaya
-        DB-->>PS: updated lembaga
-        PS-->>LS: lembaga (with sertifikat_nik)
+    LC->>LS: updateLembagaProfile(user_id, dto)
+    alt NIK lembaga dikirim di body
+        LS-->>LC: ForbiddenException
+        LC-->>C: 403 Forbidden
+    else Pengiriman field terlarang (alamat, no_hp, nama_lembaga, masa_berlaku_sampai, sertifikat_file, email)
+        LS-->>LC: ForbiddenException
+        LC-->>C: 403 Forbidden
+    else Sukses (Hanya mengupdate nomor_rekening, nama_bank, nama_pemegang_rekening)
+        LS->>PR: update lembaga_budaya
+        PR->>DB: UPDATE lembaga_budaya SET bank fields
+        DB-->>PR: updated lembaga
+        PR-->>LS: lembaga
         LS-->>LC: lembaga
         LC-->>C: 200 OK
     end
@@ -317,53 +547,68 @@ sequenceDiagram
     participant LC as LembagaController
     participant LS as LembagaService
     participant US as UploadService
-    participant PS as PrismaService
+    participant PR as PrismaService
     participant DB as Database
 
-    C->>LC: POST /lembaga/me/sertifikat-nik
-    Note over C,LC: multipart/form-data (file + UploadSertifikatDto)
+    C->>LC: PATCH /lembaga/me/sertifikat-nik
+    Note over C,LC: multipart/form-data (file + UploadSertifikatNikDto) + Bearer
 
     LC->>JG: Validate JWT
-    JG-->>LC: req.user (user_id)
+    JG-->>LC: req.user
 
-    LC->>LS: uploadSertifikatNik(userId, file, dto)
-
-    alt File tidak ada
-        LS-->>LC: BadRequestException
+    alt File tidak dikirim
         LC-->>C: 400 Bad Request
-    end
-
-    LS->>LS: findByUser(userId)
-    LS->>PS: findUnique(user_id)
-    PS->>DB: SELECT lembaga + sertifikat_nik
-    DB-->>PS: lembaga
-    PS-->>LS: lembaga
-
-    LS->>US: buildFilePath(destination, filename)
-    US-->>LS: filePath
-
-    alt Tanggal tidak valid
-        LS-->>LC: BadRequestException
-        LC-->>C: 400 Bad Request
-    end
-
-    alt Ada file lama
-        LS->>US: deleteFile(oldPath)
-    end
-
-    LS->>PS: upsert sertifikat_nik
-    Note over LS,PS: status_verifikasi: 'PENDING'
-    PS->>DB: INSERT/UPDATE sertifikat_nik
-
-    alt Nomor NIK duplikat
-        DB-->>PS: P2002 Error
-        PS-->>LS: Error
-        LS-->>LC: ConflictException
-        LC-->>C: 409 Conflict
-    else Sukses
-        DB-->>PS: sertifikat
-        PS-->>LS: sertifikat
+    else Sukses Validasi
+        LC->>LS: uploadSertifikatNik(user_id, dto, file)
+        LS->>LS: findLembagaByUserOrThrow(user_id)
+        LS->>US: replaceFileFromMulter(file, oldPath)
+        US-->>LS: newFilePath
+        LS->>PR: upsert sertifikat_nik (status_verifikasi = PENDING)
+        PR->>DB: INSERT/UPDATE sertifikat_nik
+        DB-->>PR: sertifikat
+        PR-->>LS: sertifikat
         LS-->>LC: sertifikat
+        LC-->>C: 200 OK
+    end
+```
+
+### 2.4 Update Kepala Lembaga
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant JG as JwtAuthGuard
+    participant LC as LembagaController
+    participant LS as LembagaService
+    participant US as UploadService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>LC: PATCH /lembaga/kepala-lembaga
+    Note over C,LC: multipart/form-data (UpdateKepalaLembagaDto + file_ktp) + Bearer
+
+    LC->>JG: Validate JWT
+    JG-->>LC: req.user
+
+    LC->>LS: updateKepalaLembaga(user_id, dto, file)
+    LS->>LS: findLembagaByUserOrThrow(user_id)
+    
+    alt Data kepala lembaga tidak ditemukan
+        LS-->>LC: NotFoundException
+        LC-->>C: 404 Not Found
+    else Body kosong dan file kosong
+        LS-->>LC: BadRequestException
+        LC-->>C: 400 Bad Request
+    else Sukses
+        opt File KTP dikirim
+            LS->>US: replaceFileFromMulter(file, oldKtpPath)
+            US-->>LS: newKtpPath
+        end
+        LS->>PR: update kepala_lembaga
+        PR->>DB: UPDATE kepala_lembaga SET fields
+        DB-->>PR: updated kepala
+        PR-->>LS: kepala
+        LS-->>LC: kepala
         LC-->>C: 200 OK
     end
 ```
@@ -955,30 +1200,6 @@ sequenceDiagram
     AS-->>AC: jenis list
     AC-->>C: 200 OK
 
-    Note over C,DB: Get Detail Jenis with Quota
-    C->>AC: GET /admin/fasilitasi/:jenis_id
-
-    AC->>AS: findJenisByIdWithQuota(jenisId)
-    AS->>AS: validate jenisId in [1,2]
-    AS->>PR: findUnique jenis + paket_fasilitasi
-    PR->>DB: SELECT jenis + pakets
-    DB-->>PR: jenis | null
-
-    alt Jenis tidak ditemukan
-        AS-->>AC: NotFoundException
-        AC-->>C: 404 Not Found
-    end
-
-    loop For each paket
-        AS->>PR: count pengajuan (status: DISETUJUI/SELESAI)
-        PR->>DB: SELECT COUNT(*) FROM pengajuan
-        DB-->>PR: quota_used
-    end
-
-    AS->>AS: Calculate quota_available (kuota - quota_used)
-    AS-->>AC: jenis with paketWithQuota[]
-    AC-->>C: 200 OK
-
     Note over C,AC: Create/Update/Delete jenis endpoint tidak tersedia
 ```
 
@@ -991,16 +1212,6 @@ sequenceDiagram
     participant AS as AdminFasilitasiService
     participant PR as PrismaService
     participant DB as Database
-
-    Note over C,DB: Get All Fasilitasi
-    C->>AC: GET /admin/fasilitasi
-    AC->>AS: findAll()
-    AS->>PR: findMany jenis_fasilitasi
-    PR->>DB: SELECT jenis + paket_fasilitasi
-    DB-->>PR: data
-    PR-->>AS: fasilitasi list
-    AS-->>AC: fasilitasi
-    AC-->>C: 200 OK
 
     Note over C,DB: Create Paket
     C->>AC: POST /admin/fasilitasi/:jenis_id/paket
@@ -1038,8 +1249,9 @@ sequenceDiagram
     C->>AC: DELETE /admin/fasilitasi/paket/:paket_id
 
     AC->>AS: deletePaket(paketId)
-    AS->>PR: delete paket_fasilitasi
-    PR->>DB: DELETE FROM paket_fasilitasi
+    AS->>PR: update paket_fasilitasi
+    Note over AS,PR: Set deleted_at = new Date()
+    PR->>DB: UPDATE paket_fasilitasi SET deleted_at
     DB-->>PR: deleted
     AS-->>AC: {message: "Paket dihapus"}
     AC-->>C: 200 OK
@@ -1089,6 +1301,35 @@ sequenceDiagram
     PR-->>AS: jenis
     AS-->>AC: jenis
     AC-->>C: 200 OK
+```
+
+### 5.4 Get Detail Jenis with Quota
+
+```mermaid
+sequenceDiagram
+    participant C as Admin Client
+    participant AC as AdminFasilitasiController
+    participant AS as AdminFasilitasiService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AC: GET /admin/fasilitasi/:jenis_id/kuota
+    AC->>AS: findKuotaByJenis(jenis_id)
+    AS->>PR: findUnique jenis_fasilitasi
+    PR->>DB: SELECT * FROM jenis_fasilitasi
+    DB-->>PR: jenis | null
+
+    alt Jenis tidak ditemukan
+        AS-->>AC: NotFoundException
+        AC-->>C: 404 Not Found
+    else Sukses
+        AS->>PR: findMany paket_fasilitasi (where jenis_id and deleted_at is null)
+        PR->>DB: SELECT * FROM paket_fasilitasi JOIN COUNT(pengajuan)
+        DB-->>PR: pakets
+        PR-->>AS: pakets
+        AS-->>AC: pakets
+        AC-->>C: 200 OK
+    end
 ```
 
 ---
@@ -1316,22 +1557,293 @@ sequenceDiagram
 
 ---
 
+## 8. Admin Lembaga Module
+
+### 8.1 List All Lembaga
+
+```mermaid
+sequenceDiagram
+    participant C as Admin Client
+    participant JG as JwtAuthGuard
+    participant RG as RolesGuard
+    participant AL as AdminLembagaController
+    participant AS as AdminLembagaService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AL: GET /admin/lembaga
+    AL->>JG: Validate JWT
+    AL->>RG: Check ADMIN/SUPER_ADMIN role
+    RG-->>AL: authorized
+
+    AL->>AS: findAllLembaga()
+    AS->>PR: findMany lembaga_budaya (joined with users)
+    PR->>DB: SELECT * FROM lembaga_budaya
+    DB-->>PR: lembagas
+    PR-->>AS: lembagas
+    AS->>AS: Map isLembagaActive status
+    AS-->>AL: lembagas mapped
+    AL-->>C: 200 OK
+```
+
+### 8.2 Detail Lembaga
+
+```mermaid
+sequenceDiagram
+    participant C as Admin Client
+    participant JG as JwtAuthGuard
+    participant AL as AdminLembagaController
+    participant AS as AdminLembagaService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AL: GET /admin/lembaga/:id
+    AL->>JG: Validate JWT
+    JG-->>AL: req.user
+
+    AL->>AS: findLembagaById(id)
+    AS->>PR: findUnique lembaga_budaya (join users, kepala_lembaga, pengajuan)
+    PR->>DB: SELECT * FROM lembaga_budaya WHERE lembaga_id
+    DB-->>PR: lembaga | null
+
+    alt Lembaga tidak ditemukan
+        PR-->>AS: null
+        AS-->>AL: NotFoundException
+        AL-->>C: 404 Not Found
+    else Sukses
+        AS->>AS: Compile statistics and riwayat lists
+        AS-->>AL: lembaga detail with statistics
+        AL-->>C: 200 OK
+    end
+```
+
+### 8.3 Edit Lembaga Info
+
+```mermaid
+sequenceDiagram
+    participant C as Admin Client
+    participant JG as JwtAuthGuard
+    participant AL as AdminLembagaController
+    participant AS as AdminLembagaService
+    participant US as UploadService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AL: PATCH /admin/lembaga/:id/informasi
+    Note over C,AL: multipart/form-data (UpdateAdminLembagaDto + sertifikat_file, file_ktp)
+
+    AL->>JG: Validate JWT
+    JG-->>AL: req.user
+
+    AL->>AS: updateLembagaInfo(id, dto, files)
+    AS->>PR: findUnique lembaga_budaya
+    PR->>DB: SELECT * FROM lembaga_budaya
+    DB-->>PR: lembaga | null
+
+    alt Lembaga tidak ditemukan
+        AS-->>AL: NotFoundException
+        AL-->>C: 404 Not Found
+    else Email dirubah dan sudah terdaftar oleh user lain
+        AS->>PR: check duplicate email
+        AS-->>AL: ConflictException
+        AL-->>C: 409 Conflict
+    else NIK lembaga dirubah
+        AS-->>AL: ForbiddenException
+        AL-->>C: 403 Forbidden
+    else Sukses
+        opt files provided
+            AS->>US: moveMulterFileToFolder()
+        end
+        AS->>PR: transaction (update users, kepala_lembaga, lembaga_budaya, sertifikat_nik)
+        PR->>DB: UPDATE users, kepala_lembaga, lembaga_budaya, sertifikat_nik
+        DB-->>PR: updated lembaga
+        AS-->>AL: updated lembaga
+        AL-->>C: 200 OK
+    end
+```
+
+### 8.4 Update Lembaga Avatar
+
+```mermaid
+sequenceDiagram
+    participant C as Admin Client
+    participant JG as JwtAuthGuard
+    participant AL as AdminLembagaController
+    participant AS as AdminLembagaService
+    participant US as UploadService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AL: PATCH /admin/lembaga/:id/avatar
+    Note over C,AL: multipart/form-data (avatar)
+
+    AL->>JG: Validate JWT
+    JG-->>AL: req.user
+
+    alt File avatar tidak dikirim
+        AL-->>C: 400 Bad Request
+    else Sukses
+        AL->>AS: updateAvatar(id, file)
+        AS->>PR: findUnique lembaga
+        PR->>DB: SELECT * FROM lembaga_budaya
+        DB-->>PR: lembaga
+        AS->>US: buildFilePathFromMulter(file)
+        US-->>AS: avatarPath
+        AS->>PR: update user avatar_file
+        PR->>DB: UPDATE users SET avatar_file
+        DB-->>PR: updated
+        AS-->>AL: {message: "Avatar berhasil diperbarui", avatar_file}
+        AL-->>C: 200 OK
+    end
+```
+
+### 8.5 Change Lembaga Password
+
+```mermaid
+sequenceDiagram
+    participant C as Admin Client
+    participant JG as JwtAuthGuard
+    participant AL as AdminLembagaController
+    participant AS as AdminLembagaService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AL: PATCH /admin/lembaga/:id/password
+    Note over C,AL: UpdateAdminLembagaPasswordDto (password, confirm_password)
+
+    AL->>JG: Validate JWT
+    JG-->>AL: req.user
+
+    alt Password dan confirm_password tidak cocok
+        AL-->>C: 400 Bad Request
+    else Sukses Validasi Awal
+        AL->>AS: updatePassword(id, dto)
+        AS->>PR: findUnique lembaga
+        PR->>DB: SELECT * FROM lembaga_budaya
+        DB-->>PR: lembaga | null
+        alt Lembaga tidak ditemukan
+            PR-->>AS: null
+            AS-->>AL: NotFoundException
+            AL-->>C: 404 Not Found
+        else Sukses
+            AS->>AS: bcrypt.hash(password)
+            AS->>PR: update user password hash
+            PR->>DB: UPDATE users SET password_hash
+            DB-->>PR: updated
+            AS-->>AL: {message: "Password berhasil diperbarui"}
+            AL-->>C: 200 OK
+        end
+    end
+```
+
+### 8.6 Delete Lembaga
+
+```mermaid
+sequenceDiagram
+    participant C as Admin Client
+    participant JG as JwtAuthGuard
+    participant AL as AdminLembagaController
+    participant AS as AdminLembagaService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>AL: DELETE /admin/lembaga/:id
+
+    AL->>JG: Validate JWT
+    JG-->>AL: req.user
+
+    AL->>AS: deleteLembaga(id)
+    AS->>PR: findUnique lembaga
+    PR->>DB: SELECT * FROM lembaga_budaya
+    DB-->>PR: lembaga | null
+
+    alt Lembaga tidak ditemukan
+        PR-->>AS: null
+        AS-->>AL: NotFoundException
+        AL-->>C: 404 Not Found
+    else Sukses
+        AS->>PR: delete user (Cascade deletes lembaga, kepala, pengajuan, etc)
+        PR->>DB: DELETE FROM users WHERE user_id
+        DB-->>PR: deleted
+        AS-->>AL: {message: "Akun lembaga berhasil dihapus"}
+        AL-->>C: 200 OK
+    end
+```
+
+---
+
+## 9. Analytics Module
+
+### 9.1 Get Analytics Metrics
+
+```mermaid
+sequenceDiagram
+    participant C as Admin Client
+    participant JG as JwtAuthGuard
+    participant APC as AdminPengajuanController
+    participant AS as AdminPengajuanService
+    participant AQS as AdminPengajuanQueryService
+    participant ANYS as AnalyticsService
+    participant PR as PrismaService
+    participant DB as Database
+
+    C->>APC: GET /admin/pengajuan/dashboard
+    Note over C,APC: QueryParams (FilterPengajuanDto: start_date, end_date)
+
+    APC->>JG: Validate JWT
+    JG-->>APC: req.user
+
+    APC->>AS: getDashboard(filter)
+    AS->>AQS: getDashboard(filter)
+
+    par Parallel Counts
+        AQS->>PR: count total pengajuan
+        PR->>DB: SELECT COUNT(*) FROM pengajuan
+        DB-->>PR: total
+        
+        AQS->>PR: count status PENDING / DALAM_PROSES
+        PR->>DB: SELECT COUNT(*) FROM pengajuan WHERE status
+        DB-->>PR: pending
+        
+        AQS->>PR: count verified NIK (jumlah_nik_terdaftar)
+        PR->>DB: SELECT COUNT(*) FROM lembaga_budaya WHERE status_verifikasi
+        DB-->>PR: verified_nik
+        
+        AQS->>ANYS: countVisits(start_date, end_date)
+        ANYS->>PR: count visits from web_visits
+        PR->>DB: SELECT COUNT(*) FROM web_visits
+        DB-->>PR: count_web_visits
+        PR-->>ANYS: count_web_visits
+        ANYS-->>AQS: jumlah_kunjungan_web
+        
+        AQS->>PR: findMany latest 10 submissions (daftar_terbaru)
+        PR->>DB: SELECT * FROM pengajuan ORDER BY tanggal_pengajuan DESC LIMIT 10
+        DB-->>PR: latest_list
+    end
+
+    AQS-->>AS: compiled dashboard metrics
+    AS-->>APC: compiled dashboard metrics
+    APC-->>C: 200 OK
+```
+
+---
+
 ## Legend
 
-| Symbol        | Meaning                      |
-| ------------- | ---------------------------- |
-| `C`           | Client (Frontend/Mobile App) |
-| `JG`          | JwtAuthGuard                 |
-| `RG`          | RolesGuard                   |
-| `*Controller` | NestJS Controller            |
-| `*Service`    | NestJS Service               |
-| `PR/PS`       | PrismaService                |
-| `DB`          | PostgreSQL Database          |
-| `NS`          | NotifikasiService            |
-| `US`          | UploadService                |
-| `MS`          | MailService                  |
-| `JWT`         | JwtService                   |
-| `CF`          | ConfigService                |
+| Symbol | Meaning |
+| --- | --- |
+| `C` | Client (Frontend/Mobile App) |
+| `JG` | JwtAuthGuard |
+| `RG` | RolesGuard |
+| `*Controller` | NestJS Controller |
+| `*Service` | NestJS Service |
+| `PR/PS` | PrismaService |
+| `DB` | PostgreSQL Database |
+| `NS` | NotifikasiService |
+| `US` | UploadService |
+| `MS` | MailService |
+| `JWT` | JwtService |
+| `CF` | ConfigService |
 
 ## Status Values
 
