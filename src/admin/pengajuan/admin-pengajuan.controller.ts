@@ -61,8 +61,8 @@ export class AdminPengajuanController {
   @ApiOperation({
     summary: 'Statistik pengajuan disetujui & ditolak per paket fasilitasi',
   })
-  getStatistikPaket(@Query('jenis_fasilitasi_id') jenisFasilitasiId?: number) {
-    return this.service.getStatistikPaket(jenisFasilitasiId);
+  getStatistikPaket(@Query() filter: FilterPengajuanDto) {
+    return this.service.getStatistikPaket(filter);
   }
 
   @Get('export/csv')

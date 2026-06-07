@@ -172,12 +172,47 @@ export class AdminPengajuanQueryService {
    * - Total disetujui (SELESAI) dan ditolak (DITOLAK) per jenis fasilitasi
    * - Breakdown jumlah yang disetujui per paket
    */
-  async getStatistikPaket(jenisFasilitasiId?: number) {
+  async getStatistikPaket(filter: FilterPengajuanDto = {}) {
+    const jenisFasilitasiId = filter.jenis_fasilitasi_id
+      ? Number(filter.jenis_fasilitasi_id)
+      : undefined;
+    const startDate = filter.start_date
+      ? new Date(`${filter.start_date}T00:00:00.000Z`)
+      : undefined;
+    const endDate = filter.end_date
+      ? new Date(`${filter.end_date}T23:59:59.999Z`)
+      : undefined;
+    const tanggalPengajuanFilter =
+      startDate || endDate
+        ? {
+            ...(startDate && { gte: startDate }),
+            ...(endDate && { lte: endDate }),
+          }
+        : undefined;
     const whereBase: Prisma.pengajuanWhereInput = {
       ...(jenisFasilitasiId && {
-        jenis_fasilitasi_id: Number(jenisFasilitasiId),
+        jenis_fasilitasi_id: jenisFasilitasiId,
+      }),
+      ...(tanggalPengajuanFilter && {
+        tanggal_pengajuan: tanggalPengajuanFilter,
       }),
     };
+
+    const paketWhere: Prisma.paket_fasilitasiWhereInput = {
+      ...(jenisFasilitasiId && { jenis_fasilitasi_id: jenisFasilitasiId }),
+    };
+
+    if (startDate || endDate) {
+      if (endDate) paketWhere.created_at = { lte: endDate };
+      if (startDate) {
+        paketWhere.OR = [
+          { deleted_at: null },
+          { deleted_at: { gte: startDate } },
+        ];
+      }
+    } else {
+      paketWhere.deleted_at = null;
+    }
 
     const [disetujui, ditolak, perPaket] = await Promise.all([
       this.prisma.pengajuan.count({
@@ -197,28 +232,31 @@ export class AdminPengajuanQueryService {
       }),
     ]);
 
-    // Ambil nama paket untuk masing-masing paket_id
-    const paketIds = perPaket
-      .map((p) => p.paket_id)
-      .filter(Boolean) as string[];
     const paketList = await this.prisma.paket_fasilitasi.findMany({
-      where: { paket_id: { in: paketIds } },
+      where: paketWhere,
       select: {
         paket_id: true,
         nama_paket: true,
+        jenis_fasilitasi_id: true,
+        created_at: true,
+        deleted_at: true,
         jenis_fasilitasi: { select: { nama: true } },
       },
+      orderBy: { nama_paket: 'asc' },
     });
 
-    const paketMap = new Map(paketList.map((p) => [p.paket_id, p]));
+    const countMap = new Map(
+      perPaket.map((item) => [item.paket_id, item._count.paket_id]),
+    );
 
-    const breakdown_per_paket = perPaket.map((item) => {
-      const paket = paketMap.get(item.paket_id!);
+    const breakdown_per_paket = paketList.map((paket) => {
       return {
-        paket_id: item.paket_id,
-        nama_paket: paket?.nama_paket ?? 'Unknown',
-        jenis_fasilitasi: paket?.jenis_fasilitasi?.nama ?? 'Unknown',
-        jumlah_disetujui: item._count.paket_id,
+        paket_id: paket.paket_id,
+        nama_paket: paket.nama_paket,
+        jenis_fasilitasi: paket.jenis_fasilitasi?.nama ?? 'Unknown',
+        jumlah_disetujui: countMap.get(paket.paket_id) ?? 0,
+        created_at: paket.created_at.toISOString(),
+        deleted_at: paket.deleted_at?.toISOString() ?? null,
       };
     });
 
