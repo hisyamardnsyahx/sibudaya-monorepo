@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
-import { adminPengajuanApi } from "@/app/lib/api";
+import { adminPengajuanApi, fasilitasiApi } from "@/app/lib/api";
 import { createRiwayatFasilitasiWorkbook } from "@/app/lib/riwayat-fasilitasi-xlsx";
 import type { FilterPengajuanDto, Pengajuan } from "@/app/lib/types";
 
@@ -19,6 +19,11 @@ type RiwayatRow = {
   paket: string;
   amount: number;
   note: string;
+};
+
+type ApprovedPackageCard = {
+  name: string;
+  count: number;
 };
 
 function CheckIcon() {
@@ -183,11 +188,10 @@ const statusStyles: Record<RiwayatStatus, { label: string; className: string }> 
   },
 };
 
-const defaultApprovedPackageNames = ["Pembinaan", "Paket A", "Paket B", "Paket C", "Paket D"];
-
 export default function RiwayatFasilitasiPage() {
   const [activeTab, setActiveTab] = useState<TabKey>("pentas");
   const [rows, setRows] = useState<RiwayatRow[]>([]);
+  const [approvedPackages, setApprovedPackages] = useState<ApprovedPackageCard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -201,8 +205,9 @@ export default function RiwayatFasilitasiPage() {
     setIsLoading(true);
     setErrorMessage("");
 
+    const jenisFasilitasiId = activeTab === "pentas" ? 1 : 2;
     const filter: FilterPengajuanDto = {
-      jenis_fasilitasi_id: activeTab === "pentas" ? 1 : 2,
+      jenis_fasilitasi_id: jenisFasilitasiId,
       search: deferredSearch.trim() || undefined,
       status:
         statusFilter === "all"
@@ -220,11 +225,35 @@ export default function RiwayatFasilitasiPage() {
       limit: 100,
     };
 
+    const hasDateFilter = Boolean(startDate || endDate);
+
     try {
-      const data = await adminPengajuanApi.getAll(filter);
+      const [data, packageStats, activePackages] = await Promise.all([
+        adminPengajuanApi.getAll(filter),
+        adminPengajuanApi.getStatistikPaket({
+          jenis_fasilitasi_id: jenisFasilitasiId,
+          start_date: startDate || undefined,
+          end_date: endDate || undefined,
+        }),
+        fasilitasiApi.getPaketByJenis(jenisFasilitasiId),
+      ]);
+      const statsCountByName = new Map(
+        packageStats.breakdown_per_paket.map((paket) => [paket.nama_paket, paket.jumlah_disetujui]),
+      );
+      const statsPackages = packageStats.breakdown_per_paket.map((paket) => ({
+        name: paket.nama_paket,
+        count: paket.jumlah_disetujui,
+      }));
       setRows(data.map(mapPengajuan));
+      setApprovedPackages(
+        (hasDateFilter ? statsPackages : activePackages.map((paket) => ({
+          name: paket.nama_paket,
+          count: statsCountByName.get(paket.nama_paket) ?? 0,
+        }))),
+      );
     } catch (error) {
       setRows([]);
+      setApprovedPackages([]);
       setErrorMessage(error instanceof Error && error.message ? error.message : "Gagal memuat riwayat fasilitasi.");
     } finally {
       setIsLoading(false);
@@ -254,14 +283,6 @@ export default function RiwayatFasilitasiPage() {
 
   const approvedCount = filteredRows.filter((row) => row.status === "selesai").length;
   const rejectedCount = filteredRows.filter((row) => row.status === "ditolak").length;
-  const approvedPackages = useMemo(() => {
-    const counts = new Map<string, number>();
-    filteredRows
-      .filter((row) => row.status === "selesai" && row.paket !== "-")
-      .forEach((row) => counts.set(row.paket, (counts.get(row.paket) ?? 0) + 1));
-    const packageNames = new Set([...defaultApprovedPackageNames, ...counts.keys()]);
-    return Array.from(packageNames).map((name) => ({ name, count: counts.get(name) ?? 0 }));
-  }, [filteredRows]);
 
   function exportXlsx() {
     const dateRangeLabel = startDate || endDate
@@ -364,7 +385,9 @@ export default function RiwayatFasilitasiPage() {
         <div className="mb-6 rounded-[10px] bg-white p-5 shadow-[0_4px_14px_0_rgba(38,43,67,0.16)]">
           <h3 className="mb-5 text-[16px] font-medium leading-6 text-[rgba(38,43,67,0.9)]">Paket yang Disetujui</h3>
           <div className="flex flex-wrap gap-6 lg:gap-12">
-            {approvedPackages.map((item) => (
+            {approvedPackages.length === 0 ? (
+              <p className="text-[14px] leading-5 text-[rgba(38,43,67,0.55)]">Belum ada paket disetujui untuk filter ini.</p>
+            ) : approvedPackages.map((item) => (
               <div key={item.name} className="flex items-center gap-4">
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[rgba(194,53,19,0.16)] text-[#c23513]"><StarIcon /></div>
                 <div className="flex flex-col">

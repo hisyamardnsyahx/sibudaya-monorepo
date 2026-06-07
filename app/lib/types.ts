@@ -509,6 +509,21 @@ export interface AdminDashboardSummary {
   }>;
 }
 
+export interface AdminPaketStatistikItem {
+  paket_id: string | null;
+  nama_paket: string;
+  jenis_fasilitasi: string;
+  jumlah_disetujui: number;
+  created_at?: string | null;
+  deleted_at?: string | null;
+}
+
+export interface AdminPaketStatistikSummary {
+  total_disetujui: number;
+  total_ditolak: number;
+  breakdown_per_paket: AdminPaketStatistikItem[];
+}
+
 export interface AdminAccount {
   user_id: string;
   first_name: string | null;

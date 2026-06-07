@@ -35,6 +35,7 @@ import type {
   PencairanDana,
   PengirimanSarana,
   AdminDashboardSummary,
+  AdminPaketStatistikSummary,
   AdminAccount,
   CreateAdminAccountDto,
   UpdateAdminAccountDto,
@@ -589,6 +590,17 @@ export const adminPengajuanApi = {
     return apiFetch<AdminDashboardSummary>(`/admin/pengajuan/dashboard${qs ? `?${qs}` : ""}`);
   },
 
+  getStatistikPaket(filter?: FilterPengajuanDto): Promise<AdminPaketStatistikSummary> {
+    const params = new URLSearchParams();
+    if (filter) {
+      Object.entries(filter).forEach(([key, value]) => {
+        if (value !== undefined && value !== "") params.append(key, String(value));
+      });
+    }
+    const qs = params.toString();
+    return apiFetch<AdminPaketStatistikSummary>(`/admin/pengajuan/statistik/paket${qs ? `?${qs}` : ""}`);
+  },
+
   /** Daftar semua pengajuan (dengan filter) */
   getAll(filter?: FilterPengajuanDto): Promise<Pengajuan[]> {
     const params = new URLSearchParams();
@@ -788,7 +800,7 @@ export const adminFasilitasiApi = {
   },
 
   getKuotaByJenis(jenisFasilitasiId: number): Promise<PaketFasilitasi[]> {
-    return apiFetch<PaketFasilitasi[]>(`/admin/fasilitasi/${jenisFasilitasiId}/paket`);
+    return apiFetch<PaketFasilitasi[]>(`/admin/fasilitasi/${jenisFasilitasiId}/kuota`);
   },
 
   createKuota(
