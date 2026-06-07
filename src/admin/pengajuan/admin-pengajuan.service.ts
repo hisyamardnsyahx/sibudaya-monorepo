@@ -971,6 +971,32 @@ export class AdminPengajuanService {
       }
     });
 
+    const timelineTitleMap: Record<UpdateTimelineStatusDto['step'], string> = {
+      PEMERIKSAAN: 'Pemeriksaan Pengajuan',
+      SURVEY: 'Survey Lapangan',
+      SURAT_PERSETUJUAN: 'Surat Persetujuan',
+      PENGIRIMAN: 'Pengiriman Sarana',
+      PELAPORAN: 'Laporan Kegiatan',
+      PENCAIRAN: 'Pencairan Dana',
+    };
+
+    const statusLabelMap: Record<UpdateTimelineStatusDto['status'], string> = {
+      IN_PROGRESS: 'Dalam Proses',
+      COMPLETED: 'Selesai',
+      REJECTED: 'Ditolak',
+      REVISION: 'Perlu Revisi',
+    };
+
+    const stepLabel = timelineTitleMap[dto.step] ?? dto.step;
+    const statusLabel = statusLabelMap[dto.status] ?? dto.status;
+    const userId = pengajuan.lembaga_budaya.user_id;
+
+    await this.kirimNotifikasiUserDanSuperAdmin(
+      userId,
+      `${stepLabel} Diperbarui`,
+      `${stepLabel} diperbarui menjadi ${statusLabel}.${dto.note ? ` Catatan: ${dto.note}` : ''}`,
+    );
+
     return this.findDetailOrThrow(pengajuanId);
   }
 

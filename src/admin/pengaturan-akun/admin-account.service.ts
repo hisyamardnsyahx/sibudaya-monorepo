@@ -90,6 +90,7 @@ export class AdminAccountService {
         address: dto.address?.trim(),
         password_hash,
         role: 'ADMIN',
+        login_type: 'EMAIL', // Explicit: admin accounts always use EMAIL authentication
         is_email_verified: true, // Akun admin buatan superadmin langsung aktif
       },
       select: this.adminSelect,

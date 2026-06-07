@@ -39,8 +39,13 @@ export class LembagaService {
   async updateLembagaProfile(userId: string, dto: UpdateLembagaProfileDto) {
     await this.findLembagaByUserOrThrow(userId);
 
-    const protectedFields = [
-      'nik_lembaga',
+    if (dto.nik_lembaga !== undefined) {
+      throw new ForbiddenException('NIK lembaga tidak dapat diubah.');
+    }
+
+    const forbiddenFields = [
+      'alamat',
+      'no_hp',
       'nama_lembaga',
       'masa_berlaku_sampai',
       'sertifikat_file',
@@ -49,17 +54,15 @@ export class LembagaService {
       (field) => dto[field as keyof UpdateLembagaProfileDto] !== undefined,
     );
 
-    if (protectedFields.length > 0) {
+    if (forbiddenFields.length > 0) {
       throw new ForbiddenException(
-        'Perubahan NIK/nama lembaga/email/sertifikat/masa berlaku harus melalui admin dinas kebudayaan',
+        'Perubahan data ini tidak dapat dilakukan melalui akun lembaga. Silakan ajukan melalui Dinas Kebudayaan.',
       );
     }
 
     return this.prisma.lembaga_budaya.update({
       where: { user_id: userId },
       data: {
-        ...(dto.alamat !== undefined && { alamat: dto.alamat.trim() }),
-        ...(dto.no_hp !== undefined && { no_hp: dto.no_hp.trim() }),
         ...(dto.nomor_rekening !== undefined && {
           nomor_rekening: dto.nomor_rekening.trim(),
         }),

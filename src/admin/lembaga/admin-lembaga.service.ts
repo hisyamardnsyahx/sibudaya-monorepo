@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -68,6 +69,19 @@ export class AdminLembagaService {
         nik_lembaga: lembaga.nik_lembaga,
         jenis_lembaga: lembaga.jenis_kesenian,
         alamat: lembaga.alamat,
+        provinsi: lembaga.provinsi,
+        kabupaten_kota: lembaga.kabupaten_kota,
+        kecamatan: lembaga.kecamatan,
+        kelurahan_desa: lembaga.kelurahan_desa,
+        kode_pos: lembaga.kode_pos,
+        no_hp: lembaga.no_hp,
+        email: lembaga.email,
+        nomor_rekening: lembaga.nomor_rekening,
+        nama_bank: lembaga.nama_bank,
+        nama_pemegang_rekening: lembaga.nama_pemegang_rekening,
+        masa_berlaku_sampai: lembaga.masa_berlaku_sampai,
+        status_verifikasi: lembaga.status_verifikasi,
+        catatan_verifikasi: lembaga.catatan_verifikasi,
         total_pengajuan: lembaga._count.pengajuan,
         status: isAktif ? 'Aktif' : 'Non-Aktif',
       };
@@ -187,14 +201,11 @@ export class AdminLembagaService {
       }
     }
 
-    // Cek duplikasi NIK Lembaga
-    if (dto.nik_lembaga && dto.nik_lembaga !== lembaga.nik_lembaga) {
-      const existingNik = await this.prisma.lembaga_budaya.findFirst({
-        where: { nik_lembaga: dto.nik_lembaga },
-      });
-      if (existingNik) {
-        throw new ConflictException('NIK Lembaga sudah terdaftar');
-      }
+    const isNikLembagaChanged =
+      !!dto.nik_lembaga && dto.nik_lembaga !== lembaga.nik_lembaga;
+
+    if (isNikLembagaChanged) {
+      throw new ForbiddenException('NIK lembaga tidak dapat diubah.');
     }
 
     const sertifikatFile = files?.sertifikat_file?.[0];
@@ -252,7 +263,6 @@ export class AdminLembagaService {
         where: { lembaga_id: lembagaId },
         data: {
           ...(dto.nama_lembaga && { nama_lembaga: dto.nama_lembaga }),
-          ...(dto.nik_lembaga && { nik_lembaga: dto.nik_lembaga }),
           ...(dto.jenis_kesenian && { jenis_kesenian: dto.jenis_kesenian }),
           ...(dto.email && { email: dto.email.toLowerCase() }),
           ...(dto.no_hp && { no_hp: dto.no_hp }),

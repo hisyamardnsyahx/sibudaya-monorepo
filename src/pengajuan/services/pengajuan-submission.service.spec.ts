@@ -120,6 +120,7 @@ describe('PengajuanSubmissionService', () => {
     });
     prisma.pengajuan.findFirst.mockResolvedValueOnce({
       pengajuan_id: 'active-pentas-1',
+      jenis_fasilitasi_id: 1,
     });
 
     await expect(

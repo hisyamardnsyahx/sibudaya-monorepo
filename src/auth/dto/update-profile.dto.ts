@@ -19,13 +19,18 @@ export class UpdateProfileDto {
 
   @ApiPropertyOptional({
     example: 'user@example.com',
-    description: 'Email user',
+    description:
+      'Email user (akun lembaga tidak dapat mengubah email melalui endpoint profile).',
   })
   @IsOptional()
   @IsEmail({}, { message: 'Format email tidak valid' })
   email?: string;
 
-  @ApiPropertyOptional({ example: '081234567890', description: 'Nomor HP' })
+  @ApiPropertyOptional({
+    example: '081234567890',
+    description:
+      'Nomor HP user (akun lembaga tidak dapat mengubah no_hp/alamat melalui endpoint profile).',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(20)
@@ -33,7 +38,8 @@ export class UpdateProfileDto {
 
   @ApiPropertyOptional({
     example: 'Jl. Malioboro No. 10, Yogyakarta',
-    description: 'Alamat user',
+    description:
+      'Alamat user (akun lembaga tidak dapat mengubah alamat/no_hp/nama_lembaga/masa_berlaku_sampai/email/nik_lembaga melalui endpoint profile).',
   })
   @IsOptional()
   @IsString()

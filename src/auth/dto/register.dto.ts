@@ -69,13 +69,13 @@ export class RegisterDto {
   @MaxLength(100)
   nik_lembaga: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     example: '2027-12-31',
     description: 'Format YYYY-MM-DD',
   })
   @IsString()
-  @IsOptional()
-  masa_berlaku_sampai?: string;
+  @IsNotEmpty({ message: 'Tanggal masa berlaku NIK wajib diisi' })
+  masa_berlaku_sampai: string;
 
   @ApiPropertyOptional({ example: '1234567890' })
   @IsString()

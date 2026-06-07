@@ -1,4 +1,5 @@
 import { AdminLembagaService } from './admin-lembaga.service';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('AdminLembagaService', () => {
   type MockAdminLembagaPrisma = {
@@ -41,6 +42,67 @@ describe('AdminLembagaService', () => {
 
     await expect(service.findAllLembaga()).resolves.toEqual([
       expect.objectContaining({ status: 'Non-Aktif' }),
+    ]);
+  });
+
+  it('verifies that findAllLembaga() returns enriched properties like kecamatan, provinsi, kabupaten_kota, kelurahan_desa, kode_pos, no_hp, email, etc.', async () => {
+    const mockDate = new Date('2099-12-31');
+    const prisma = {
+      lembaga_budaya: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            lembaga_id: 'lembaga-1',
+            user_id: 'user-1',
+            nama_lembaga: 'Lembaga A',
+            nik_lembaga: 'NIK-1',
+            jenis_kesenian: 'Seni Musik',
+            alamat: 'Jl. Merdeka No. 1',
+            provinsi: 'Jawa Barat',
+            kabupaten_kota: 'Bandung',
+            kecamatan: 'Coblong',
+            kelurahan_desa: 'Dago',
+            kode_pos: '40135',
+            no_hp: '081234567890',
+            email: 'lembaga@example.com',
+            nomor_rekening: '123456789',
+            nama_bank: 'Bank Mandiri',
+            nama_pemegang_rekening: 'Lembaga A Pemegang',
+            masa_berlaku_sampai: mockDate,
+            status_verifikasi: 'DISETUJUI',
+            catatan_verifikasi: 'Dokumen lengkap',
+            users: { is_email_verified: true },
+            _count: { pengajuan: 5 },
+          },
+        ]),
+      },
+    };
+    const service = new AdminLembagaService(prisma as never, {} as never);
+
+    const result = await service.findAllLembaga();
+    expect(result).toEqual([
+      {
+        lembaga_id: 'lembaga-1',
+        user_id: 'user-1',
+        nama_lembaga: 'Lembaga A',
+        nik_lembaga: 'NIK-1',
+        jenis_lembaga: 'Seni Musik',
+        alamat: 'Jl. Merdeka No. 1',
+        provinsi: 'Jawa Barat',
+        kabupaten_kota: 'Bandung',
+        kecamatan: 'Coblong',
+        kelurahan_desa: 'Dago',
+        kode_pos: '40135',
+        no_hp: '081234567890',
+        email: 'lembaga@example.com',
+        nomor_rekening: '123456789',
+        nama_bank: 'Bank Mandiri',
+        nama_pemegang_rekening: 'Lembaga A Pemegang',
+        masa_berlaku_sampai: mockDate,
+        status_verifikasi: 'DISETUJUI',
+        catatan_verifikasi: 'Dokumen lengkap',
+        total_pengajuan: 5,
+        status: 'Aktif',
+      },
     ]);
   });
 
@@ -177,5 +239,44 @@ describe('AdminLembagaService', () => {
         file_ktp: 'uploads/ktp/ktp.pdf',
       },
     });
+  });
+
+  it('rejects nik_lembaga mutation in admin update path', async () => {
+    const lembaga = {
+      lembaga_id: 'lembaga-1',
+      user_id: 'user-1',
+      email: 'old@example.com',
+      nik_lembaga: 'NIK-1',
+      kepala_lembaga: null,
+      users: {},
+    };
+    const prisma: MockAdminLembagaPrisma = {
+      lembaga_budaya: {
+        findUnique: jest.fn().mockResolvedValue(lembaga),
+        findFirst: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+      },
+      users: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        update: jest.fn(),
+      },
+      sertifikat_nik: {
+        updateMany: jest.fn(),
+      },
+      kepala_lembaga: {
+        update: jest.fn(),
+      },
+      $transaction: jest.fn(),
+    };
+    const service = new AdminLembagaService(prisma as never, {} as never);
+
+    await expect(
+      service.updateLembagaInfo('lembaga-1', {
+        nik_lembaga: 'NIK-2',
+      }),
+    ).rejects.toThrow(
+      new ForbiddenException('NIK lembaga tidak dapat diubah.'),
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });

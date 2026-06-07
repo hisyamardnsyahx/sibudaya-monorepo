@@ -278,6 +278,14 @@ export class AuthService {
       return null;
     }
 
+    // Policy: email-based login is for internal/admin accounts only. Lembaga accounts (login_type=NIK_LEMBAGA)
+    // must authenticate via NIK, even if they have an email stored.
+    if (user.login_type === 'NIK_LEMBAGA') {
+      throw new ForbiddenException(
+        'Akun lembaga harus login menggunakan NIK lembaga.',
+      );
+    }
+
     const isMatch = await bcrypt.compare(password, user.password_hash);
     if (!isMatch) {
       return null;
@@ -618,65 +626,6 @@ export class AuthService {
     };
   }
 
-  async forgotPasswordByNikAndEmail(
-    nikLembaga: string,
-    email?: string,
-  ): Promise<{ message: string; email_required?: boolean }> {
-    const normalizedNik = nikLembaga.trim();
-    const normalizedEmail = email?.trim().toLowerCase();
-
-    const user = await this.prisma.users.findFirst({
-      where: { nik_lembaga: normalizedNik },
-    });
-
-    if (!user) {
-      return { message: PASSWORD_RESET_NIK_GENERIC_MESSAGE };
-    }
-
-    if (!normalizedEmail) {
-      await this.sendPasswordResetEmail(user);
-      return { message: PASSWORD_RESET_NIK_GENERIC_MESSAGE };
-    }
-
-    if (user.email.toLowerCase() !== normalizedEmail) {
-      throw new BadRequestException(
-        'email yang anda masukan tidak sama dengan akun anda',
-      );
-    }
-
-    await this.sendPasswordResetEmail(user);
-
-    return { message: 'Link reset password sudah dikirim ke email Anda.' };
-  }
-
-  private async sendPasswordResetEmail(user: {
-    user_id: string;
-    email: string;
-  }) {
-    const resetPayload = {
-      sub: user.user_id,
-      email: user.email,
-      type: 'password_reset',
-    };
-
-    const reset_token = this.jwtService.sign(resetPayload, {
-      secret: this.configService.getOrThrow<string>('JWT_SECRET'),
-      expiresIn: '30m',
-    });
-
-    await this.prisma.users.update({
-      where: { user_id: user.user_id },
-      data: {
-        password_reset_token_hash: this.hashResetToken(reset_token),
-        password_reset_expires: new Date(
-          Date.now() + PASSWORD_RESET_TOKEN_EXPIRY_MS,
-        ),
-      },
-    });
-
-    await this.mailService.sendResetPasswordEmail(user.email, reset_token);
-  }
-
   async resetPassword(
     token: string,
     newPassword: string,
@@ -807,7 +756,13 @@ export class AuthService {
     const emailChanged =
       normalizedEmail !== undefined && normalizedEmail !== currentUser.email;
 
-    if (dto.email) {
+    if (dto.email !== undefined) {
+      if (currentUser.role === 'LEMBAGA') {
+        throw new ForbiddenException(
+          'Akun lembaga tidak diizinkan mengubah email profil.',
+        );
+      }
+
       const existing = await this.prisma.users.findUnique({
         where: { email: normalizedEmail },
       });
