@@ -39,5 +39,8 @@ for (const pagePath of [
     for (const label of requiredLabels) {
       expect(source).toContain(label);
     }
+
+    expect(source).toContain('<DataRow label="Email Penerima" value={firstNonEmpty(data.email_penerima, data.email_pic)} />');
+    expect(source).toContain('<DataRow label="No. HP Penerima" value={firstNonEmpty(data.no_hp_penerima, data.no_hp_pic)} />');
   });
 }
