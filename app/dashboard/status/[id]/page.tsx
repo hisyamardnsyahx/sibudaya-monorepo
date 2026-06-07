@@ -975,7 +975,6 @@ export default function UserStatusDetailPage() {
                 <dl className="space-y-2">
                   <DataRow label="Jenis Fasilitasi" value={kategori} />
                   <DataRow label="Paket Fasilitasi" value={data.paket_fasilitasi?.nama_paket ?? data.jenis_kegiatan} />
-                  <DataRow label="Nilai Bantuan" value={formatCurrency(data.paket_fasilitasi?.nilai_bantuan)} />
                 </dl>
               </section>
 
@@ -1004,8 +1003,8 @@ export default function UserStatusDetailPage() {
                   ) : (
                     <>
                       <DataRow label="Nama Penerima" value={data.nama_penerima} />
-                      <DataRow label="Email Penerima" value={data.email_penerima} />
-                      <DataRow label="No. HP Penerima" value={data.no_hp_penerima} />
+                      <DataRow label="Email Penerima" value={firstNonEmpty(data.email_penerima, data.email_pic)} />
+                      <DataRow label="No. HP Penerima" value={firstNonEmpty(data.no_hp_penerima, data.no_hp_pic)} />
                       <DataRow label="Alamat Pengiriman" value={data.alamat_pengiriman} />
                       <DataRow label="Provinsi" value={displayRegionFallback("provinsi", data.provinsi, data.lembaga_budaya?.provinsi)} />
                       <DataRow label="Kabupaten / Kota" value={displayRegionFallback("kabupaten_kota", data.kabupaten_kota, data.lembaga_budaya?.kabupaten_kota)} />
