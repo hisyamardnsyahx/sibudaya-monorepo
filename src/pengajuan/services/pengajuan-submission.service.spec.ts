@@ -124,7 +124,11 @@ describe('PengajuanSubmissionService', () => {
 
     await expect(
       service.submitPentas(userId, pentasDto, proposalFile),
-    ).rejects.toBeInstanceOf(BadRequestException);
+    ).rejects.toThrow(
+      new BadRequestException(
+        'Anda masih memiliki pengajuan pentas yang sedang diproses. Selesaikan pengajuan tersebut sebelum mengajukan pentas lagi.',
+      ),
+    );
 
     expect(prisma.pengajuan.findFirst).toHaveBeenCalledWith({
       where: {
@@ -159,6 +163,31 @@ describe('PengajuanSubmissionService', () => {
       },
     });
     expect(prisma.pengajuan.create).toHaveBeenCalled();
+  });
+
+  it('rejects Hibah submission when the same lembaga still has active Hibah submission', async () => {
+    const { service, prisma } = createService();
+    prisma.pengajuan.findFirst.mockResolvedValue({
+      pengajuan_id: 'active-hibah-1',
+      jenis_fasilitasi_id: 2,
+    });
+
+    await expect(
+      service.submitHibah(userId, hibahDto, proposalFile),
+    ).rejects.toThrow(
+      new BadRequestException(
+        'Anda masih memiliki pengajuan hibah yang sedang diproses. Selesaikan pengajuan tersebut sebelum mengajukan hibah lagi.',
+      ),
+    );
+
+    expect(prisma.pengajuan.findFirst).toHaveBeenCalledWith({
+      where: {
+        lembaga_id: lembaga.lembaga_id,
+        jenis_fasilitasi_id: 2,
+        status: { notIn: [STATUS.DITOLAK, STATUS.SELESAI] },
+      },
+    });
+    expect(prisma.pengajuan.create).not.toHaveBeenCalled();
   });
 
   it('rejects Hibah submission when selected package quota is exhausted', async () => {
