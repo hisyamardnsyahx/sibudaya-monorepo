@@ -54,6 +54,8 @@ const API_BASE_CANDIDATES = getApiBaseCandidates();
 const AUTH_USE_API = process.env.NEXT_PUBLIC_AUTH_USE_API ?? "true";
 const LOCAL_AUTH_USER_KEY = "local_auth_user";
 
+const FETCH_TIMEOUT_MS = 10000;
+
 async function fetchWithApiFallback(
   endpoint: string,
   options: RequestInit,
@@ -64,7 +66,10 @@ async function fetchWithApiFallback(
     const base = API_BASE_CANDIDATES[index];
 
     try {
-      const response = await fetch(`${base}${endpoint}`, options);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      const response = await fetch(`${base}${endpoint}`, { ...options, signal: controller.signal });
+      clearTimeout(timeoutId);
 
       const shouldTryNext =
         index < API_BASE_CANDIDATES.length - 1 &&
@@ -1145,3 +1150,7 @@ export const wilayahApi = {
     return apiFetch<RegionItem[]>(`/regions/kelurahan?kecamatan_id=${encodeURIComponent(kecamatanId)}`);
   },
 };
+
+
+
+
