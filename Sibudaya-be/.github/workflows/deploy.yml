@@ -1,0 +1,132 @@
+name: Deploy to VPS
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    timeout-minutes: 30
+
+    steps:
+      - name: Configure SSH
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$HOME/.ssh"
+          chmod 700 "$HOME/.ssh"
+
+          printf '%s\n' "$VPS_SSH_KEY" > "$HOME/.ssh/deploy_key"
+          chmod 600 "$HOME/.ssh/deploy_key"
+
+          ssh-keyscan -T 10 -p "$VPS_PORT" -H "$VPS_HOST" >> "$HOME/.ssh/known_hosts"
+          chmod 644 "$HOME/.ssh/known_hosts"
+
+      - name: Deploy via SSH
+        shell: bash
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT || '22' }}
+          VPS_USERNAME: ${{ secrets.VPS_USERNAME }}
+        run: |
+          set -euo pipefail
+
+          SSH_OPTIONS=(
+            -i "$HOME/.ssh/deploy_key"
+            -p "$VPS_PORT"
+            -o BatchMode=yes
+            -o ConnectionAttempts=3
+            -o ConnectTimeout=20
+            -o ServerAliveInterval=15
+            -o ServerAliveCountMax=4
+            -o StrictHostKeyChecking=yes
+          )
+
+          echo "Running deployment..."
+          timeout 25m ssh "${SSH_OPTIONS[@]}" "$VPS_USERNAME@$VPS_HOST" 'bash -s' <<'DEPLOY_SCRIPT'
+          set -Eeuo pipefail
+
+          LOCK_FILE="/tmp/sibudaya-deploy.lock"
+
+          # Self-healing lock: cek apakah proses lama masih hidup
+          if [ -f "$LOCK_FILE" ]; then
+            OLD_PID="$(cat "$LOCK_FILE")"
+            if kill -0 "$OLD_PID" 2>/dev/null; then
+              echo "Deploy sedang berjalan (PID: $OLD_PID), aborting"
+              exit 1
+            else
+              echo "Lock lama (PID: $OLD_PID) sudah tidak aktif, melanjutkan..."
+              rm -f "$LOCK_FILE"
+            fi
+          fi
+
+          # Tulis PID dan pastikan lockfile selalu dihapus saat exit
+          echo "$$" > "$LOCK_FILE"
+          trap 'rm -f "$LOCK_FILE"' EXIT
+
+          APP_DIR="$HOME/sibudaya-be"
+          cd "$APP_DIR"
+
+          echo "==> Pulling latest changes..."
+          OLD_SHA="$(git rev-parse HEAD 2>/dev/null || echo 'none')"
+          git fetch --depth=1 origin main
+          git reset --hard origin/main
+          NEW_SHA="$(git rev-parse HEAD)"
+
+          if [ "$OLD_SHA" = "$NEW_SHA" ]; then
+            echo "Already up-to-date at $NEW_SHA"
+          else
+            echo "Updated: ${OLD_SHA} -> $NEW_SHA"
+          fi
+
+          export DOCKER_BUILDKIT=1
+          export COMPOSE_DOCKER_CLI_BUILD=1
+
+          echo "==> Building API image..."
+          docker compose build --progress=plain api
+
+          echo "==> Starting containers..."
+          docker compose up -d --remove-orphans
+
+          echo "==> Waiting for API container to run..."
+          for attempt in $(seq 1 30); do
+            STATUS="$(docker inspect -f '{{.State.Running}}' sibudaya-api 2>/dev/null || true)"
+            if [ "$STATUS" = "true" ]; then
+              echo "API container is running (attempt $attempt)"
+              break
+            fi
+            if [ "$attempt" = "30" ]; then
+              echo "ERROR: API container did not start in time"
+              docker compose ps
+              docker compose logs --tail=100 api
+              exit 1
+            fi
+            sleep 2
+          done
+
+          echo "==> Running database migrations..."
+          docker compose exec -T api npx prisma migrate deploy
+
+          echo "==> Final container status..."
+          docker compose ps
+          docker compose logs --tail=30 api
+
+          echo "==> Pruning unused Docker images..."
+          docker image prune -f
+
+          echo "==> Deployment complete! Running: $NEW_SHA"
+          DEPLOY_SCRIPT
