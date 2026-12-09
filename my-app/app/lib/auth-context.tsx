@@ -15,6 +15,7 @@ import {
   setTokens,
   clearTokens,
   getRefreshToken,
+  getAccessToken,
 } from "./api";
 import {
   getAdminDashboardPath,
@@ -46,25 +47,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Cek session saat pertama kali mount
   const refreshUser = useCallback(async () => {
+    if (!getRefreshToken() && !getAccessToken()) {
+      setUser(null);
+      setIsLoading(false);
+      return;
+    }
+
     try {
       const me = await authApi.getMe();
       setUser(me);
     } catch {
-      if (!getRefreshToken()) {
-        clearTokens();
-        setUser(null);
-        setIsLoading(false);
-        return;
-      }
-
-      try {
-        await authApi.refresh();
-        const me = await authApi.getMe();
-        setUser(me);
-      } catch {
-        clearTokens();
-        setUser(null);
-      }
+      clearTokens();
+      setUser(null);
     } finally {
       setIsLoading(false);
     }
