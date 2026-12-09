@@ -1,0 +1,6 @@
+my-app.zip
+.env
+.env.local
+.DS_Store
+node_modules/
+_tmp_*/
