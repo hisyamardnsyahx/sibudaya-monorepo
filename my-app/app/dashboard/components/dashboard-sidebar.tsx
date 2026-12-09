@@ -1,0 +1,204 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { createContext, useContext, useState, useCallback } from "react";
+import { useAuth } from "@/app/lib/auth-context";
+import { withBasePath } from "@/app/lib/base-path";
+import { getDashboardNavItems, type DashboardNavIcon } from "./dashboard-nav-items";
+
+// ─── Sidebar Context (mobile drawer state) ─────────────────────────
+
+type SidebarContextValue = {
+  isOpen: boolean;
+  open: () => void;
+  close: () => void;
+};
+
+const SidebarContext = createContext<SidebarContextValue>({
+  isOpen: false,
+  open: () => {},
+  close: () => {},
+});
+
+export function SidebarProvider({ children }: { children: React.ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const open = useCallback(() => setIsOpen(true), []);
+  const close = useCallback(() => setIsOpen(false), []);
+  return (
+    <SidebarContext.Provider value={{ isOpen, open, close }}>
+      {children}
+    </SidebarContext.Provider>
+  );
+}
+
+export function useSidebar() {
+  return useContext(SidebarContext);
+}
+
+function HomeIcon({ active }: { active: boolean }) {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M4 11.5L12 4L20 11.5V20H14.5V14H9.5V20H4V11.5Z"
+        stroke={active ? "white" : "currentColor"}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ApplyIcon({ active }: { active: boolean }) {
+  return (
+    <Image
+      src={withBasePath("/figma/Masked Icon.png")}
+      alt=""
+      width={14}
+      height={16}
+      aria-hidden="true"
+      className={active ? "brightness-0 invert" : ""}
+    />
+  );
+}
+
+function SettingsIcon({ active }: { active: boolean }) {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <path
+        d="M4 14V4H8V14H4ZM10 4V10H14V4H10ZM16 4V12H20V4H16ZM4 18V16H8V18H4ZM10 14V18H14V14H10ZM16 16V18H20V16H16Z"
+        fill={active ? "white" : "#6d788d"}
+      />
+    </svg>
+  );
+}
+
+function HistoryIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M12 8V12L15 15M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke={active ? "white" : "currentColor"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function UsersIcon({ active }: { active: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M17 21V19C17 17.9391 16.5786 16.9217 15.8284 16.1716C15.0783 15.4214 14.0609 15 13 15H5C3.93913 15 2.92172 15.4214 2.17157 16.1716C1.42143 16.9217 1 17.9391 1 19V21M23 21V19C22.9993 18.1137 22.7044 17.2528 22.1614 16.5523C21.6184 15.8519 20.8581 15.3516 20 15.13M16 3.13C16.8604 3.35031 17.623 3.85071 18.1676 4.55232C18.7122 5.25392 19.0078 6.11683 19.0078 7.005C19.0078 7.89318 18.7122 8.75608 18.1676 9.45768C17.623 10.1593 16.8604 10.6597 16 10.88M9 11C11.2091 11 13 9.20914 13 7C13 4.79086 11.2091 3 9 3C6.79086 3 5 4.79086 5 7C5 9.20914 6.79086 11 9 11Z" stroke={active ? "white" : "currentColor"} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+}
+
+function NavItem({
+  href,
+  label,
+  active,
+  icon,
+  onClick,
+}: {
+  href: string;
+  label: string;
+  active: boolean;
+  icon: DashboardNavIcon;
+  onClick?: () => void;
+}) {
+  const renderIcon = () => {
+    switch (icon) {
+      case "home":
+        return <HomeIcon active={active} />;
+      case "apply":
+        return <ApplyIcon active={active} />;
+      case "settings":
+        return <SettingsIcon active={active} />;
+      case "history":
+        return <HistoryIcon active={active} />;
+      case "users":
+        return <UsersIcon active={active} />;
+    }
+  };
+
+  return (
+    <Link
+      href={href}
+      onClick={onClick}
+      className={
+        active
+          ? "flex w-full items-center gap-[6px] rounded-[6px] bg-[#c23513] px-3 py-2 text-[13px] font-medium leading-[18px] text-white shadow-[0_2px_6px_0_rgba(38,43,67,0.14)]"
+          : "flex w-full items-center gap-[6px] rounded-[6px] px-3 py-2 text-[13px] font-medium leading-[18px] text-[#6d788d] transition-colors hover:text-[rgba(38,43,67,0.9)]"
+      }
+    >
+      {renderIcon()}
+      <span>{label}</span>
+    </Link>
+  );
+}
+
+export function DashboardSidebar() {
+  const pathname = usePathname();
+  const { isOpen, close } = useSidebar();
+  const { user } = useAuth();
+  const navItems = getDashboardNavItems(pathname, user?.role);
+
+  const sidebarContent = (
+    <>
+      <div className="px-5 py-5">
+        <Image
+          src={withBasePath("/figma/logo-diy-1.png")}
+          alt="Dinas Kebudayaan Daerah Istimewa Yogyakarta"
+          width={149}
+          height={42}
+          className="h-[42px] w-auto object-contain"
+          priority
+        />
+      </div>
+
+      <nav className="flex flex-col gap-3 px-5 pt-5">
+        {navItems.map((item) => (
+          <NavItem
+            key={item.href}
+            href={item.href}
+            label={item.label}
+            active={item.isActive}
+            icon={item.icon}
+            onClick={close}
+          />
+        ))}
+      </nav>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop sidebar */}
+      <aside className="hidden w-[259px] shrink-0 border-r border-[rgba(38,43,67,0.12)] bg-white lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col">
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile drawer overlay */}
+      {isOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={close} onKeyDown={(e) => { if (e.key === 'Escape') close(); }} role="button" tabIndex={0} aria-label="Tutup menu" />
+          <aside className="absolute left-0 top-0 h-full w-[259px] bg-white shadow-xl animate-in slide-in-from-left duration-200">
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
