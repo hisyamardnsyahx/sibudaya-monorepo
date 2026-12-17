@@ -2,6 +2,10 @@
 
 Monorepo untuk proyek Sibudaya yang menggabungkan backend dan frontend.
 
+## Tampilan UI
+
+![Tampilan beranda layanan fasilitasi lembaga budaya DIY](docs/screenshots/homepage.png)
+
 ## Struktur Proyek
 
 | Direktori | Deskripsi | Dokumentasi |
